@@ -1,0 +1,30 @@
+#+title: lpe-ng.org
+
+
+* Introduction
+:PROPERTIES:
+:CREATED:: 2026-06-20 19:14:44
+:END:
+
+Nouvelle version lpe
+
+
+* Code
+:PROPERTIES:
+:CREATED:: 2026-06-20 19:14:44
+:END:
+
+#+name: 3cfb7cda-4882-43c3-9c01-8ef77b94b0d4
+#+begin_src emacs-lisp
+  (project-name)
+#+end_src
+
+
+
+* References
+:PROPERTIES:
+:CREATED:: 2026-06-20 19:14:44
+:END:
+
+#+cite_export: csl
+#+print_bibliography:
