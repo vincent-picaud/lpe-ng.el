@@ -8,7 +8,12 @@
 
 Nouvelle version lpe
 
-
+** A faire [0/1]
+:PROPERTIES:
+:CREATED:  2026-06-20 19:26:15
+:END:
+- [ ] (lpe-tangle-here) et consorts test en particulier
+- setupfiel est ennuyeux car il y a le pb du dir  
 * Code
 :PROPERTIES:
 :CREATED:: 2026-06-20 19:14:44
@@ -20,6 +25,30 @@ Nouvelle version lpe
 #+end_src
 
 
+** Chargement des snippets
+:PROPERTIES:
+:CREATED:  2026-06-20 19:23:24
+:END:
+
+#+name: 6520a7db-dd51-4c04-b7f8-5e12396c6e50
+#+begin_src emacs-lisp
+     ;;;###autoload
+  (defun lpe-ng--enable-snippets ()
+    (when (featurep 'yasnippet)
+      (let ((dir (expand-file-name
+                  "snippets"
+                  (file-name-directory
+                   (or load-file-name buffer-file-name)))))
+        (yas-load-directory dir t))))
+#+end_src
+
+Lors de la configuration du paquet il faudra faire:
+
+#+name: 7c7c21ae-e681-43cb-b8ee-209ca3d27595
+#+begin_src emacs-lisp :eval no :tangle no
+  (with-eval-after-load 'yasnippet
+    (lpe-ng--enable-snippets))
+#+end_src
 
 * References
 :PROPERTIES:
