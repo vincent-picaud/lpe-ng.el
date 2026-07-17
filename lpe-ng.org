@@ -289,6 +289,34 @@ This function tangles all file of a project.
       total-blocks))
 #+end_src
 
+** Snippets
+
+
+YASnippet support: load the bundled =snippets/= directory (one file
+per snippet, inside a major-mode subdirectory) when =yasnippet= is
+available. Because this is registered with =;;;###autoload= and run
+via =with-eval-after-load 'yasnippet=, snippets are loaded
+automatically the first time =yasnippet= is activated — no user
+configuration required.
+
+The snippet definitions themselves live in =snippets.org= and are
+tangled into =snippets/...= by =make snippets= (see the Makefile).
+
+#+name: 6520a7db-dd51-4c04-b7f8-5e12396c6e50
+#+begin_src emacs-lisp
+  ;;;###autoload
+  (defun lpe-ng--enable-snippets ()
+    "Load the bundled YASnippet snippets directory."
+    (when (featurep 'yasnippet)
+      (let ((dir (f-join (f-dirname (f-this-file)) "snippets")))
+        (when (f-directory-p dir)
+          (yas-load-directory dir t)))))
+
+  ;;;###autoload
+  (with-eval-after-load 'yasnippet
+    (lpe-ng--enable-snippets))
+#+end_src
+
 ** Footer                                                          :noexport:
 #+name: ab243d7c-91f6-42ac-8e74-55b14104683e
 #+begin_src emacs-lisp
@@ -305,7 +333,7 @@ This function tangles all file of a project.
   EMACS := emacs
   TEST  := test/test.el
 
-  .PHONY: test
+  .PHONY: test snippets
 
   test:
   	$(EMACS) -q --batch \
@@ -313,6 +341,11 @@ This function tangles all file of a project.
   	  -L test \
   	  -l $(TEST) \
   	  -f ert-run-tests-batch-and-exit
+
+  snippets:
+  	$(EMACS) -q --batch \
+  	  -l org \
+  	  --eval '(org-babel-tangle-file "snippets.org")'
 
 #+end_src
 
@@ -336,32 +369,6 @@ This function tangles all file of a project.
 #+name: 3cfb7cda-4882-43c3-9c01-8ef77b94b0d4
 #+begin_src emacs-lisp
   (project-name)
-#+end_src
-
-
-** Chargement des snippets
-:PROPERTIES:
-:CREATED:  2026-06-20 19:23:24
-:END:
-
-#+name: 6520a7db-dd51-4c04-b7f8-5e12396c6e50
-#+begin_src emacs-lisp
-     ;;;###autoload
-  (defun lpe-ng--enable-snippets ()
-    (when (featurep 'yasnippet)
-      (let ((dir (f-join
-                  (f-dirname
-                   (or load-file-name buffer-file-name))
-                  "snippets")))
-        (yas-load-directory dir t))))
-#+end_src
-
-Lors de la configuration du paquet il faudra faire:
-
-#+name: 7c7c21ae-e681-43cb-b8ee-209ca3d27595
-#+begin_src emacs-lisp :eval no :tangle no
-  (with-eval-after-load 'yasnippet
-    (lpe-ng--enable-snippets))
 #+end_src
 
 * References

@@ -1,0 +1,23 @@
+#+title: lpe-ng snippets
+
+* Emacs-Lisp snippets
+
+These blocks are tangled (by =make snippets=) into the
+=snippets/emacs-lisp/= directory, one file per snippet, where
+YASnippet can load them.
+
+** =lpe-ng= source block
+
+Expands to a named =emacs-lisp= babel block. Inside an Org buffer,
+type =lb= and press the YASnippet trigger.
+
+#+name: lpeblock
+#+begin_src text :tangle snippets/emacs-lisp/lpeblock :mkdirp t :comments no
+# key: lb
+# name: lpe-ng block
+# --
+,#+name: ${1:block-name}
+,#+begin_src emacs-lisp
+  $0
+,#+end_src
+#+end_src
