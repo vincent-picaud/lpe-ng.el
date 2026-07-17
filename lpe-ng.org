@@ -1,3 +1,7 @@
+:PROPERTIES:
+:ID:       8cbeae97-0d6c-4e4e-bab5-04a5cb388a78
+:header-args:emacs-lisp: :exports code :eval no-export :exports code :results silent :mkdirp t :tangle lpe-ng.el :comments link 
+:END:
 #+title: lpe-ng.org
 
 
@@ -14,11 +18,71 @@ Nouvelle version lpe
 :END:
 - [ ] (lpe-tangle-here) et consorts test en particulier
 - setupfiel est ennuyeux car il y a le pb du dir  
+
 * Code
 :PROPERTIES:
 :CREATED:: 2026-06-20 19:14:44
 :END:
 
+
+
+** Changelog
+#+header: :noweb-ref changelog
+#+name: a349683f-db9e-42ba-ae48-7bf5cec10492
+#+begin_src emacs-lisp :tangle no
+  ;; Version 0.0.0 
+  ;; * WIP !
+#+end_src
+
+
+** Required packages                                               :noexport:
+
+#+header: :noweb-ref requiredpackage
+#+begin_src emacs-lisp :tangle no
+  (require 'project)
+  (require 'f)
+  (require 'ob-core)
+#+end_src
+
+** Header                                                          :noexport:
+#+name: 6d856cd9-e561-4034-ad0e-a6a226a05de5
+#+begin_src emacs-lisp :comments no :noweb yes
+  ;;; lpe-ng.el --- -*- lexical-binding: t; buffer-read-only: t -*-
+
+  ;; Copyright (C) 2026  Vincent Picaud
+
+  ;; Author: Vincent Picaud <picaud.vincent@gmail.com>
+  ;; Version: 0.0.0
+  ;; Package-Requires:
+  ;; <<requiredpackage>>
+  ;; Keywords: bibtex
+  ;; URL: https://github.com/vincent-picaud/lpe-ng.el
+
+  ;;; Commentary:
+  ;; read-only, tangled from lpe.org
+
+  ;;; Change Log:
+  <<changelog>>
+
+  ;;; Code:
+#+end_src
+
+
+** Required package
+
+# See Required packages
+#+name: 3af063fa-585e-49fc-94a3-983a8b59264b
+#+begin_src emacs-lisp :noweb yes
+  <<requiredpackage>>
+#+end_src
+
+
+
+* Draft
+:PROPERTIES:
+:CREATED:  2026-07-17 12:28:09
+:header-args:emacs-lisp: :tangle no
+:END:
 #+name: 3cfb7cda-4882-43c3-9c01-8ef77b94b0d4
 #+begin_src emacs-lisp
   (project-name)
