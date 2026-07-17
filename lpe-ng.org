@@ -237,6 +237,73 @@ submodules.
 #+end_src
 
 
+*** Find all files given an extension
+:PROPERTIES:
+:CREATED:  2026-07-17 16:30:00
+:END:
+We return all the project .org (by example) files except those which
+are hidden (=.git=. ...) or in some directories:
+- hidden files like =.git= should never be touched
+- offering the possibility to exclude some other extra directory is
+  useful when we do not want to process =lpe-setup*= or some other
+  main project's submodules.
+
+**** Utils
+
+***** =lpe-ng--all-files-ext=
+The first step is to get all files having a given extension.
+#+name: c9937d29-ef70-421b-885c-21c3f460a4bd
+#+begin_src emacs-lisp
+  (defun lpe-ng--all-files-ext (&optional ext)
+    "Find all project files given their EXT as a string.
+  If ext is nil return files having any extension
+  In all cases, ignore hidden files (too dangerous, .git, etc...)"
+    (let ((my-project-root (lpe-ng-project-root)))
+      (when my-project-root
+        (f-files my-project-root
+  	       (lambda (file)
+  		 (and
+  		  (f-ext-p file ext)
+  		  (not (f-hidden-p file 'any)))) t))))
+#+end_src
+
+***** =lpe-ng--exclude-path=
+We need further filtering, to remove files in =lpe-setup*= for
+instance. This is the role of this function that excludes files that
+belong to some listed directories. The input =file-list= is not
+modified, but copied.
+
+#+name: c4c4294b-6f39-4aec-b4f6-e6acf84caa11
+#+begin_src emacs-lisp
+  (defun lpe-ng--exclude-path (file-list excluded-paths)
+    "Return a list where FILE-LIST path being a subpath of a list of EXCLUDED-PATH are excluded.
+  EXCLUDED-PATHS list are paths relative to lpe-ng-project-root"
+    (let ((my-project-root (lpe-ng-project-root)))
+      (when my-project-root
+        (cl-remove-if (lambda (file)
+  		      (let ((path (f-parent (f-relative file my-project-root))))
+  			(cl-some (lambda (my-excluded-path)
+  				   (or
+  				    (f-equal-p my-excluded-path path)
+  				    (f-ancestor-of-p my-excluded-path path))) excluded-paths))) file-list))))
+#+end_src
+
+**** =lpe-ng--all-files-ext=
+:PROPERTIES:
+:CREATED:  2026-07-17 16:31:00
+:END:
+Finally this is the function that returns the filtered list of files.
+- CAVEAT :: be sure this function is correct as it is used by
+  functions processing all project files.
+#+name: 771a42c6-0a7f-4c0d-afde-27ce56315d81
+#+begin_src emacs-lisp
+  (defun lpe-ng-all-files-ext (&optional ext excluded-paths)
+    "Return the list of file to process, by default EXT is \"org\"."
+    (let ((ext (or ext "org"))
+  	(excluded-paths (or excluded-paths lpe-excluded-paths)))
+      (lpe-ng--exclude-path (lpe-ng--all-files-ext ext) excluded-paths)))
+#+end_src
+
 ** Footer                                                          :noexport:
 #+name: ab243d7c-91f6-42ac-8e74-55b14104683e
 #+begin_src emacs-lisp

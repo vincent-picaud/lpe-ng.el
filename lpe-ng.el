@@ -97,6 +97,45 @@ Returns nil if not in a project."
 ;; --------<<  541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
 
 
+;; -------->>  [[file:lpe-ng.org::c9937d29-ef70-421b-885c-21c3f460a4bd][c9937d29-ef70-421b-885c-21c3f460a4bd]]
+(defun lpe-ng--all-files-ext (&optional ext)
+  "Find all project files given their EXT as a string.
+If ext is nil return files having any extension
+In all cases, ignore hidden files (too dangerous, .git, etc...)"
+  (let ((my-project-root (lpe-ng-project-root)))
+    (when my-project-root
+      (f-files my-project-root
+	       (lambda (file)
+		 (and
+		  (f-ext-p file ext)
+		  (not (f-hidden-p file 'any)))) t))))
+;; --------<<  c9937d29-ef70-421b-885c-21c3f460a4bd ends here
+
+
+;; -------->>  [[file:lpe-ng.org::c4c4294b-6f39-4aec-b4f6-e6acf84caa11][c4c4294b-6f39-4aec-b4f6-e6acf84caa11]]
+(defun lpe-ng--exclude-path (file-list excluded-paths)
+  "Return a list where FILE-LIST path being a subpath of a list of EXCLUDED-PATH are excluded.
+EXCLUDED-PATHS list are paths relative to lpe-ng-project-root"
+  (let ((my-project-root (lpe-ng-project-root)))
+    (when my-project-root
+      (cl-remove-if (lambda (file)
+		      (let ((path (f-parent (f-relative file my-project-root))))
+			(cl-some (lambda (my-excluded-path)
+				   (or
+				    (f-equal-p my-excluded-path path)
+				    (f-ancestor-of-p my-excluded-path path))) excluded-paths))) file-list))))
+;; --------<<  c4c4294b-6f39-4aec-b4f6-e6acf84caa11 ends here
+
+
+;; -------->>  [[file:lpe-ng.org::771a42c6-0a7f-4c0d-afde-27ce56315d81][771a42c6-0a7f-4c0d-afde-27ce56315d81]]
+(defun lpe-ng-all-files-ext (&optional ext excluded-paths)
+  "Return the list of file to process, by default EXT is \"org\"."
+  (let ((ext (or ext "org"))
+	(excluded-paths (or excluded-paths lpe-excluded-paths)))
+    (lpe-ng--exclude-path (lpe-ng--all-files-ext ext) excluded-paths)))
+;; --------<<  771a42c6-0a7f-4c0d-afde-27ce56315d81 ends here
+
+
 ;; -------->>  [[file:lpe-ng.org::ab243d7c-91f6-42ac-8e74-55b14104683e][ab243d7c-91f6-42ac-8e74-55b14104683e]]
 (provide 'lpe-ng)
 ;; --------<<  ab243d7c-91f6-42ac-8e74-55b14104683e ends here

@@ -1,46 +1,126 @@
-;; -------->>  [[file:test.org::13db24e6-175a-4037-89b3-22744a8c94f2][13db24e6-175a-4037-89b3-22744a8c94f2]]
+;; [[file:test.org::13db24e6-175a-4037-89b3-22744a8c94f2][13db24e6-175a-4037-89b3-22744a8c94f2]]
 (add-to-list 'load-path
-             (file-name-directory
-              (directory-file-name
-               (file-name-directory load-file-name))))
+	       (file-name-directory
+		(directory-file-name
+		 (file-name-directory load-file-name))))
 
 (require 'ert)
 (require 'lpe-ng)
-;; --------<<  13db24e6-175a-4037-89b3-22744a8c94f2 ends here
+;; 13db24e6-175a-4037-89b3-22744a8c94f2 ends here
 
-
-;; -------->>  [[file:test.org::8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f][8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f]]
+;; [[file:test.org::8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f][8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f]]
 (ert-deftest test-lpe-ng-project-root ()
   "Test that lpe-ng-project-root returns a valid directory."
   (let ((root (lpe-ng-project-root)))
     (should (stringp root))
     (should (file-directory-p root))))
-;; --------<<  8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f ends here
+;; 8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f ends here
 
-
-;; -------->>  [[file:test.org::9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f][9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f]]
+;; [[file:test.org::9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f][9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f]]
 (ert-deftest test-lpe-ng-project-name ()
   "Test that lpe-ng-project-name returns a non-empty string."
   (let ((name (lpe-ng-project-name)))
     (should (stringp name))
     (should (not (string-empty-p name)))))
-;; --------<<  9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f ends here
+;; 9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f ends here
 
+;; [[file:test.org::0caa6429-1426-40fc-b838-0a3f4d661a60][0caa6429-1426-40fc-b838-0a3f4d661a60]]
+(ert-deftest test-lpe-ng--exclude-path ()
+  "Test lpe-ng--exclude-path path filtering."
+  (should (equal (lpe-ng--exclude-path
+		    (list "f.c"
+			  "a_path_under_proj_root/src/f.c"
+			  "a_path_under_proj_root/src/blah/f.c"
+			  "doc/f.c"
+			  "doc/src/f.c")
+		    (list "a_path_under_proj_root/src"))
+		   (list "f.c" "doc/f.c" "doc/src/f.c")))
+  (should (equal (lpe-ng--exclude-path
+		    (list "f.c"
+			  "a_path_under_proj_root/src/f.c"
+			  "a_path_under_proj_root/src/blah/f.c"
+			  "doc/f.c"
+			  "doc/src/f.c")
+		    (list "a_path_under_proj_root/src" "doc"))
+		   (list "f.c")))
+  (should (equal (lpe-ng--exclude-path
+		    (list "f.c"
+			  "a_path_under_proj_root/src/f.c"
+			  "a_path_under_proj_root/src/blah/f.c"
+			  "a_path_under_proj_root/doc/f.c"
+			  "a_path_under_proj_root/doc/src/f.c")
+		    (list "a_path_under_proj_root/src" ""
+			  "a_path_under_proj_root/doc"))
+		   (list)))
+  ;; Empty excluded-paths keeps everything
+  (should (equal (lpe-ng--exclude-path
+		    (list "f.c" "doc/f.c")
+		    (list))
+		   (list "f.c" "doc/f.c")))
+  ;; Not in a project: returns nil without error
+  (should (null (let ((lpe-ng--orig (symbol-function 'lpe-ng-project-root)))
+		    (unwind-protect
+			(progn
+			  (fset 'lpe-ng-project-root (lambda () nil))
+			  (lpe-ng--exclude-path (list "f.c") (list "doc")))
+		      (fset 'lpe-ng-project-root lpe-ng--orig))))))
+;; 0caa6429-1426-40fc-b838-0a3f4d661a60 ends here
 
-;; -------->>  [[file:test.org::b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f][b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f]]
+;; [[file:test.org::6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9][6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9]]
+(when (string-equal (lpe-ng-project-name) "lpe-ng.el")
+  (ert-deftest test-lpe-ng--all-files-ext ()
+    "Test lpe-ng--all-files-ext returns existing org files."
+    (let ((files (lpe-ng--all-files-ext "org")))
+	(should (listp files))
+	(should (not (null files)))
+	(dolist (f files)
+	  (should (file-exists-p f))
+	  (should (string-equal (f-ext f) "org"))
+	  (should (not (f-hidden-p f 'any))))))
+
+  (ert-deftest test-lpe-ng-all-files-ext ()
+    "Test lpe-ng-all-files-ext excludes lpe-setup/lpe-setup-local."
+    (let ((org-files (lpe-ng-all-files-ext "org"))
+	    (root (lpe-ng-project-root)))
+	(should (listp org-files))
+	(should (not (null org-files)))
+	(dolist (f org-files)
+	  (should (file-exists-p f))
+	  (let ((rel (f-relative f root)))
+	    ;; excluded prefixes must never appear as an ancestor
+	    (should-not (cl-some (lambda (ex)
+				   (or (f-equal-p ex (f-parent rel))
+				       (f-ancestor-of-p ex (f-parent rel))))
+				 lpe-excluded-paths))))
+	;; Must not contain our own setup dirs
+	(should-not (cl-some (lambda (f)
+			       (string-match-p "/lpe-setup-local/" f))
+			     org-files))))
+
+  (ert-deftest test-lpe-ng-all-files-ext-custom-exclude ()
+    "Test lpe-ng-all-files-ext honors a custom excluded-paths arg."
+    (let ((all (lpe-ng-all-files-ext "org")))
+	;; Excluding everything but the project root keeps only root-level org files
+	(let ((root-level (lpe-ng-all-files-ext "org" '("subdir" "test" "data"))))
+	  (should (listp root-level)))
+	;; Passing nil excluded-paths falls back to lpe-excluded-paths
+	(let ((default (lpe-ng-all-files-ext "org" nil)))
+	  (should (equal default all))))))
+;; 6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9 ends here
+
+;; [[file:test.org::b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f][b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f]]
 (ert-deftest test-lpe-ng-dir-functions ()
   "Test lpe-ng-generated-dir, lpe-ng-test-dir and lpe-ng-data-dir."
   (let ((root (lpe-ng-project-root)))
     (dolist (spec '((lpe-ng-generated-dir . "generated")
-                    (lpe-ng-test-dir . "test")
-                    (lpe-ng-data-dir . "data")))
-      (let* ((fn (car spec))
-             (expected-subdir (cdr spec))
-             (dir (funcall fn)))
-        (should (stringp dir))
-        (should (string-prefix-p (file-name-as-directory root) dir))
-        (should (string-suffix-p
-                 (file-name-as-directory expected-subdir)
-                 (file-name-as-directory dir)))))))
-;; --------<<  b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f ends here
-
+		      (lpe-ng-test-dir . "test")
+		      (lpe-ng-data-dir . "data")))
+	(let* ((fn (car spec))
+	       (expected-subdir (cdr spec))
+	       (dir (funcall fn)))
+	  (should (stringp dir))
+	  (should (string-prefix-p (file-name-as-directory root) dir))
+	  (should (string-suffix-p
+		   (file-name-as-directory expected-subdir)
+		   (file-name-as-directory dir)))))))
+;; b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f ends here
