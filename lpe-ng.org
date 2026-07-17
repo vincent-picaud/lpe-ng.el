@@ -277,10 +277,15 @@ This function is important, it allows to tangle all file of a project.
 #+name: 86b56b85-4a36-4040-8a49-4ba55b572b60
 #+begin_src emacs-lisp
   (defun lpe-ng-tangle-project-files ()
-   "Tangle all files of the current project"
+   "Tangle all files of the current project.
+  Prints the number of processed files and total tangled blocks."
    (interactive)
-   (let ((my-project-org-files  (lpe-ng--all-files-ext "org")))
-        (mapcar 'org-babel-tangle-file my-project-org-files)))
+   (let* ((my-project-org-files (lpe-ng--all-files-ext "org"))
+          (tangled-lists (mapcar 'org-babel-tangle-file my-project-org-files))
+          (total-blocks (apply '+ (mapcar (lambda (l) (length (delq nil l))) tangled-lists))))
+     (message "lpe-ng: tangled %d block(s) from %d file(s)"
+              total-blocks (length my-project-org-files))
+      total-blocks))
 #+end_src
 
 ** Footer                                                          :noexport:

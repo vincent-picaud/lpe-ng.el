@@ -28,6 +28,10 @@ Contient les tests
 		 (file-name-directory load-file-name))))
 
   (require 'ert)
+  (require 'project)
+  (require 'f)
+  (require 'ob-core)
+  (require 'cl-lib)
   (require 'lpe-ng)
 #+end_src
 
