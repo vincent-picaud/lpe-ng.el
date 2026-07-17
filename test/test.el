@@ -1,4 +1,4 @@
-;; [[file:test.org::13db24e6-175a-4037-89b3-22744a8c94f2][13db24e6-175a-4037-89b3-22744a8c94f2]]
+;; -------->>  [[file:test.org::13db24e6-175a-4037-89b3-22744a8c94f2][13db24e6-175a-4037-89b3-22744a8c94f2]]
 (add-to-list 'load-path
 	       (file-name-directory
 		(directory-file-name
@@ -10,25 +10,28 @@
 (require 'ob-core)
 (require 'cl-lib)
 (require 'lpe-ng)
-;; 13db24e6-175a-4037-89b3-22744a8c94f2 ends here
+;; --------<<  13db24e6-175a-4037-89b3-22744a8c94f2 ends here
 
-;; [[file:test.org::8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f][8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f]]
+
+;; -------->>  [[file:test.org::8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f][8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f]]
 (ert-deftest test-lpe-ng-project-root ()
   "Test that lpe-ng-project-root returns a valid directory."
-  (let ((root (lpe-ng-project-root)))
+  (let ((root (lpe-ng--project-root)))
     (should (stringp root))
     (should (file-directory-p root))))
-;; 8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f ends here
+;; --------<<  8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f ends here
 
-;; [[file:test.org::9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f][9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f]]
+
+;; -------->>  [[file:test.org::9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f][9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f]]
 (ert-deftest test-lpe-ng-project-name ()
   "Test that lpe-ng-project-name returns a non-empty string."
-  (let ((name (lpe-ng-project-name)))
+  (let ((name (lpe-ng--project-name)))
     (should (stringp name))
     (should (not (string-empty-p name)))))
-;; 9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f ends here
+;; --------<<  9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f ends here
 
-;; [[file:test.org::0caa6429-1426-40fc-b838-0a3f4d661a60][0caa6429-1426-40fc-b838-0a3f4d661a60]]
+
+;; -------->>  [[file:test.org::0caa6429-1426-40fc-b838-0a3f4d661a60][0caa6429-1426-40fc-b838-0a3f4d661a60]]
 (ert-deftest test-lpe-ng--exclude-path ()
   "Test lpe-ng--exclude-path path filtering."
   (should (equal (lpe-ng--exclude-path
@@ -62,15 +65,16 @@
 		    (list))
 		   (list "f.c" "doc/f.c")))
   ;; Not in a project: returns nil without error
-  (should (null (let ((lpe-ng--orig (symbol-function 'lpe-ng-project-root)))
+  (should (null (let ((lpe-ng--orig (symbol-function 'lpe-ng--project-root)))
 		    (unwind-protect
 			(progn
-			  (fset 'lpe-ng-project-root (lambda () nil))
+			  (fset 'lpe-ng--project-root (lambda () nil))
 			  (lpe-ng--exclude-path (list "f.c") (list "doc")))
-		      (fset 'lpe-ng-project-root lpe-ng--orig))))))
-;; 0caa6429-1426-40fc-b838-0a3f4d661a60 ends here
+		      (fset 'lpe-ng--project-root lpe-ng--orig))))))
+;; --------<<  0caa6429-1426-40fc-b838-0a3f4d661a60 ends here
 
-;; [[file:test.org::d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10][d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10]]
+
+;; -------->>  [[file:test.org::d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10][d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10]]
 (ert-deftest test-lpe-ng--get-babel-block-name ()
   "Test lpe-ng--get-babel-block-name returns the block name at point."
   (let ((org-src (concat "* Heading\n"
@@ -99,13 +103,14 @@
       (goto-char (point-min))
       (search-forward "(+ 1 1)")
       (should (null (lpe-ng--get-babel-block-name))))))
-;; d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10 ends here
+;; --------<<  d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10 ends here
 
-;; [[file:test.org::6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9][6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9]]
-(when (string-equal (lpe-ng-project-name) "lpe-ng.el")
-  (ert-deftest test-lpe-ng--all-files-ext ()
-    "Test lpe-ng--all-files-ext returns existing org files."
-    (let ((files (lpe-ng--all-files-ext "org")))
+
+;; -------->>  [[file:test.org::6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9][6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9]]
+(when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+  (ert-deftest test-lpe-ng--files-ext ()
+    "Test lpe-ng--files-ext returns existing org files."
+    (let ((files (lpe-ng--files-ext "org")))
 	(should (listp files))
 	(should (not (null files)))
 	(dolist (f files)
@@ -113,10 +118,10 @@
 	  (should (string-equal (f-ext f) "org"))
 	  (should (not (f-hidden-p f 'any))))))
 
-  (ert-deftest test-lpe-ng-all-files-ext ()
-    "Test lpe-ng-all-files-ext excludes lpe-setup/lpe-setup-local."
-    (let ((org-files (lpe-ng-all-files-ext "org"))
-	    (root (lpe-ng-project-root)))
+  (ert-deftest test-lpe-ng--all-files-ext ()
+    "Test lpe-ng--all-files-ext excludes lpe-setup/lpe-setup-local."
+    (let ((org-files (lpe-ng--all-files-ext "org"))
+	    (root (lpe-ng--project-root)))
 	(should (listp org-files))
 	(should (not (null org-files)))
 	(dolist (f org-files)
@@ -132,24 +137,25 @@
 			       (string-match-p "/lpe-setup-local/" f))
 			     org-files))))
 
-  (ert-deftest test-lpe-ng-all-files-ext-custom-exclude ()
-    "Test lpe-ng-all-files-ext honors a custom excluded-paths arg."
-    (let ((all (lpe-ng-all-files-ext "org")))
+  (ert-deftest test-lpe-ng--all-files-ext-custom-exclude ()
+    "Test lpe-ng--all-files-ext honors a custom excluded-paths arg."
+    (let ((all (lpe-ng--all-files-ext "org")))
 	;; Excluding everything but the project root keeps only root-level org files
-	(let ((root-level (lpe-ng-all-files-ext "org" '("subdir" "test" "data"))))
+	(let ((root-level (lpe-ng--all-files-ext "org" '("subdir" "test" "data"))))
 	  (should (listp root-level)))
 	;; Passing nil excluded-paths falls back to lpe-ng-excluded-paths
-	(let ((default (lpe-ng-all-files-ext "org" nil)))
+	(let ((default (lpe-ng--all-files-ext "org" nil)))
 	  (should (equal default all))))))
-;; 6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9 ends here
+;; --------<<  6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9 ends here
 
-;; [[file:test.org::b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f][b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f]]
+
+;; -------->>  [[file:test.org::b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f][b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f]]
 (ert-deftest test-lpe-ng-dir-functions ()
-  "Test lpe-ng-generated-dir, lpe-ng-test-dir and lpe-ng-data-dir."
-  (let ((root (lpe-ng-project-root)))
-    (dolist (spec '((lpe-ng-generated-dir . "generated")
-		      (lpe-ng-test-dir . "test")
-		      (lpe-ng-data-dir . "data")))
+  "Test lpe-ng--generated-dir, lpe-ng--test-dir and lpe-ng--data-dir."
+  (let ((root (lpe-ng--project-root)))
+    (dolist (spec '((lpe-ng--generated-dir . "generated")
+		      (lpe-ng--test-dir . "test")
+		      (lpe-ng--data-dir . "data")))
 	(let* ((fn (car spec))
 	       (expected-subdir (cdr spec))
 	       (dir (funcall fn)))
@@ -158,4 +164,5 @@
 	  (should (string-suffix-p
 		   (file-name-as-directory expected-subdir)
 		   (file-name-as-directory dir)))))))
-;; b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f ends here
+;; --------<<  b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f ends here
+

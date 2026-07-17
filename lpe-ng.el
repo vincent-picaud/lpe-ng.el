@@ -61,7 +61,7 @@
 
 
 ;; -------->>  [[file:lpe-ng.org::5c66ca33-9654-460f-afe2-f1b50e08728c][5c66ca33-9654-460f-afe2-f1b50e08728c]]
-(defun lpe-ng-project-root ()
+(defun lpe-ng--project-root ()
   "Return the project root directory as an absolute path.
 Returns nil if not in a project."
   (let ((project (project-current)))
@@ -73,10 +73,10 @@ Returns nil if not in a project."
 
 
 ;; -------->>  [[file:lpe-ng.org::0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10][0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10]]
-(defun lpe-ng-project-name ()
+(defun lpe-ng--project-name ()
   "Return the current project name (basename of the project root).
 Returns nil if not in a project."
-  (let ((root (lpe-ng-project-root)))
+  (let ((root (lpe-ng--project-root)))
     (when root
       (f-filename root))))
 ;; --------<<  0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10 ends here
@@ -91,26 +91,26 @@ Returns nil if not in a project."
 
 
 ;; -------->>  [[file:lpe-ng.org::541e4d04-9cd7-484e-8d09-ae1e2310b0f6][541e4d04-9cd7-484e-8d09-ae1e2310b0f6]]
-(defun lpe-ng-generated-dir ()
+(defun lpe-ng--generated-dir ()
   "Current generated dir."
-  (f-expand lpe-ng-generated-dir (lpe-ng-project-root)))
+  (f-expand lpe-ng-generated-dir (lpe-ng--project-root)))
 
-(defun lpe-ng-test-dir ()
+(defun lpe-ng--test-dir ()
   "Return absolute path to test dir."
-  (f-expand lpe-ng-test-dir (lpe-ng-project-root)))
+  (f-expand lpe-ng-test-dir (lpe-ng--project-root)))
 
-(defun lpe-ng-data-dir ()
+(defun lpe-ng--data-dir ()
   "Return absolute path to data dir."
-  (f-expand lpe-ng-data-dir (lpe-ng-project-root)))
+  (f-expand lpe-ng-data-dir (lpe-ng--project-root)))
 ;; --------<<  541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
 
 
 ;; -------->>  [[file:lpe-ng.org::c9937d29-ef70-421b-885c-21c3f460a4bd][c9937d29-ef70-421b-885c-21c3f460a4bd]]
-(defun lpe-ng--all-files-ext (&optional ext)
+(defun lpe-ng--files-ext (&optional ext)
   "Find all project files given their EXT as a string.
 If ext is nil return files having any extension
 In all cases, ignore hidden files (too dangerous, .git, etc...)"
-  (let ((my-project-root (lpe-ng-project-root)))
+  (let ((my-project-root (lpe-ng--project-root)))
     (when my-project-root
       (f-files my-project-root
 	       (lambda (file)
@@ -124,7 +124,7 @@ In all cases, ignore hidden files (too dangerous, .git, etc...)"
 (defun lpe-ng--exclude-path (file-list excluded-paths)
   "Return a list where FILE-LIST path being a subpath of a list of EXCLUDED-PATH are excluded.
 EXCLUDED-PATHS list are paths relative to lpe-ng-project-root"
-  (let ((my-project-root (lpe-ng-project-root)))
+  (let ((my-project-root (lpe-ng--project-root)))
     (when my-project-root
       (cl-remove-if (lambda (file)
 		      (let ((path (f-parent (f-relative file my-project-root))))
@@ -136,11 +136,11 @@ EXCLUDED-PATHS list are paths relative to lpe-ng-project-root"
 
 
 ;; -------->>  [[file:lpe-ng.org::771a42c6-0a7f-4c0d-afde-27ce56315d81][771a42c6-0a7f-4c0d-afde-27ce56315d81]]
-(defun lpe-ng-all-files-ext (&optional ext excluded-paths)
+(defun lpe-ng--all-files-ext (&optional ext excluded-paths)
   "Return the list of file to process, by default EXT is \"org\"."
   (let ((ext (or ext "org"))
 	(excluded-paths (or excluded-paths lpe-ng-excluded-paths)))
-    (lpe-ng--exclude-path (lpe-ng--all-files-ext ext) excluded-paths)))
+    (lpe-ng--exclude-path (lpe-ng--files-ext ext) excluded-paths)))
 ;; --------<<  771a42c6-0a7f-4c0d-afde-27ce56315d81 ends here
 
 
