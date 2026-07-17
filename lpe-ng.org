@@ -10,23 +10,14 @@
 :CREATED:: 2026-06-20 19:14:44
 :END:
 
-Nouvelle version lpe
-
-** A faire [0/1]
-:PROPERTIES:
-:CREATED:  2026-06-20 19:26:15
-:END:
-- [ ] (lpe-tangle-here) et consorts test en particulier
-- setupfiel est ennuyeux car il y a le pb du dir
-
-
+New version of =lpe.el=, =lpe-ng.el=.
 
 * Code
 :PROPERTIES:
 :CREATED:: 2026-06-20 19:14:44
 :END:
 
-** Préambule
+** Preamble
 :PROPERTIES:
 :CREATED:  2026-07-17 12:33:56
 :END:
@@ -272,7 +263,7 @@ Finally this is the function that returns the filtered list of files.
       (lpe-ng--exclude-path (lpe-ng--files-ext ext) excluded-paths)))
 #+end_src
 
-** User interactive functions
+** Interactive functions
 :PROPERTIES:
 :CREATED:  2026-07-17 16:42:37
 :END:
