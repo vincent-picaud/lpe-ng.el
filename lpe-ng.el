@@ -1,6 +1,6 @@
 ;;; lpe-ng.el --- -*- lexical-binding: t; buffer-read-only: t -*-
 
-;; Copyright (C) 2024  Vincent Picaud
+;; Copyright (C) 2026  Vincent Picaud
 
 ;; Author: Vincent Picaud <picaud.vincent@gmail.com>
 ;; Version: 0.0.0
@@ -25,4 +25,13 @@
 (require 'f)
 (require 'ob-core)
 ;; --------<<  3af063fa-585e-49fc-94a3-983a8b59264b ends here
+
+
+;; -------->>  [[file:lpe-ng.org::5c66ca33-9654-460f-afe2-f1b50e08728c][5c66ca33-9654-460f-afe2-f1b50e08728c]]
+(defun lpe-ng-project-root ()
+  "Compute project-root file."
+  (let ((my-project-root (project-current)))
+    (when my-project-root 
+      (f-full (project-root (project-current))))))
+;; --------<<  5c66ca33-9654-460f-afe2-f1b50e08728c ends here
 

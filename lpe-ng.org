@@ -24,9 +24,12 @@ Nouvelle version lpe
 :CREATED:: 2026-06-20 19:14:44
 :END:
 
+** Préambule
+:PROPERTIES:
+:CREATED:  2026-07-17 12:33:56
+:END:
 
-
-** Changelog
+*** Changelog
 #+header: :noweb-ref changelog
 #+name: a349683f-db9e-42ba-ae48-7bf5cec10492
 #+begin_src emacs-lisp :tangle no
@@ -34,8 +37,7 @@ Nouvelle version lpe
   ;; * WIP !
 #+end_src
 
-
-** Required packages                                               :noexport:
+*** Required packages                                                 :noexport:
 
 #+header: :noweb-ref requiredpackage
 #+begin_src emacs-lisp :tangle no
@@ -44,7 +46,7 @@ Nouvelle version lpe
   (require 'ob-core)
 #+end_src
 
-** Header                                                          :noexport:
+*** Header                                                            :noexport:
 #+name: 6d856cd9-e561-4034-ad0e-a6a226a05de5
 #+begin_src emacs-lisp :comments no :noweb yes
   ;;; lpe-ng.el --- -*- lexical-binding: t; buffer-read-only: t -*-
@@ -67,8 +69,7 @@ Nouvelle version lpe
   ;;; Code:
 #+end_src
 
-
-** Required package
+*** Required packages
 
 # See Required packages
 #+name: 3af063fa-585e-49fc-94a3-983a8b59264b
@@ -76,7 +77,24 @@ Nouvelle version lpe
   <<requiredpackage>>
 #+end_src
 
+** Fonctions
+:PROPERTIES:
+:CREATED:  2026-07-17 12:33:43
+:END:
 
+*** =project_root=
+:PROPERTIES:
+:CREATED:  2026-07-17 12:34:47
+:END:
+
+#+name: 5c66ca33-9654-460f-afe2-f1b50e08728c
+#+begin_src emacs-lisp
+  (defun lpe-ng-project-root ()
+    "Compute project-root file."
+    (let ((my-project-root (project-current)))
+      (when my-project-root 
+        (f-full (project-root (project-current))))))
+#+end_src
 
 * Draft
 :PROPERTIES:
