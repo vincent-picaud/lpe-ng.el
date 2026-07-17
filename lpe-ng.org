@@ -17,7 +17,51 @@ Nouvelle version lpe
 :CREATED:  2026-06-20 19:26:15
 :END:
 - [ ] (lpe-tangle-here) et consorts test en particulier
-- setupfiel est ennuyeux car il y a le pb du dir  
+- setupfiel est ennuyeux car il y a le pb du dir
+
+
+
+* Tests  
+:PROPERTIES:
+:CREATED:  2026-07-17 13:06:15
+:END:
+
+#+name: 3a98b760-f02e-4f9e-b883-d29e95b86063
+#+begin_src makefile :tangle Makefile
+  EMACS := emacs
+  TEST  := test/test.el
+
+  .PHONY: test
+
+  test:
+  	$(EMACS) -q --batch \
+  	  -L . \
+  	  -L test \
+  	  -l $(TEST) \
+  	  -f ert-run-tests-batch-and-exit
+
+#+end_src
+
+#+name: 670c2a2a-9bb9-4c3d-93fc-a7da97946310
+#+begin_src sh :results output
+   make
+#+end_src
+
+#+RESULTS: 670c2a2a-9bb9-4c3d-93fc-a7da97946310
+#+begin_example
+emacs -q --batch \
+  -L . \
+  -L test \
+  -l test/test.el \
+  -f ert-run-tests-batch-and-exit
+
+Error: error ("Loading file /home/picaud/GitHub/lpe-ng.el/lpe-ng.el failed to provide feature ‘lpe-ng’")
+  require(lpe-ng)
+  load-with-code-conversion("/home/picaud/GitHub/lpe-ng.el/test/test.el" "/home/picaud/GitHub/lpe-ng.el/test/test.el" nil t)
+  command-line-1(("-L" "." "-L" "test" "-l" "test/test.el" "-f" "ert-run-tests-batch-and-exit"))
+  command-line()
+  normal-top-level()
+#+end_example
 
 * Code
 :PROPERTIES:
@@ -90,10 +134,19 @@ Nouvelle version lpe
 #+name: 5c66ca33-9654-460f-afe2-f1b50e08728c
 #+begin_src emacs-lisp
   (defun lpe-ng-project-root ()
-    "Compute project-root file."
-    (let ((my-project-root (project-current)))
-      (when my-project-root 
-        (f-full (project-root (project-current))))))
+    "Return the project root directory as an absolute path.
+  Returns nil if not in a project."
+    (let ((project (project-current)))
+      (when project
+        (let ((root (project-root project)))
+          (when (file-directory-p root)
+            (expand-file-name root))))))
+#+end_src
+
+** Footer                                                          :noexport:
+#+name: ab243d7c-91f6-42ac-8e74-55b14104683e
+#+begin_src emacs-lisp
+  (provide 'lpe-ng)
 #+end_src
 
 * Draft

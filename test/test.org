@@ -35,3 +35,12 @@ Contient les tests
 :PROPERTIES:
 :CREATED:  2026-07-17 12:40:29
 :END:
+
+#+name: 8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-project-root ()
+    "Test that lpe-ng-project-root returns a valid directory."
+    (let ((root (lpe-ng-project-root)))
+      (should (stringp root))
+      (should (file-directory-p root))))
+#+end_src

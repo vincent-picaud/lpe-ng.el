@@ -29,9 +29,17 @@
 
 ;; -------->>  [[file:lpe-ng.org::5c66ca33-9654-460f-afe2-f1b50e08728c][5c66ca33-9654-460f-afe2-f1b50e08728c]]
 (defun lpe-ng-project-root ()
-  "Compute project-root file."
-  (let ((my-project-root (project-current)))
-    (when my-project-root 
-      (f-full (project-root (project-current))))))
+  "Return the project root directory as an absolute path.
+Returns nil if not in a project."
+  (let ((project (project-current)))
+    (when project
+      (let ((root (project-root project)))
+        (when (file-directory-p root)
+          (expand-file-name root))))))
 ;; --------<<  5c66ca33-9654-460f-afe2-f1b50e08728c ends here
+
+
+;; -------->>  [[file:lpe-ng.org::ab243d7c-91f6-42ac-8e74-55b14104683e][ab243d7c-91f6-42ac-8e74-55b14104683e]]
+(provide 'lpe-ng)
+;; --------<<  ab243d7c-91f6-42ac-8e74-55b14104683e ends here
 

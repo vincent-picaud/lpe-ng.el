@@ -1,6 +1,11 @@
-EMACS=emacs
+EMACS := emacs
+TEST  := test/test.el
+
+.PHONY: test
 
 test:
-	$(EMACS) -Q --batch -L . -L test -l test/test.el \
-	-f ert-run-tests-batch-and-exit
-
+	$(EMACS) -q --batch \
+	  -L . \
+	  -L test \
+	  -l $(TEST) \
+	  -f ert-run-tests-batch-and-exit
