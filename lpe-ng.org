@@ -155,6 +155,46 @@ Error: error ("Loading file /home/picaud/GitHub/lpe-ng.el/lpe-ng.el failed to pr
         (file-name-nondirectory (directory-file-name root)))))
 #+end_src
 
+*** Directories
+:PROPERTIES:
+:CREATED:  2026-07-17 13:40:30
+:END:
+
+#+name: 541e4d04-9cd7-484e-8d09-ae1e2310b0f6
+#+begin_src emacs-lisp
+  (defgroup lpe-ng nil
+    "Next generation literate programming Emacs package."
+    :group 'convenience)
+
+  (defcustom lpe-ng-generated-dir "generated"
+    "Directory name (relative to project root) for generated files."
+    :type 'string
+    :group 'lpe-ng)
+
+  (defcustom lpe-ng-test-dir "test"
+    "Directory name (relative to project root) for tests."
+    :type 'string
+    :group 'lpe-ng)
+
+  (defcustom lpe-ng-data-dir "data"
+    "Directory name (relative to project root) for data files."
+    :type 'string
+    :group 'lpe-ng)
+
+  (defun lpe-ng-generated-dir ()
+    "Current generated dir."
+    (expand-file-name lpe-ng-generated-dir (lpe-ng-project-root)))
+
+  (defun lpe-ng-test-dir ()
+    "Return absolute path to test dir."
+    (expand-file-name lpe-ng-test-dir (lpe-ng-project-root)))
+
+  (defun lpe-ng-data-dir ()
+    "Return absolute path to data dir."
+    (expand-file-name lpe-ng-data-dir (lpe-ng-project-root)))
+#+end_src
+
+
 ** Footer                                                          :noexport:
 #+name: ab243d7c-91f6-42ac-8e74-55b14104683e
 #+begin_src emacs-lisp
