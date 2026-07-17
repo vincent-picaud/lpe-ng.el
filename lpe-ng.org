@@ -121,6 +121,66 @@ Error: error ("Loading file /home/picaud/GitHub/lpe-ng.el/lpe-ng.el failed to pr
   <<requiredpackage>>
 #+end_src
 
+** Customization
+:PROPERTIES:
+:CREATED:  2026-07-17 13:49:04
+:END:
+
+This place contains variables that the user can customize.
+
+#+name: 39827be5-d191-44ed-9001-e27788f9fa63
+#+begin_src emacs-lisp
+  (defgroup lpe-ng nil
+    "Next generation literate programming Emacs package."
+    :group 'convenience)
+#+end_src
+
+*** Directories
+:PROPERTIES:
+:CREATED:  2026-07-17 13:50:20
+:END:
+
+See [[id:4ad9e65c-7221-4605-9971-5821fb677f3a][Directories]]. 
+
+- Notes ::
+  - default values are also defined.
+  - do not declare =defcustom= that use =lpe-ng= function. We want to
+    be free to define the values we want without any complication.
+
+#+name: ab98c7f3-87d4-4bb0-b15a-681f3450493e
+#+begin_src emacs-lisp
+  (defcustom lpe-ng-generated-dir "generated"
+    "Directory name (relative to project root) for generated files."
+    :type 'string
+    :group 'lpe-ng)
+
+  (defcustom lpe-ng-test-dir "test"
+    "Directory name (relative to project root) for tests."
+    :type 'string
+    :group 'lpe-ng)
+
+  (defcustom lpe-ng-data-dir "data"
+    "Directory name (relative to project root) for data files."
+    :type 'string
+    :group 'lpe-ng)
+#+end_src
+
+*** Ignored paths
+:PROPERTIES:
+:CREATED:  2026-07-17 16:11:48
+:END:
+Here is the list of subdirectories we usually ignore. The user can
+add extra directories to ignore. The most common use case is when the project include git
+submodules.
+
+#+name: 2f4d3eea-a43a-47f0-8897-118a249908fa
+#+begin_src emacs-lisp
+  (defcustom lpe-excluded-paths '("lpe-setup" "lpe-setup-local")
+    "List of paths to ignore in operation like tangle or execute."
+    :type '(repeat string)
+    :group 'lpe-ng)
+#+end_src
+
 ** Fonctions
 :PROPERTIES:
 :CREATED:  2026-07-17 12:33:43
@@ -158,29 +218,11 @@ Error: error ("Loading file /home/picaud/GitHub/lpe-ng.el/lpe-ng.el failed to pr
 *** Directories
 :PROPERTIES:
 :CREATED:  2026-07-17 13:40:30
+:ID:       4ad9e65c-7221-4605-9971-5821fb677f3a
 :END:
 
 #+name: 541e4d04-9cd7-484e-8d09-ae1e2310b0f6
 #+begin_src emacs-lisp
-  (defgroup lpe-ng nil
-    "Next generation literate programming Emacs package."
-    :group 'convenience)
-
-  (defcustom lpe-ng-generated-dir "generated"
-    "Directory name (relative to project root) for generated files."
-    :type 'string
-    :group 'lpe-ng)
-
-  (defcustom lpe-ng-test-dir "test"
-    "Directory name (relative to project root) for tests."
-    :type 'string
-    :group 'lpe-ng)
-
-  (defcustom lpe-ng-data-dir "data"
-    "Directory name (relative to project root) for data files."
-    :type 'string
-    :group 'lpe-ng)
-
   (defun lpe-ng-generated-dir ()
     "Current generated dir."
     (expand-file-name lpe-ng-generated-dir (lpe-ng-project-root)))

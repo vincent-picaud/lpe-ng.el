@@ -52,6 +52,14 @@
 ;; --------<<  ab98c7f3-87d4-4bb0-b15a-681f3450493e ends here
 
 
+;; -------->>  [[file:lpe-ng.org::2f4d3eea-a43a-47f0-8897-118a249908fa][2f4d3eea-a43a-47f0-8897-118a249908fa]]
+(defcustom lpe-excluded-paths '("lpe-setup" "lpe-setup-local")
+  "List of paths to ignore in operation like tangle or execute."
+  :type '(repeat string)
+  :group 'lpe-ng)
+;; --------<<  2f4d3eea-a43a-47f0-8897-118a249908fa ends here
+
+
 ;; -------->>  [[file:lpe-ng.org::5c66ca33-9654-460f-afe2-f1b50e08728c][5c66ca33-9654-460f-afe2-f1b50e08728c]]
 (defun lpe-ng-project-root ()
   "Return the project root directory as an absolute path.
