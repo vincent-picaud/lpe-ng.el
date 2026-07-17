@@ -114,13 +114,55 @@ Based on analysis of the historical `lpe.el` project:
 ;;; Code:
 ```
 
+## Naming Conventions
+
+- **Interactive functions (commands)** use a single dash prefix and are
+  named with the `lpe-ng-` namespace, e.g. `lpe-ng-tangle-project-files`.
+- **Non-interactive (internal) functions** use the double-dash `lpe-ng--`
+  prefix, e.g. `lpe-ng--project-root`, `lpe-ng--files-ext`,
+  `lpe-ng--exclude-path`. The double dash signals "private/internal".
+- This mirrors the Emacs convention where only user-facing commands
+  (those with an `(interactive)` form) keep the single-dash public name,
+  while helpers are marked internal with `--`.
+
+- **Prefer `f` package functions over built-in file primitives** whenever
+  possible. The package already declares `(require 'f)`, so use `f`
+  helpers consistently instead of mixing in built-ins like
+  `expand-file-name`, `file-name-nondirectory`, `directory-file-name`,
+  `file-directory-p`, `file-name-directory`, etc.
+  - `expand-file-name`  → `f-full` / `f-expand`
+  - `file-name-nondirectory` + `directory-file-name` → `f-filename`
+  - `file-directory-p` → `f-directory-p`
+  - `file-name-directory` → `f-dirname`
+  - `concat dir "/" sub` → `f-join`
+  - `f-relative`, `f-parent`, `f-ext-p`, `f-hidden-p`, `f-equal-p`,
+    `f-ancestor-of-p` should be used for path math.
+
+  Rationale: consistency with the required `f` package and cross-platform
+  path handling. Built-in primitives should only be used when `f` does
+  not offer an equivalent.
+
+### Current lpe-ng function naming summary
+
+| Function | Type | Namespace |
+|----------|------|-----------|
+| `lpe-ng--project-root` | internal | `--` |
+| `lpe-ng--project-name` | internal | `--` |
+| `lpe-ng--get-babel-block-name` | internal | `--` |
+| `lpe-ng--generated-dir` / `--test-dir` / `--data-dir` | internal | `--` |
+| `lpe-ng--files-ext` | internal (util) | `--` |
+| `lpe-ng--exclude-path` | internal | `--` |
+| `lpe-ng--all-files-ext` | internal (wrapper) | `--` |
+| `lpe-ng-tangle-project-files` | **command** | `-` |
+
 ## Development Guidelines
 
 1. All code must be written in Org-mode blocks
 2. Use `:tangle` header to specify tangling behavior
 3. Use `:comments link` for documenting sources
-4. Tests should be named "test" for easy execution
-5. Follow the pattern established in lpe.el for compatibility
+4. Tests live in `test/test.org` (tangled to `test/test.el`) and use `ert`
+5. Follow the [Naming Conventions](#naming-conventions) above
+6. Follow the pattern established in lpe.el for compatibility
 
 ## Next Steps
 
