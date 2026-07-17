@@ -53,7 +53,7 @@
 
 
 ;; -------->>  [[file:lpe-ng.org::2f4d3eea-a43a-47f0-8897-118a249908fa][2f4d3eea-a43a-47f0-8897-118a249908fa]]
-(defcustom lpe-excluded-paths '("lpe-setup" "lpe-setup-local")
+(defcustom lpe-ng-excluded-paths '("lpe-setup" "lpe-setup-local")
   "List of paths to ignore in operation like tangle or execute."
   :type '(repeat string)
   :group 'lpe-ng)
@@ -131,7 +131,7 @@ EXCLUDED-PATHS list are paths relative to lpe-ng-project-root"
 (defun lpe-ng-all-files-ext (&optional ext excluded-paths)
   "Return the list of file to process, by default EXT is \"org\"."
   (let ((ext (or ext "org"))
-	(excluded-paths (or excluded-paths lpe-excluded-paths)))
+	(excluded-paths (or excluded-paths lpe-ng-excluded-paths)))
     (lpe-ng--exclude-path (lpe-ng--all-files-ext ext) excluded-paths)))
 ;; --------<<  771a42c6-0a7f-4c0d-afde-27ce56315d81 ends here
 

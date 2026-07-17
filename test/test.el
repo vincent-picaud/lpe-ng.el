@@ -91,7 +91,7 @@
 	    (should-not (cl-some (lambda (ex)
 				   (or (f-equal-p ex (f-parent rel))
 				       (f-ancestor-of-p ex (f-parent rel))))
-				 lpe-excluded-paths))))
+				 lpe-ng-excluded-paths))))
 	;; Must not contain our own setup dirs
 	(should-not (cl-some (lambda (f)
 			       (string-match-p "/lpe-setup-local/" f))
@@ -103,7 +103,7 @@
 	;; Excluding everything but the project root keeps only root-level org files
 	(let ((root-level (lpe-ng-all-files-ext "org" '("subdir" "test" "data"))))
 	  (should (listp root-level)))
-	;; Passing nil excluded-paths falls back to lpe-excluded-paths
+	;; Passing nil excluded-paths falls back to lpe-ng-excluded-paths
 	(let ((default (lpe-ng-all-files-ext "org" nil)))
 	  (should (equal default all))))))
 ;; 6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9 ends here

@@ -21,48 +21,6 @@ Nouvelle version lpe
 
 
 
-* Tests  
-:PROPERTIES:
-:CREATED:  2026-07-17 13:06:15
-:END:
-
-#+name: 3a98b760-f02e-4f9e-b883-d29e95b86063
-#+begin_src makefile :tangle Makefile
-  EMACS := emacs
-  TEST  := test/test.el
-
-  .PHONY: test
-
-  test:
-  	$(EMACS) -q --batch \
-  	  -L . \
-  	  -L test \
-  	  -l $(TEST) \
-  	  -f ert-run-tests-batch-and-exit
-
-#+end_src
-
-#+name: 670c2a2a-9bb9-4c3d-93fc-a7da97946310
-#+begin_src sh :results output
-   make
-#+end_src
-
-#+RESULTS: 670c2a2a-9bb9-4c3d-93fc-a7da97946310
-#+begin_example
-emacs -q --batch \
-  -L . \
-  -L test \
-  -l test/test.el \
-  -f ert-run-tests-batch-and-exit
-
-Error: error ("Loading file /home/picaud/GitHub/lpe-ng.el/lpe-ng.el failed to provide feature ‘lpe-ng’")
-  require(lpe-ng)
-  load-with-code-conversion("/home/picaud/GitHub/lpe-ng.el/test/test.el" "/home/picaud/GitHub/lpe-ng.el/test/test.el" nil t)
-  command-line-1(("-L" "." "-L" "test" "-l" "test/test.el" "-f" "ert-run-tests-batch-and-exit"))
-  command-line()
-  normal-top-level()
-#+end_example
-
 * Code
 :PROPERTIES:
 :CREATED:: 2026-06-20 19:14:44
@@ -175,7 +133,7 @@ submodules.
 
 #+name: 2f4d3eea-a43a-47f0-8897-118a249908fa
 #+begin_src emacs-lisp
-  (defcustom lpe-excluded-paths '("lpe-setup" "lpe-setup-local")
+  (defcustom lpe-ng-excluded-paths '("lpe-setup" "lpe-setup-local")
     "List of paths to ignore in operation like tangle or execute."
     :type '(repeat string)
     :group 'lpe-ng)
@@ -300,7 +258,7 @@ Finally this is the function that returns the filtered list of files.
   (defun lpe-ng-all-files-ext (&optional ext excluded-paths)
     "Return the list of file to process, by default EXT is \"org\"."
     (let ((ext (or ext "org"))
-  	(excluded-paths (or excluded-paths lpe-excluded-paths)))
+  	(excluded-paths (or excluded-paths lpe-ng-excluded-paths)))
       (lpe-ng--exclude-path (lpe-ng--all-files-ext ext) excluded-paths)))
 #+end_src
 
@@ -309,6 +267,39 @@ Finally this is the function that returns the filtered list of files.
 #+begin_src emacs-lisp
   (provide 'lpe-ng)
 #+end_src
+
+* Tests  
+:PROPERTIES:
+:CREATED:  2026-07-17 13:06:15
+:END:
+
+#+name: 3a98b760-f02e-4f9e-b883-d29e95b86063
+#+begin_src makefile :tangle Makefile
+  EMACS := emacs
+  TEST  := test/test.el
+
+  .PHONY: test
+
+  test:
+  	$(EMACS) -q --batch \
+  	  -L . \
+  	  -L test \
+  	  -l $(TEST) \
+  	  -f ert-run-tests-batch-and-exit
+
+#+end_src
+
+#+name: 670c2a2a-9bb9-4c3d-93fc-a7da97946310
+#+begin_src sh :results output
+   make
+#+end_src
+
+#+RESULTS: 670c2a2a-9bb9-4c3d-93fc-a7da97946310
+: emacs -q --batch \
+:   -L . \
+:   -L test \
+:   -l test/test.el \
+:   -f ert-run-tests-batch-and-exit
 
 * Draft
 :PROPERTIES:
