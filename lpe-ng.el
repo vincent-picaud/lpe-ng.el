@@ -39,6 +39,16 @@ Returns nil if not in a project."
 ;; --------<<  5c66ca33-9654-460f-afe2-f1b50e08728c ends here
 
 
+;; -------->>  [[file:lpe-ng.org::0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10][0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10]]
+(defun lpe-ng-project-name ()
+  "Return the current project name (basename of the project root).
+Returns nil if not in a project."
+  (let ((root (lpe-ng-project-root)))
+    (when root
+      (file-name-nondirectory (directory-file-name root)))))
+;; --------<<  0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10 ends here
+
+
 ;; -------->>  [[file:lpe-ng.org::ab243d7c-91f6-42ac-8e74-55b14104683e][ab243d7c-91f6-42ac-8e74-55b14104683e]]
 (provide 'lpe-ng)
 ;; --------<<  ab243d7c-91f6-42ac-8e74-55b14104683e ends here

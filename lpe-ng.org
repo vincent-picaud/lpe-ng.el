@@ -143,6 +143,18 @@ Error: error ("Loading file /home/picaud/GitHub/lpe-ng.el/lpe-ng.el failed to pr
             (expand-file-name root))))))
 #+end_src
 
+*** =project_name=
+
+#+name: 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10
+#+begin_src emacs-lisp
+  (defun lpe-ng-project-name ()
+    "Return the current project name (basename of the project root).
+  Returns nil if not in a project."
+    (let ((root (lpe-ng-project-root)))
+      (when root
+        (file-name-nondirectory (directory-file-name root)))))
+#+end_src
+
 ** Footer                                                          :noexport:
 #+name: ab243d7c-91f6-42ac-8e74-55b14104683e
 #+begin_src emacs-lisp

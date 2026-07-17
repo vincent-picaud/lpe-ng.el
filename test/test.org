@@ -44,3 +44,14 @@ Contient les tests
       (should (stringp root))
       (should (file-directory-p root))))
 #+end_src
+
+** =lpe-ng-project-name=
+
+#+name: 9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-project-name ()
+    "Test that lpe-ng-project-name returns a non-empty string."
+    (let ((name (lpe-ng-project-name)))
+      (should (stringp name))
+      (should (not (string-empty-p name)))))
+#+end_src
