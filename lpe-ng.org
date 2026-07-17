@@ -144,7 +144,7 @@ submodules.
 :CREATED:  2026-07-17 12:33:43
 :END:
 
-*** =project_root=
+*** =lpe-ng--project-root=
 :PROPERTIES:
 :CREATED:  2026-07-17 12:34:47
 :END:
@@ -161,7 +161,7 @@ submodules.
             (f-full root))))))
 #+end_src
 
-*** =project_name=
+*** =lpe-ng--project-name=
 
 #+name: 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10
 #+begin_src emacs-lisp
