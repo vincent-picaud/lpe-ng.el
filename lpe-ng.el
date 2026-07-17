@@ -27,6 +27,31 @@
 ;; --------<<  3af063fa-585e-49fc-94a3-983a8b59264b ends here
 
 
+;; -------->>  [[file:lpe-ng.org::39827be5-d191-44ed-9001-e27788f9fa63][39827be5-d191-44ed-9001-e27788f9fa63]]
+(defgroup lpe-ng nil
+  "Next generation literate programming Emacs package."
+  :group 'convenience)
+;; --------<<  39827be5-d191-44ed-9001-e27788f9fa63 ends here
+
+
+;; -------->>  [[file:lpe-ng.org::ab98c7f3-87d4-4bb0-b15a-681f3450493e][ab98c7f3-87d4-4bb0-b15a-681f3450493e]]
+(defcustom lpe-ng-generated-dir "generated"
+  "Directory name (relative to project root) for generated files."
+  :type 'string
+  :group 'lpe-ng)
+
+(defcustom lpe-ng-test-dir "test"
+  "Directory name (relative to project root) for tests."
+  :type 'string
+  :group 'lpe-ng)
+
+(defcustom lpe-ng-data-dir "data"
+  "Directory name (relative to project root) for data files."
+  :type 'string
+  :group 'lpe-ng)
+;; --------<<  ab98c7f3-87d4-4bb0-b15a-681f3450493e ends here
+
+
 ;; -------->>  [[file:lpe-ng.org::5c66ca33-9654-460f-afe2-f1b50e08728c][5c66ca33-9654-460f-afe2-f1b50e08728c]]
 (defun lpe-ng-project-root ()
   "Return the project root directory as an absolute path.
@@ -52,15 +77,15 @@ Returns nil if not in a project."
 ;; -------->>  [[file:lpe-ng.org::541e4d04-9cd7-484e-8d09-ae1e2310b0f6][541e4d04-9cd7-484e-8d09-ae1e2310b0f6]]
 (defun lpe-ng-generated-dir ()
   "Current generated dir."
-  (f-join (lpe-ng-project-root) "generated"))
+  (expand-file-name lpe-ng-generated-dir (lpe-ng-project-root)))
 
 (defun lpe-ng-test-dir ()
   "Return absolute path to test dir."
-  (f-join (lpe-ng-project-root) "test"))
+  (expand-file-name lpe-ng-test-dir (lpe-ng-project-root)))
 
 (defun lpe-ng-data-dir ()
   "Return absolute path to data dir."
-  (f-join (lpe-ng-project-root) "data"))
+  (expand-file-name lpe-ng-data-dir (lpe-ng-project-root)))
 ;; --------<<  541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
 
 
