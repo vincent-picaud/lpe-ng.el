@@ -1,9 +1,14 @@
 EMACS := emacs
 TEST  := test/test.el
 
-.PHONY: test snippets
+.PHONY: test snippets all
+
+all: snippets test
 
 test:
+	$(EMACS) -q --batch \
+	  -l org \
+	  --eval '(org-babel-tangle-file "lpe-ng.org")' && \
 	$(EMACS) -q --batch \
 	  -L . \
 	  -L test \

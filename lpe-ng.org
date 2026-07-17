@@ -333,9 +333,14 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
   EMACS := emacs
   TEST  := test/test.el
 
-  .PHONY: test snippets
+  .PHONY: test snippets all
+
+  all: snippets test
 
   test:
+  	$(EMACS) -q --batch \
+  	  -l org \
+  	  --eval '(org-babel-tangle-file "lpe-ng.org")' && \
   	$(EMACS) -q --batch \
   	  -L . \
   	  -L test \
@@ -361,15 +366,6 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
 :   -l test/test.el \
 :   -f ert-run-tests-batch-and-exit
 
-* Draft
-:PROPERTIES:
-:CREATED:  2026-07-17 12:28:09
-:header-args:emacs-lisp: :tangle no
-:END:
-#+name: 3cfb7cda-4882-43c3-9c01-8ef77b94b0d4
-#+begin_src emacs-lisp
-  (project-name)
-#+end_src
 
 * References
 :PROPERTIES:
