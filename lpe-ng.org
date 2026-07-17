@@ -282,7 +282,7 @@ Finally this is the function that returns the filtered list of files.
 :CREATED:  2026-07-17 16:42:49
 :END:
 
-This function is important, it allows to tangle all file of a project.
+This function tangles all file of a project.
 
 #+name: 86b56b85-4a36-4040-8a49-4ba55b572b60
 #+begin_src emacs-lisp
@@ -380,3 +380,7 @@ Lors de la configuration du paquet il faudra faire:
 
 #+cite_export: csl
 #+print_bibliography:
+
+# Local Variables:
+# jinx-languages: "en"
+# End:
