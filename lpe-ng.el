@@ -136,6 +136,15 @@ EXCLUDED-PATHS list are paths relative to lpe-ng-project-root"
 ;; --------<<  771a42c6-0a7f-4c0d-afde-27ce56315d81 ends here
 
 
+;; -------->>  [[file:lpe-ng.org::86b56b85-4a36-4040-8a49-4ba55b572b60][86b56b85-4a36-4040-8a49-4ba55b572b60]]
+(defun lpe-ng-tangle-project-files ()
+ "Tangle all files of the current project"
+ (interactive)
+ (let ((my-project-org-files  (lpe-ng--all-files-ext "org")))
+      (mapcar 'org-babel-tangle-file my-project-org-files)))
+;; --------<<  86b56b85-4a36-4040-8a49-4ba55b572b60 ends here
+
+
 ;; -------->>  [[file:lpe-ng.org::ab243d7c-91f6-42ac-8e74-55b14104683e][ab243d7c-91f6-42ac-8e74-55b14104683e]]
 (provide 'lpe-ng)
 ;; --------<<  ab243d7c-91f6-42ac-8e74-55b14104683e ends here

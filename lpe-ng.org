@@ -262,6 +262,27 @@ Finally this is the function that returns the filtered list of files.
       (lpe-ng--exclude-path (lpe-ng--all-files-ext ext) excluded-paths)))
 #+end_src
 
+** User interactive functions
+:PROPERTIES:
+:CREATED:  2026-07-17 16:42:37
+:END:
+
+*** =lpe-ng-tangle-project-files=
+:PROPERTIES:
+:CREATED:  2026-07-17 16:42:49
+:END:
+
+This function is important, it allows to tangle all file of a project.
+
+#+name: 86b56b85-4a36-4040-8a49-4ba55b572b60
+#+begin_src emacs-lisp
+  (defun lpe-ng-tangle-project-files ()
+   "Tangle all files of the current project"
+   (interactive)
+   (let ((my-project-org-files  (lpe-ng--all-files-ext "org")))
+        (mapcar 'org-babel-tangle-file my-project-org-files)))
+#+end_src
+
 ** Footer                                                          :noexport:
 #+name: ab243d7c-91f6-42ac-8e74-55b14104683e
 #+begin_src emacs-lisp
