@@ -63,8 +63,8 @@ Returns nil if not in a project."
   (let ((project (project-current)))
     (when project
       (let ((root (project-root project)))
-        (when (file-directory-p root)
-          (expand-file-name root))))))
+        (when (f-directory-p root)
+          (f-full root))))))
 ;; 5c66ca33-9654-460f-afe2-f1b50e08728c ends here
 
 ;; [[file:lpe-ng.org::0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10][0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10]]
@@ -73,21 +73,21 @@ Returns nil if not in a project."
 Returns nil if not in a project."
   (let ((root (lpe-ng-project-root)))
     (when root
-      (file-name-nondirectory (directory-file-name root)))))
+      (f-filename root))))
 ;; 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10 ends here
 
 ;; [[file:lpe-ng.org::541e4d04-9cd7-484e-8d09-ae1e2310b0f6][541e4d04-9cd7-484e-8d09-ae1e2310b0f6]]
 (defun lpe-ng-generated-dir ()
   "Current generated dir."
-  (expand-file-name lpe-ng-generated-dir (lpe-ng-project-root)))
+  (f-expand lpe-ng-generated-dir (lpe-ng-project-root)))
 
 (defun lpe-ng-test-dir ()
   "Return absolute path to test dir."
-  (expand-file-name lpe-ng-test-dir (lpe-ng-project-root)))
+  (f-expand lpe-ng-test-dir (lpe-ng-project-root)))
 
 (defun lpe-ng-data-dir ()
   "Return absolute path to data dir."
-  (expand-file-name lpe-ng-data-dir (lpe-ng-project-root)))
+  (f-expand lpe-ng-data-dir (lpe-ng-project-root)))
 ;; 541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
 
 ;; [[file:lpe-ng.org::c9937d29-ef70-421b-885c-21c3f460a4bd][c9937d29-ef70-421b-885c-21c3f460a4bd]]

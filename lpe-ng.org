@@ -157,8 +157,8 @@ submodules.
     (let ((project (project-current)))
       (when project
         (let ((root (project-root project)))
-          (when (file-directory-p root)
-            (expand-file-name root))))))
+          (when (f-directory-p root)
+            (f-full root))))))
 #+end_src
 
 *** =project_name=
@@ -170,7 +170,7 @@ submodules.
   Returns nil if not in a project."
     (let ((root (lpe-ng-project-root)))
       (when root
-        (file-name-nondirectory (directory-file-name root)))))
+        (f-filename root))))
 #+end_src
 
 *** Directories
@@ -183,15 +183,15 @@ submodules.
 #+begin_src emacs-lisp
   (defun lpe-ng-generated-dir ()
     "Current generated dir."
-    (expand-file-name lpe-ng-generated-dir (lpe-ng-project-root)))
+    (f-expand lpe-ng-generated-dir (lpe-ng-project-root)))
 
   (defun lpe-ng-test-dir ()
     "Return absolute path to test dir."
-    (expand-file-name lpe-ng-test-dir (lpe-ng-project-root)))
+    (f-expand lpe-ng-test-dir (lpe-ng-project-root)))
 
   (defun lpe-ng-data-dir ()
     "Return absolute path to data dir."
-    (expand-file-name lpe-ng-data-dir (lpe-ng-project-root)))
+    (f-expand lpe-ng-data-dir (lpe-ng-project-root)))
 #+end_src
 
 
@@ -348,10 +348,10 @@ This function is important, it allows to tangle all file of a project.
      ;;;###autoload
   (defun lpe-ng--enable-snippets ()
     (when (featurep 'yasnippet)
-      (let ((dir (expand-file-name
-                  "snippets"
-                  (file-name-directory
-                   (or load-file-name buffer-file-name)))))
+      (let ((dir (f-join
+                  (f-dirname
+                   (or load-file-name buffer-file-name))
+                  "snippets")))
         (yas-load-directory dir t))))
 #+end_src
 

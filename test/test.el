@@ -5,6 +5,10 @@
 		 (file-name-directory load-file-name))))
 
 (require 'ert)
+(require 'project)
+(require 'f)
+(require 'ob-core)
+(require 'cl-lib)
 (require 'lpe-ng)
 ;; 13db24e6-175a-4037-89b3-22744a8c94f2 ends here
 
