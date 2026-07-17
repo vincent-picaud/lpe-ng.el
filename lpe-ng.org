@@ -173,6 +173,16 @@ submodules.
         (f-filename root))))
 #+end_src
 
+*** =lpe-ng--get-babel-block-name= 
+
+#+name: d28621dd-df48-45fb-8dc0-e87d3c30fd21
+#+begin_src emacs-lisp
+  (defun lpe-ng--get-babel-block-name ()
+    "Return the name field of the Babel block at point."
+    (let ((info (org-babel-get-src-block-info t)))
+      (nth 4 info)))
+#+end_src
+
 *** Directories
 :PROPERTIES:
 :CREATED:  2026-07-17 13:40:30

@@ -70,6 +70,37 @@
 		      (fset 'lpe-ng-project-root lpe-ng--orig))))))
 ;; 0caa6429-1426-40fc-b838-0a3f4d661a60 ends here
 
+;; [[file:test.org::d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10][d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10]]
+(ert-deftest test-lpe-ng--get-babel-block-name ()
+  "Test lpe-ng--get-babel-block-name returns the block name at point."
+  (let ((org-src (concat "* Heading\n"
+                        "#+name: my-block\n"
+                        "#+begin_src emacs-lisp\n"
+                        "  (+ 1 1)\n"
+                        "#+end_src\n")))
+    (with-temp-buffer
+      (org-mode)
+      (insert org-src)
+      ;; Move point inside the source block body
+      (goto-char (point-min))
+      (search-forward "(+ 1 1)")
+      (should (equal (lpe-ng--get-babel-block-name) "my-block"))
+      ;; Outside any block there is no name
+      (goto-char (point-min))
+      (should (null (lpe-ng--get-babel-block-name)))))
+  ;; A block without #+name has no name
+  (let ((org-src (concat "* Heading\n"
+                        "#+begin_src emacs-lisp\n"
+                        "  (+ 1 1)\n"
+                        "#+end_src\n")))
+    (with-temp-buffer
+      (org-mode)
+      (insert org-src)
+      (goto-char (point-min))
+      (search-forward "(+ 1 1)")
+      (should (null (lpe-ng--get-babel-block-name))))))
+;; d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10 ends here
+
 ;; [[file:test.org::6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9][6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9]]
 (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
   (ert-deftest test-lpe-ng--all-files-ext ()

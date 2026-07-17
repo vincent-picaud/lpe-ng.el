@@ -112,6 +112,45 @@ independently of the current project.
 		      (fset 'lpe-ng-project-root lpe-ng--orig))))))
 #+end_src
 
+** =lpe-ng--get-babel-block-name=
+
+
+This function relies on =org-babel-get-src-block-info=, so it must be
+called with point located inside an Org source block. We build a
+temporary Org buffer to exercise it.
+
+#+name: d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng--get-babel-block-name ()
+    "Test lpe-ng--get-babel-block-name returns the block name at point."
+    (let ((org-src (concat "* Heading\n"
+                          "#+name: my-block\n"
+                          "#+begin_src emacs-lisp\n"
+                          "  (+ 1 1)\n"
+                          "#+end_src\n")))
+      (with-temp-buffer
+        (org-mode)
+        (insert org-src)
+        ;; Move point inside the source block body
+        (goto-char (point-min))
+        (search-forward "(+ 1 1)")
+        (should (equal (lpe-ng--get-babel-block-name) "my-block"))
+        ;; Outside any block there is no name
+        (goto-char (point-min))
+        (should (null (lpe-ng--get-babel-block-name)))))
+    ;; A block without #+name has no name
+    (let ((org-src (concat "* Heading\n"
+                          "#+begin_src emacs-lisp\n"
+                          "  (+ 1 1)\n"
+                          "#+end_src\n")))
+      (with-temp-buffer
+        (org-mode)
+        (insert org-src)
+        (goto-char (point-min))
+        (search-forward "(+ 1 1)")
+        (should (null (lpe-ng--get-babel-block-name))))))
+#+end_src
+
 ** =lpe-ng--all-files-ext= and =lpe-ng-all-files-ext=
 :PROPERTIES:
 :CREATED:  2026-07-17 16:46:00
