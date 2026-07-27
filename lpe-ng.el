@@ -8,6 +8,7 @@
 ;; (require 'project)
 ;; (require 'f)
 ;; (require 'ob-core)
+;; (require 'yasnippet)
 ;; Keywords: bibtex
 ;; URL: https://github.com/vincent-picaud/lpe-ng.el
 
@@ -24,6 +25,7 @@
 (require 'project)
 (require 'f)
 (require 'ob-core)
+(require 'yasnippet)
 ;; --------<<  3af063fa-585e-49fc-94a3-983a8b59264b ends here
 
 

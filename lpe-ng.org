@@ -37,6 +37,7 @@ New version of =lpe.el=, =lpe-ng.el=.
   (require 'project)
   (require 'f)
   (require 'ob-core)
+  (require 'yasnippet)
 #+end_src
 
 *** Header                                                            :noexport:
