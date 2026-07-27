@@ -1,0 +1,31 @@
+#+title: lpe-ng: Literate Programmning with Emacs (next-gen)
+* Installation
+:PROPERTIES:
+:CREATED:  2026-07-27 12:37:04
+:END:
+
+- Note taken on [2026-07-27 Mon 12:38] \\
+  to fix :
+  #+begin_example
+    Warning (native-compiler): lpe-ng.el:156:10: Warning: the function ‘yas-load-directory’ is not known to be defined.
+  #+end_example
+
+
+#+name: afaae80c-0403-4f67-9fcf-27f92b255777
+#+begin_src emacs-lisp
+  (straight-use-package
+   '(lpe-ng
+     :type git
+     :host github
+     :repo "vincent-picaud/lpe-ng.el"
+     :files (:defaults)
+     :protocol ssh))
+
+  (use-package lpe-ng
+    :straight t
+    :after (yasnippet))
+#+end_src
+
+#+RESULTS: afaae80c-0403-4f67-9fcf-27f92b255777
+
+
