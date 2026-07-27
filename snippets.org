@@ -21,3 +21,16 @@ type =lb= and press the YASnippet trigger.
   $0
 ,#+end_src
 #+end_src
+
+
+
+#+name: <CC
+#+begin_src text :tangle snippets/org-mode/<CC :mkdirp t :comments no
+# key: <CC
+# name: example
+# --
+,#+name: ${1:block-name}
+,#+begin_src emacs-lisp
+  $0
+,#+end_src
+#+end_src
