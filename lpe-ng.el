@@ -164,15 +164,17 @@ Prints the number of processed files and total tangled blocks."
 ;; See https://chatgpt.com/share/6a6736b2-5d0c-83eb-9aa0-ec2a3d6c0458
 (declare-function yas-load-directory "yasnippet")
 
-;;;###autoload
+  ;;;###autoload
 (defun lpe-ng--enable-snippets ()
   "Load the bundled YASnippet snippets directory."
   (when (featurep 'yasnippet)
     (let ((dir (f-join (f-dirname (f-this-file)) "snippets")))
+      (message "Snippet dir = %s" dir)
+      (message "Exists = %s" (file-directory-p dir))
       (when (f-directory-p dir)
-        (yas-load-directory dir t)))))
+  	(yas-load-directory dir t)))))
 
-;;;###autoload
+  ;;;###autoload
 (with-eval-after-load 'yasnippet
   (lpe-ng--enable-snippets))
 ;; --------<<  6520a7db-dd51-4c04-b7f8-5e12396c6e50 ends here
