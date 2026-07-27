@@ -32,3 +32,9 @@ Update my old =lpe.el= package using AI
 
 #+RESULTS: afaae80c-0403-4f67-9fcf-27f92b255777
 
+Test "<CC" seems to work !
+
+#+name: block-name
+#+begin_src emacs-lisp
+  
+#+end_src
