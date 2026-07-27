@@ -19,7 +19,8 @@ Update my old =lpe.el= package using AI
      :type git
      :host github
      :repo "vincent-picaud/lpe-ng.el"
-     :files (:defaults)
+     ; copy el file and snippet dirs
+     :files ("*.el" "snippets")
      :protocol ssh))
 
   (use-package lpe-ng
