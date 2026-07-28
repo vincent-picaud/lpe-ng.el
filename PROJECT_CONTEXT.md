@@ -152,7 +152,7 @@ Based on analysis of the historical `lpe.el` project:
 | `lpe-ng--generated-dir` / `--test-dir` / `--data-dir` | internal | `--` |
 | `lpe-ng--files-ext` | internal (util) | `--` |
 | `lpe-ng--exclude-path` | internal | `--` |
-| `lpe-ng--all-files-ext` | internal (wrapper) | `--` |
+| `lpe-ng--files-ext-exclude-path` | internal (wrapper) | `--` |
 | `lpe-ng-tangle-project-files` | **command** | `-` |
 
 ## Development Guidelines

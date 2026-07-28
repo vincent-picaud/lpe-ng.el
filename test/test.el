@@ -118,9 +118,9 @@
 	  (should (string-equal (f-ext f) "org"))
 	  (should (not (f-hidden-p f 'any))))))
 
-  (ert-deftest test-lpe-ng--all-files-ext ()
-    "Test lpe-ng--all-files-ext excludes lpe-setup/lpe-setup-local."
-    (let ((org-files (lpe-ng--all-files-ext "org"))
+  (ert-deftest test-lpe-ng--files-ext-exclude-path ()
+    "Test lpe-ng--files-ext-exclude-path excludes lpe-setup/lpe-setup-local."
+    (let ((org-files (lpe-ng--files-ext-exclude-path "org"))
 	    (root (lpe-ng--project-root)))
 	(should (listp org-files))
 	(should (not (null org-files)))
@@ -137,14 +137,14 @@
 			       (string-match-p "/lpe-setup-local/" f))
 			     org-files))))
 
-  (ert-deftest test-lpe-ng--all-files-ext-custom-exclude ()
-    "Test lpe-ng--all-files-ext honors a custom excluded-paths arg."
-    (let ((all (lpe-ng--all-files-ext "org")))
+  (ert-deftest test-lpe-ng--files-ext-exclude-path-custom-exclude ()
+    "Test lpe-ng--files-ext-exclude-path honors a custom excluded-paths arg."
+    (let ((all (lpe-ng--files-ext-exclude-path "org")))
 	;; Excluding everything but the project root keeps only root-level org files
-	(let ((root-level (lpe-ng--all-files-ext "org" '("subdir" "test" "data"))))
+	(let ((root-level (lpe-ng--files-ext-exclude-path "org" '("subdir" "test" "data"))))
 	  (should (listp root-level)))
 	;; Passing nil excluded-paths falls back to lpe-ng-excluded-paths
-	(let ((default (lpe-ng--all-files-ext "org" nil)))
+	(let ((default (lpe-ng--files-ext-exclude-path "org" nil)))
 	  (should (equal default all))))))
 ;; --------<<  6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9 ends here
 

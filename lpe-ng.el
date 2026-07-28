@@ -51,18 +51,16 @@
   "Directory name (relative to project root) for data files."
   :type 'string
   :group 'lpe-ng)
-;; --------<<  ab98c7f3-87d4-4bb0-b15a-681f3450493e ends here
+;; ab98c7f3-87d4-4bb0-b15a-681f3450493e ends here
 
-
-;; -------->>  [[file:lpe-ng.org::2f4d3eea-a43a-47f0-8897-118a249908fa][2f4d3eea-a43a-47f0-8897-118a249908fa]]
+;; [[file:lpe-ng.org::2f4d3eea-a43a-47f0-8897-118a249908fa][2f4d3eea-a43a-47f0-8897-118a249908fa]]
 (defcustom lpe-ng-excluded-paths '("lpe-setup" "lpe-setup-local")
   "List of paths to ignore in operation like tangle or execute."
   :type '(repeat string)
   :group 'lpe-ng)
-;; --------<<  2f4d3eea-a43a-47f0-8897-118a249908fa ends here
+;; 2f4d3eea-a43a-47f0-8897-118a249908fa ends here
 
-
-;; -------->>  [[file:lpe-ng.org::5c66ca33-9654-460f-afe2-f1b50e08728c][5c66ca33-9654-460f-afe2-f1b50e08728c]]
+;; [[file:lpe-ng.org::5c66ca33-9654-460f-afe2-f1b50e08728c][5c66ca33-9654-460f-afe2-f1b50e08728c]]
 (defun lpe-ng--project-root ()
   "Return the project root directory as an absolute path.
 Returns nil if not in a project."
@@ -71,28 +69,25 @@ Returns nil if not in a project."
       (let ((root (project-root project)))
         (when (f-directory-p root)
           (f-full root))))))
-;; --------<<  5c66ca33-9654-460f-afe2-f1b50e08728c ends here
+;; 5c66ca33-9654-460f-afe2-f1b50e08728c ends here
 
-
-;; -------->>  [[file:lpe-ng.org::0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10][0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10]]
+;; [[file:lpe-ng.org::0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10][0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10]]
 (defun lpe-ng--project-name ()
   "Return the current project name (basename of the project root).
 Returns nil if not in a project."
   (let ((root (lpe-ng--project-root)))
     (when root
       (f-filename root))))
-;; --------<<  0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10 ends here
+;; 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10 ends here
 
-
-;; -------->>  [[file:lpe-ng.org::d28621dd-df48-45fb-8dc0-e87d3c30fd21][d28621dd-df48-45fb-8dc0-e87d3c30fd21]]
+;; [[file:lpe-ng.org::d28621dd-df48-45fb-8dc0-e87d3c30fd21][d28621dd-df48-45fb-8dc0-e87d3c30fd21]]
 (defun lpe-ng--get-babel-block-name ()
   "Return the name field of the Babel block at point."
   (let ((info (org-babel-get-src-block-info t)))
     (nth 4 info)))
-;; --------<<  d28621dd-df48-45fb-8dc0-e87d3c30fd21 ends here
+;; d28621dd-df48-45fb-8dc0-e87d3c30fd21 ends here
 
-
-;; -------->>  [[file:lpe-ng.org::541e4d04-9cd7-484e-8d09-ae1e2310b0f6][541e4d04-9cd7-484e-8d09-ae1e2310b0f6]]
+;; [[file:lpe-ng.org::541e4d04-9cd7-484e-8d09-ae1e2310b0f6][541e4d04-9cd7-484e-8d09-ae1e2310b0f6]]
 (defun lpe-ng--generated-dir ()
   "Current generated dir."
   (f-expand lpe-ng-generated-dir (lpe-ng--project-root)))
@@ -104,10 +99,9 @@ Returns nil if not in a project."
 (defun lpe-ng--data-dir ()
   "Return absolute path to data dir."
   (f-expand lpe-ng-data-dir (lpe-ng--project-root)))
-;; --------<<  541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
+;; 541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
 
-
-;; -------->>  [[file:lpe-ng.org::c9937d29-ef70-421b-885c-21c3f460a4bd][c9937d29-ef70-421b-885c-21c3f460a4bd]]
+;; [[file:lpe-ng.org::c9937d29-ef70-421b-885c-21c3f460a4bd][c9937d29-ef70-421b-885c-21c3f460a4bd]]
 (defun lpe-ng--files-ext (&optional ext)
   "Find all project files given their EXT as a string.
 If ext is nil return files having any extension
@@ -119,10 +113,9 @@ In all cases, ignore hidden files (too dangerous, .git, etc...)"
 		 (and
 		  (f-ext-p file ext)
 		  (not (f-hidden-p file 'any)))) t))))
-;; --------<<  c9937d29-ef70-421b-885c-21c3f460a4bd ends here
+;; c9937d29-ef70-421b-885c-21c3f460a4bd ends here
 
-
-;; -------->>  [[file:lpe-ng.org::c4c4294b-6f39-4aec-b4f6-e6acf84caa11][c4c4294b-6f39-4aec-b4f6-e6acf84caa11]]
+;; [[file:lpe-ng.org::c4c4294b-6f39-4aec-b4f6-e6acf84caa11][c4c4294b-6f39-4aec-b4f6-e6acf84caa11]]
 (defun lpe-ng--exclude-path (file-list excluded-paths)
   "Return a list where FILE-LIST path being a subpath of a list of EXCLUDED-PATH are excluded.
 EXCLUDED-PATHS list are paths relative to lpe-ng-project-root"
@@ -134,33 +127,30 @@ EXCLUDED-PATHS list are paths relative to lpe-ng-project-root"
 				   (or
 				    (f-equal-p my-excluded-path path)
 				    (f-ancestor-of-p my-excluded-path path))) excluded-paths))) file-list))))
-;; --------<<  c4c4294b-6f39-4aec-b4f6-e6acf84caa11 ends here
+;; c4c4294b-6f39-4aec-b4f6-e6acf84caa11 ends here
 
-
-;; -------->>  [[file:lpe-ng.org::771a42c6-0a7f-4c0d-afde-27ce56315d81][771a42c6-0a7f-4c0d-afde-27ce56315d81]]
-(defun lpe-ng--all-files-ext (&optional ext excluded-paths)
+;; [[file:lpe-ng.org::771a42c6-0a7f-4c0d-afde-27ce56315d81][771a42c6-0a7f-4c0d-afde-27ce56315d81]]
+(defun lpe-ng--files-ext-exclude-path (&optional ext excluded-paths)
   "Return the list of file to process, by default EXT is \"org\"."
   (let ((ext (or ext "org"))
 	(excluded-paths (or excluded-paths lpe-ng-excluded-paths)))
     (lpe-ng--exclude-path (lpe-ng--files-ext ext) excluded-paths)))
-;; --------<<  771a42c6-0a7f-4c0d-afde-27ce56315d81 ends here
+;; 771a42c6-0a7f-4c0d-afde-27ce56315d81 ends here
 
-
-;; -------->>  [[file:lpe-ng.org::86b56b85-4a36-4040-8a49-4ba55b572b60][86b56b85-4a36-4040-8a49-4ba55b572b60]]
+;; [[file:lpe-ng.org::86b56b85-4a36-4040-8a49-4ba55b572b60][86b56b85-4a36-4040-8a49-4ba55b572b60]]
 (defun lpe-ng-tangle-project-files ()
  "Tangle all files of the current project.
 Prints the number of processed files and total tangled blocks."
  (interactive)
- (let* ((my-project-org-files (lpe-ng--all-files-ext "org"))
+ (let* ((my-project-org-files (lpe-ng--files-ext-exclude-path "org"))
         (tangled-lists (mapcar 'org-babel-tangle-file my-project-org-files))
         (total-blocks (apply '+ (mapcar (lambda (l) (length (delq nil l))) tangled-lists))))
    (message "lpe-ng: tangled %d block(s) from %d file(s)"
             total-blocks (length my-project-org-files))
     total-blocks))
-;; --------<<  86b56b85-4a36-4040-8a49-4ba55b572b60 ends here
+;; 86b56b85-4a36-4040-8a49-4ba55b572b60 ends here
 
-
-;; -------->>  [[file:lpe-ng.org::6520a7db-dd51-4c04-b7f8-5e12396c6e50][6520a7db-dd51-4c04-b7f8-5e12396c6e50]]
+;; [[file:lpe-ng.org::6520a7db-dd51-4c04-b7f8-5e12396c6e50][6520a7db-dd51-4c04-b7f8-5e12396c6e50]]
 ;; See https://chatgpt.com/share/6a6736b2-5d0c-83eb-9aa0-ec2a3d6c0458
 (declare-function yas-load-directory "yasnippet")
 
@@ -177,10 +167,8 @@ Prints the number of processed files and total tangled blocks."
   ;;;###autoload
 (with-eval-after-load 'yasnippet
   (lpe-ng--enable-snippets))
-;; --------<<  6520a7db-dd51-4c04-b7f8-5e12396c6e50 ends here
+;; 6520a7db-dd51-4c04-b7f8-5e12396c6e50 ends here
 
-
-;; -------->>  [[file:lpe-ng.org::ab243d7c-91f6-42ac-8e74-55b14104683e][ab243d7c-91f6-42ac-8e74-55b14104683e]]
+;; [[file:lpe-ng.org::ab243d7c-91f6-42ac-8e74-55b14104683e][ab243d7c-91f6-42ac-8e74-55b14104683e]]
 (provide 'lpe-ng)
-;; --------<<  ab243d7c-91f6-42ac-8e74-55b14104683e ends here
-
+;; ab243d7c-91f6-42ac-8e74-55b14104683e ends here

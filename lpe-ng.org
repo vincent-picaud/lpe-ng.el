@@ -210,7 +210,7 @@ are hidden (=.git=. ...) or in some directories:
 
 **** Utils
 
-***** =lpe-ng--all-files-ext=
+***** =lpe-ng--files-ext-exclude-path=
 The first step is to get all files having a given extension.
 #+name: c9937d29-ef70-421b-885c-21c3f460a4bd
 #+begin_src emacs-lisp
@@ -248,7 +248,7 @@ modified, but copied.
   				    (f-ancestor-of-p my-excluded-path path))) excluded-paths))) file-list))))
 #+end_src
 
-**** =lpe-ng--all-files-ext=
+**** =lpe-ng--files-ext-exclude-path=
 :PROPERTIES:
 :CREATED:  2026-07-17 16:31:00
 :END:
@@ -257,7 +257,7 @@ Finally this is the function that returns the filtered list of files.
   functions processing all project files.
 #+name: 771a42c6-0a7f-4c0d-afde-27ce56315d81
 #+begin_src emacs-lisp
-  (defun lpe-ng--all-files-ext (&optional ext excluded-paths)
+  (defun lpe-ng--files-ext-exclude-path (&optional ext excluded-paths)
     "Return the list of file to process, by default EXT is \"org\"."
     (let ((ext (or ext "org"))
   	(excluded-paths (or excluded-paths lpe-ng-excluded-paths)))
@@ -282,7 +282,7 @@ This function tangles all file of a project.
    "Tangle all files of the current project.
   Prints the number of processed files and total tangled blocks."
    (interactive)
-   (let* ((my-project-org-files (lpe-ng--all-files-ext "org"))
+   (let* ((my-project-org-files (lpe-ng--files-ext-exclude-path "org"))
           (tangled-lists (mapcar 'org-babel-tangle-file my-project-org-files))
           (total-blocks (apply '+ (mapcar (lambda (l) (length (delq nil l))) tangled-lists))))
      (message "lpe-ng: tangled %d block(s) from %d file(s)"
