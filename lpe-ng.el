@@ -5,10 +5,7 @@
 ;; Author: Vincent Picaud <picaud.vincent@gmail.com>
 ;; Version: 0.0.0
 ;; Package-Requires:
-;;   (require 'project)
-;;   (require 'f)
-;;   (require 'ob-core)
-;; ;;  (require 'yasnippet)
+;; 
 ;; Keywords: bibtex
 ;; URL: https://github.com/vincent-picaud/lpe-ng.el
 
@@ -20,13 +17,9 @@
 ;; * WIP !
 
 ;;; Code:
-
-;; [[file:lpe-ng.org::3af063fa-585e-49fc-94a3-983a8b59264b][3af063fa-585e-49fc-94a3-983a8b59264b]]
 (require 'project)
-  (require 'f)
-  (require 'ob-core)
-;;  (require 'yasnippet)
-;; 3af063fa-585e-49fc-94a3-983a8b59264b ends here
+(require 'f)
+(require 'ob-core)
 
 ;; [[file:lpe-ng.org::39827be5-d191-44ed-9001-e27788f9fa63][39827be5-d191-44ed-9001-e27788f9fa63]]
 (defgroup lpe-ng nil
