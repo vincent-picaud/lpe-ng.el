@@ -9,6 +9,9 @@ test:
 	$(EMACS) -q --batch \
 	  -l org \
 	  --eval '(org-babel-tangle-file "lpe-ng.org")' && \
+        $(EMACS) -q --batch \
+	  -l org \
+	  --eval '(org-babel-tangle-file "test/test.org")' && \
 	$(EMACS) -q --batch \
 	  -L . \
 	  -L test \
