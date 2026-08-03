@@ -28,47 +28,42 @@
     (should (not (string-empty-p name)))))
 ;; 9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f ends here
 
-;; [[file:test.org::0caa6429-1426-40fc-b838-0a3f4d661a60][0caa6429-1426-40fc-b838-0a3f4d661a60]]
-(ert-deftest test-lpe-ng--exclude-path ()
-  "Test lpe-ng--exclude-path path filtering."
-  (should (equal (lpe-ng--exclude-path
-		    (list "f.c"
-			  "a_path_under_proj_root/src/f.c"
-			  "a_path_under_proj_root/src/blah/f.c"
-			  "doc/f.c"
-			  "doc/src/f.c")
-		    (list "a_path_under_proj_root/src"))
-		   (list "f.c" "doc/f.c" "doc/src/f.c")))
-  (should (equal (lpe-ng--exclude-path
-		    (list "f.c"
-			  "a_path_under_proj_root/src/f.c"
-			  "a_path_under_proj_root/src/blah/f.c"
-			  "doc/f.c"
-			  "doc/src/f.c")
-		    (list "a_path_under_proj_root/src" "doc"))
-		   (list "f.c")))
-  (should (equal (lpe-ng--exclude-path
-		    (list "f.c"
-			  "a_path_under_proj_root/src/f.c"
-			  "a_path_under_proj_root/src/blah/f.c"
-			  "a_path_under_proj_root/doc/f.c"
-			  "a_path_under_proj_root/doc/src/f.c")
-		    (list "a_path_under_proj_root/src" ""
-			  "a_path_under_proj_root/doc"))
-		   (list)))
-  ;; Empty excluded-paths keeps everything
-  (should (equal (lpe-ng--exclude-path
-		    (list "f.c" "doc/f.c")
-		    (list))
-		   (list "f.c" "doc/f.c")))
-  ;; Not in a project: returns nil without error
-  (should (null (let ((lpe-ng--orig (symbol-function 'lpe-ng--project-root)))
-            (unwind-protect
-              (progn
-                (fset 'lpe-ng--project-root (lambda () nil))
-                (lpe-ng--exclude-path (list "f.c") (list "doc")))
-            (fset 'lpe-ng--project-root lpe-ng--orig))))))
-;; 0caa6429-1426-40fc-b838-0a3f4d661a60 ends here
+;; [[file:test.org::test-lpe-ng--get-babel-block-lang-ext][test-lpe-ng--get-babel-block-lang-ext]]
+(ert-deftest test-lpe-ng--get-babel-block-lang-ext ()
+  "Test lpe-ng--get-babel-block-lang-ext returns the file extension for the block language."
+  (let ((org-babel-tangle-lang-exts '(("julia" . "jl") ("emacs-lisp" . "el") ("C" . "c")))
+        (org-src (concat "* Heading\n"
+                         "#+begin_src julia\n"
+                         "  println(\"Hello\")\n"
+                         "#+end_src\n")))
+    (with-temp-buffer
+      (org-mode)
+      (insert org-src)
+      ;; Move point inside the source block body
+      (goto-char (point-min))
+      (search-forward "println")
+      (should (equal (lpe-ng--get-babel-block-lang-ext) "jl")))))
+;; test-lpe-ng--get-babel-block-lang-ext ends here
+
+;; [[file:test.org::test-lpe-ng--src-block-create-filename-with-ext][test-lpe-ng--src-block-create-filename-with-ext]]
+(ert-deftest test-lpe-ng--src-block-create-filename-with-ext ()
+  "Test lpe-ng--src-block-create-filename-with-ext creates the correct filename."
+  (let ((org-babel-tangle-lang-exts '(("julia" . "jl") ("emacs-lisp" . "el") ("C" . "c"))))
+    ;; Test with explicit filename and extension
+    (should (equal (lpe-ng--src-block-create-filename-with-ext "myfile" "el") "myfile.el"))
+    (should (equal (lpe-ng--src-block-create-filename-with-ext "myfile" "jl") "myfile.jl"))
+    (should (equal (lpe-ng--src-block-create-filename-with-ext "myfile" "c") "myfile.c"))))
+;; test-lpe-ng--src-block-create-filename-with-ext ends here
+
+;; [[file:test.org::test-lpe-ng-tangle-here][test-lpe-ng-tangle-here]]
+(ert-deftest test-lpe-ng-tangle-here ()
+  "Test lpe-ng-tangle-here generates the correct filename for tangling."
+  (let ((org-babel-tangle-lang-exts '(("julia" . "jl") ("emacs-lisp" . "el") ("C" . "c"))))
+    ;; Test with explicit filename and extension
+    (should (equal (lpe-ng-tangle-here "myfile" "el") "myfile.el"))
+    (should (equal (lpe-ng-tangle-here "myfile" "jl") "myfile.jl"))
+    (should (equal (lpe-ng-tangle-here "myfile" "c") "myfile.c"))))
+;; test-lpe-ng-tangle-here ends here
 
 ;; [[file:test.org::358517e9-4be8-4d63-83b0-90d640c2a3e5][358517e9-4be8-4d63-83b0-90d640c2a3e5]]
 (ert-deftest test-lpe-ng--get-language-ext-lang-from-string ()

@@ -140,6 +140,59 @@ submodules.
         (f-filename root))))
 #+end_src
 
+*** =lpe-ng--get-babel-block-lang=
+:PROPERTIES:
+:CREATED:  2026-08-03 18:00:00
+:END:
+
+This function retrieves the language of the current Babel block at point.
+It extracts the language identifier from the block's metadata, which is used
+to determine the appropriate file extension for tangling.
+
+#+name: lpe-ng--get-babel-block-lang
+#+begin_src emacs-lisp
+  (defun lpe-ng--get-babel-block-lang ()
+    "Return the language of the Babel block at point."
+    (car (org-babel-get-src-block-info t)))
+#+end_src
+
+*** =lpe-ng--get-babel-block-lang-ext=
+:PROPERTIES:
+:CREATED:  2026-08-03 18:00:00
+:END:
+
+This function retrieves the file extension associated with the current Babel block's language.
+It uses =lpe-ng--get-babel-block-lang= to get the language and then looks up the
+corresponding file extension in =org-babel-tangle-lang-exts=.
+
+#+name: lpe-ng--get-babel-block-lang-ext
+#+begin_src emacs-lisp
+  (defun lpe-ng--get-babel-block-lang-ext ()
+    "Return file extension associated with the Babel block's language."
+    (lpe-ng--get-language-ext-lang-from-string (lpe-ng--get-babel-block-lang)))
+#+end_src
+
+*** =lpe-ng--src-block-create-filename-with-ext=
+:PROPERTIES:
+:CREATED:  2026-08-03 18:00:00
+:END:
+
+This function creates a filename for tangling a source block. It constructs the filename
+by combining the base name of the current buffer (or a provided filename) with the
+file extension derived from the Babel block's language. This ensures that the tangled
+file has the correct extension for its language.
+
+#+name: lpe-ng--src-block-create-filename-with-ext
+#+begin_src emacs-lisp
+  (defun lpe-ng--src-block-create-filename-with-ext (&optional filename ext)
+    "Create tangled filename.
+  If FILENAME is nil, use buffer-file-name.
+  If EXT is nil, use the one deduced by language."
+    (let ((filename (or filename (f-no-ext (buffer-file-name))))
+          (ext (or ext (lpe-ng--get-babel-block-lang-ext))))
+      (concat filename "." ext)))
+#+end_src
+
 
 *** Retrieve language ext from language
 :PROPERTIES:
@@ -158,8 +211,7 @@ submodules.
     (lpe-ng--get-language-ext-lang-from-string (symbol-name lang-as-symbol)))
 #+end_src
 
-
-*** =lpe-ng--get-babel-block-name= 
+*** =lpe-ng--get-babel-block-name=
 
 #+name: d28621dd-df48-45fb-8dc0-e87d3c30fd21
 #+begin_src emacs-lisp
@@ -167,6 +219,27 @@ submodules.
     "Return the name field of the Babel block at point."
     (let ((info (org-babel-get-src-block-info t)))
       (nth 4 info)))
+#+end_src
+
+*** =lpe-ng-tangle-here=
+:PROPERTIES:
+:CREATED:  2026-08-03 18:00:00
+:END:
+
+This function generates a filename for tangling a Babel source block in the same directory
+as the current buffer. It uses the current buffer's filename (without extension) and appends
+the appropriate file extension based on the Babel block's language. This is useful for
+tangling source blocks to files with the correct naming and location.
+
+#+name: lpe-ng-tangle-here
+#+begin_src emacs-lisp
+  (defun lpe-ng-tangle-here (&optional filename ext)
+    "Tangle Babel source block here, taking into account language extension.
+  Usage example:
+  ,#+begin_src julia :tangle (lpe-ng-tangle-here)
+    # ...
+  ,#+end_src"
+    (lpe-ng--src-block-create-filename-with-ext filename ext))
 #+end_src
 
 *** =lpe-ng--org-entry-get=

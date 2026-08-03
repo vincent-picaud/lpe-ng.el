@@ -71,6 +71,28 @@ Returns nil if not in a project."
       (f-filename root))))
 ;; 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10 ends here
 
+;; [[file:lpe-ng.org::lpe-ng--get-babel-block-lang][lpe-ng--get-babel-block-lang]]
+(defun lpe-ng--get-babel-block-lang ()
+  "Return the language of the Babel block at point."
+  (car (org-babel-get-src-block-info t)))
+;; lpe-ng--get-babel-block-lang ends here
+
+;; [[file:lpe-ng.org::lpe-ng--get-babel-block-lang-ext][lpe-ng--get-babel-block-lang-ext]]
+(defun lpe-ng--get-babel-block-lang-ext ()
+  "Return file extension associated with the Babel block's language."
+  (lpe-ng--get-language-ext-lang-from-string (lpe-ng--get-babel-block-lang)))
+;; lpe-ng--get-babel-block-lang-ext ends here
+
+;; [[file:lpe-ng.org::lpe-ng--src-block-create-filename-with-ext][lpe-ng--src-block-create-filename-with-ext]]
+(defun lpe-ng--src-block-create-filename-with-ext (&optional filename ext)
+  "Create tangled filename.
+If FILENAME is nil, use buffer-file-name.
+If EXT is nil, use the one deduced by language."
+  (let ((filename (or filename (f-no-ext (buffer-file-name))))
+        (ext (or ext (lpe-ng--get-babel-block-lang-ext))))
+    (concat filename "." ext)))
+;; lpe-ng--src-block-create-filename-with-ext ends here
+
 ;; [[file:lpe-ng.org::5a1070e3-4f1b-453d-bc21-2a25201cce12][5a1070e3-4f1b-453d-bc21-2a25201cce12]]
 (defun lpe-ng--get-language-ext-lang-from-string (lang)
   "Return file extension associated to LANG, a string."
@@ -88,6 +110,16 @@ Returns nil if not in a project."
   (let ((info (org-babel-get-src-block-info t)))
     (nth 4 info)))
 ;; d28621dd-df48-45fb-8dc0-e87d3c30fd21 ends here
+
+;; [[file:lpe-ng.org::lpe-ng-tangle-here][lpe-ng-tangle-here]]
+(defun lpe-ng-tangle-here (&optional filename ext)
+  "Tangle Babel source block here, taking into account language extension.
+Usage example:
+#+begin_src julia :tangle (lpe-ng-tangle-here)
+  # ...
+#+end_src"
+  (lpe-ng--src-block-create-filename-with-ext filename ext))
+;; lpe-ng-tangle-here ends here
 
 ;; [[file:lpe-ng.org::ae8e4a05-45d0-42ef-8256-5e81617c49cc][ae8e4a05-45d0-42ef-8256-5e81617c49cc]]
 (defun lpe-ng--org-entry-get (prop &optional str)
