@@ -110,6 +110,35 @@
       (should (null (lpe-ng--get-babel-block-name))))))
 ;; d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10 ends here
 
+;; [[file:test.org::538d262e-5c64-4724-9985-1f2de8be195b][538d262e-5c64-4724-9985-1f2de8be195b]]
+(ert-deftest test-lpe-ng--org-entry-get ()
+  "Test `lpe-ng--org-entry-get'."
+  (let ((header "
+* Emacs-Lisp
+:PROPERTIES:
+:CREATED:  Wed Jun  7 18:26:52 2023
+:header-args:emacs-lisp: :results silent :tangle ../lpe-setup/setup.el :exports code :tangle-mode (identity #o644) :mkdirp yes :eval no-export :comments link
+:ID:       c9b3ad91-e442-48c0-b28f-5a6eec868ac2
+:END:
+** =lpe-ng--org-entry-get=
+:PROPERTIES:
+:CREATED:  Thu Jan 18 17:42:44 2024
+:END:
+"))
+    (with-temp-buffer
+      (org-mode)
+      (insert header)
+      (should
+       (equal (lpe-ng--org-entry-get "ID")
+              "c9b3ad91-e442-48c0-b28f-5a6eec868ac2"))
+      (should
+       (equal (lpe-ng--org-entry-get "blabla")
+              nil))
+      (should
+       (equal (lpe-ng--org-entry-get "header-args:emacs-lisp" :exports)
+              "code")))))
+;; 538d262e-5c64-4724-9985-1f2de8be195b ends here
+
 ;; [[file:test.org::6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9][6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9]]
 (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
   (ert-deftest test-lpe-ng--files-ext ()

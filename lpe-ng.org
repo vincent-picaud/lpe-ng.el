@@ -169,6 +169,32 @@ submodules.
       (nth 4 info)))
 #+end_src
 
+*** =lpe-ng--org-entry-get=
+:PROPERTIES:
+:CREATED:  2026-08-03 17:21:20
+:END:
+
+Retrieve the value of a property for the current Org mode entry, optionally extracting a specific header argument.
+
+#+name: ae8e4a05-45d0-42ef-8256-5e81617c49cc
+#+begin_src emacs-lisp
+  (defun lpe-ng--org-entry-get (prop &optional str)
+    "Get the value associated with a specified property for the current Org mode entry.
+
+  This function retrieves the value of the property named PROP for the current Org mode entry.
+  If STR is provided, it is used as a regular expression to extract a specific part of the property value.
+
+  Example usage:
+  \(lpe-ng--org-entry-get \"header-args:julia-vterm\" :tangle)
+  \(lpe-ng--org-entry-get \"DIR\")"
+    
+    (let ((prop-result (org-entry-get nil prop t))) ; t can be replaced by org-attach-use-inheritance
+      (when prop-result
+        (if (not str)
+            prop-result
+          (cdr (assoc str (org-babel-parse-header-arguments prop-result)))))))
+#+end_src
+
 *** Directories
 :PROPERTIES:
 :CREATED:  2026-07-17 13:40:30

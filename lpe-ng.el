@@ -89,6 +89,24 @@ Returns nil if not in a project."
     (nth 4 info)))
 ;; d28621dd-df48-45fb-8dc0-e87d3c30fd21 ends here
 
+;; [[file:lpe-ng.org::ae8e4a05-45d0-42ef-8256-5e81617c49cc][ae8e4a05-45d0-42ef-8256-5e81617c49cc]]
+(defun lpe-ng--org-entry-get (prop &optional str)
+  "Get the value associated with a specified property for the current Org mode entry.
+
+This function retrieves the value of the property named PROP for the current Org mode entry.
+If STR is provided, it is used as a regular expression to extract a specific part of the property value.
+
+Example usage:
+\(lpe-ng--org-entry-get \"header-args:julia-vterm\" :tangle)
+\(lpe-ng--org-entry-get \"DIR\")"
+  
+  (let ((prop-result (org-entry-get nil prop t))) ; t can be replaced by org-attach-use-inheritance
+    (when prop-result
+      (if (not str)
+          prop-result
+        (cdr (assoc str (org-babel-parse-header-arguments prop-result)))))))
+;; ae8e4a05-45d0-42ef-8256-5e81617c49cc ends here
+
 ;; [[file:lpe-ng.org::541e4d04-9cd7-484e-8d09-ae1e2310b0f6][541e4d04-9cd7-484e-8d09-ae1e2310b0f6]]
 (defun lpe-ng--generated-dir ()
   "Current generated dir."

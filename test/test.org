@@ -166,6 +166,41 @@ temporary Org buffer to exercise it.
         (should (null (lpe-ng--get-babel-block-name))))))
 #+end_src
 
+** =lpe-ng--org-entry-get=
+:PROPERTIES:
+:CREATED:  2026-08-03 17:21:20
+:END:
+
+#+name: 538d262e-5c64-4724-9985-1f2de8be195b
+#+begin_src emacs-lisp 
+  (ert-deftest test-lpe-ng--org-entry-get ()
+    "Test `lpe-ng--org-entry-get'."
+    (let ((header "
+  ,* Emacs-Lisp
+  :PROPERTIES:
+  :CREATED:  Wed Jun  7 18:26:52 2023
+  :header-args:emacs-lisp: :results silent :tangle ../lpe-setup/setup.el :exports code :tangle-mode (identity #o644) :mkdirp yes :eval no-export :comments link
+  :ID:       c9b3ad91-e442-48c0-b28f-5a6eec868ac2
+  :END:
+  ,** =lpe-ng--org-entry-get=
+  :PROPERTIES:
+  :CREATED:  Thu Jan 18 17:42:44 2024
+  :END:
+  "))
+      (with-temp-buffer
+        (org-mode)
+        (insert header)
+        (should
+         (equal (lpe-ng--org-entry-get "ID")
+                "c9b3ad91-e442-48c0-b28f-5a6eec868ac2"))
+        (should
+         (equal (lpe-ng--org-entry-get "blabla")
+                nil))
+        (should
+         (equal (lpe-ng--org-entry-get "header-args:emacs-lisp" :exports)
+                "code")))))
+#+end_src
+
 ** =lpe-ng--files-ext= and =lpe-ng--files-ext-exclude-path=
 :PROPERTIES:
 :CREATED:  2026-07-17 16:46:00
@@ -177,7 +212,7 @@ in lpe.el. Otherwise, when lpe-ng.el is used as a submodule, the
 project root differs and the assertions would fail.
 
 #+name: 6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9
-#+begin_src emacs-lisp
+#+begin_src emacs-lisp 
   (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
     (ert-deftest test-lpe-ng--files-ext ()
       "Test lpe-ng--files-ext returns existing org files."
