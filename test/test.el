@@ -28,6 +28,66 @@
     (should (not (string-empty-p name)))))
 ;; 9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f ends here
 
+;; [[file:test.org::0caa6429-1426-40fc-b838-0a3f4d661a60][0caa6429-1426-40fc-b838-0a3f4d661a60]]
+(ert-deftest test-lpe-ng--exclude-path ()
+  "Test lpe-ng--exclude-path path filtering."
+  (should (equal (lpe-ng--exclude-path
+		    (list "f.c"
+			  "a_path_under_proj_root/src/f.c"
+			  "a_path_under_proj_root/src/blah/f.c"
+			  "doc/f.c"
+			  "doc/src/f.c")
+		    (list "a_path_under_proj_root/src"))
+		   (list "f.c" "doc/f.c" "doc/src/f.c")))
+  (should (equal (lpe-ng--exclude-path
+		    (list "f.c"
+			  "a_path_under_proj_root/src/f.c"
+			  "a_path_under_proj_root/src/blah/f.c"
+			  "doc/f.c"
+			  "doc/src/f.c")
+		    (list "a_path_under_proj_root/src" "doc"))
+		   (list "f.c")))
+  (should (equal (lpe-ng--exclude-path
+		    (list "f.c"
+			  "a_path_under_proj_root/src/f.c"
+			  "a_path_under_proj_root/src/blah/f.c"
+			  "a_path_under_proj_root/doc/f.c"
+			  "a_path_under_proj_root/doc/src/f.c")
+		    (list "a_path_under_proj_root/src" ""
+			  "a_path_under_proj_root/doc"))
+		   (list)))
+  ;; Empty excluded-paths keeps everything
+  (should (equal (lpe-ng--exclude-path
+		    (list "f.c" "doc/f.c")
+		    (list))
+		   (list "f.c" "doc/f.c")))
+  ;; Not in a project: returns nil without error
+  (should (null (let ((lpe-ng--orig (symbol-function 'lpe-ng--project-root)))
+            (unwind-protect
+              (progn
+                (fset 'lpe-ng--project-root (lambda () nil))))))))
+;; 0caa6429-1426-40fc-b838-0a3f4d661a60 ends here
+
+;; [[file:test.org::test-lpe-ng--get-babel-block-lang][test-lpe-ng--get-babel-block-lang]]
+(ert-deftest test-lpe-ng--get-babel-block-lang ()
+  "Test lpe-ng--get-babel-block-lang returns the block language at point."
+  (let ((org-src (concat "* Heading\n"
+                         "#+name: my-block\n"
+                         "#+begin_src julia\n"
+                         "  println(\"Hello\")\n"
+                         "#+end_src\n")))
+    (with-temp-buffer
+      (org-mode)
+      (insert org-src)
+      ;; Move point inside the source block body
+      (goto-char (point-min))
+      (search-forward "println")
+      (should (equal (lpe-ng--get-babel-block-lang) "julia"))
+      ;; Outside any block there is no language
+      (goto-char (point-min))
+      (should (null (lpe-ng--get-babel-block-lang))))))
+;; test-lpe-ng--get-babel-block-lang ends here
+
 ;; [[file:test.org::test-lpe-ng--get-babel-block-lang-ext][test-lpe-ng--get-babel-block-lang-ext]]
 (ert-deftest test-lpe-ng--get-babel-block-lang-ext ()
   "Test lpe-ng--get-babel-block-lang-ext returns the file extension for the block language."
