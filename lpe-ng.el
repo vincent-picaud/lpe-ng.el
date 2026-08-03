@@ -297,7 +297,7 @@ Prints the number of processed files."
       (message "lpe-ng: executed test blocks in %d file(s)" (length my-project-org-files)))))
 ;; 76fcddda-7d4c-4154-8f37-220bae2e5384 ends here
 
-;; [[file:lpe-ng.org::*=lpe-ng-find-file-at-point-with-line=][=lpe-ng-find-file-at-point-with-line=:1]]
+;; [[file:lpe-ng.org::4cdd699a-cbcf-48ad-b39c-c2b95c0cc936][4cdd699a-cbcf-48ad-b39c-c2b95c0cc936]]
 (defun lpe-ng-find-file-at-point-with-line ()
 "Visit file at point and go to its line number, if specified."
 (interactive)
@@ -308,7 +308,52 @@ Prints the number of processed files."
   (when (string-match ":\\([0-9]+\\)$" file)
     (goto-char (point-min))
     (forward-line (1- (string-to-number (match-string 1 file)))))))
-;; =lpe-ng-find-file-at-point-with-line=:1 ends here
+;; 4cdd699a-cbcf-48ad-b39c-c2b95c0cc936 ends here
+
+;; [[file:lpe-ng.org::b0f5ee4f-0a09-410e-b8f2-45e07803cfb6][b0f5ee4f-0a09-410e-b8f2-45e07803cfb6]]
+(defun lpe-ng-org-babel-tangle-jump-to-src ()
+  "Jump to the tangled source corresponding to the current Org src block."
+  (interactive)
+  (if (org-in-src-block-p)
+      (let* ((source-line
+              (save-restriction
+		(widen)
+		(let ((body-start
+                       (save-excursion
+			 (goto-char (org-babel-where-is-src-block-head))
+			 (forward-line 1)
+			 (point))))
+                  (- (line-number-at-pos)
+                     (line-number-at-pos body-start)))))
+             (block-info (org-babel-tangle-single-block 1 'only-this-block))
+             (header (car block-info))
+             (tangled-file (car header))
+             (lang (caadr header))
+             (buffer (nth 2 (cadr header)))
+             (org-id (nth 3 (cadr header)))
+             (source-name (nth 4 (cadr header)))
+             (search-comment
+              (org-fill-template
+               org-babel-tangle-comment-format-beg
+               `(("link" . ,org-id)
+		 ("source-name" . ,source-name))))
+             (file-path
+              (expand-file-name
+               (org-babel-effective-tangled-filename
+		buffer lang tangled-file))))
+	(if (file-exists-p file-path)
+            (progn
+              (find-file file-path)
+              (goto-char (point-min))
+              (search-forward search-comment)
+              ;; Move to the first line of the tangled source.
+              (forward-line 1)
+              ;; Move to the corresponding source line.
+              (forward-line source-line))
+          (message
+           "Tangled file does not exist. Run `org-babel-tangle` to generate it.")))
+    (message "Not in an Org source block, cannot jump to tangled file.")))
+;; b0f5ee4f-0a09-410e-b8f2-45e07803cfb6 ends here
 
 ;; [[file:lpe-ng.org::6520a7db-dd51-4c04-b7f8-5e12396c6e50][6520a7db-dd51-4c04-b7f8-5e12396c6e50]]
 ;; See https://chatgpt.com/share/6a6736b2-5d0c-83eb-9aa0-ec2a3d6c0458

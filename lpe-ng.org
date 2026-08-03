@@ -550,6 +550,7 @@ blocks of a project.
 :CREATED:  2026-08-03 15:51:20
 :END:
 
+#+name: 4cdd699a-cbcf-48ad-b39c-c2b95c0cc936
 #+begin_src emacs-lisp
   (defun lpe-ng-find-file-at-point-with-line ()
   "Visit file at point and go to its line number, if specified."
@@ -563,6 +564,60 @@ blocks of a project.
       (forward-line (1- (string-to-number (match-string 1 file)))))))
 #+end_src
 
+*** =lpe-ng-org-babel-tangle-jump-to-src=
+:PROPERTIES:
+:CREATED:  2026-08-03 18:59:55
+:END:
+
+Jump from an Org Babel source block to the corresponding location in
+its tangled file, preserving the current line position within the
+block.
+
+#+name: b0f5ee4f-0a09-410e-b8f2-45e07803cfb6
+#+begin_src emacs-lisp
+  (defun lpe-ng-org-babel-tangle-jump-to-src ()
+    "Jump to the tangled source corresponding to the current Org src block."
+    (interactive)
+    (if (org-in-src-block-p)
+        (let* ((source-line
+                (save-restriction
+  		(widen)
+  		(let ((body-start
+                         (save-excursion
+  			 (goto-char (org-babel-where-is-src-block-head))
+  			 (forward-line 1)
+  			 (point))))
+                    (- (line-number-at-pos)
+                       (line-number-at-pos body-start)))))
+               (block-info (org-babel-tangle-single-block 1 'only-this-block))
+               (header (car block-info))
+               (tangled-file (car header))
+               (lang (caadr header))
+               (buffer (nth 2 (cadr header)))
+               (org-id (nth 3 (cadr header)))
+               (source-name (nth 4 (cadr header)))
+               (search-comment
+                (org-fill-template
+                 org-babel-tangle-comment-format-beg
+                 `(("link" . ,org-id)
+  		 ("source-name" . ,source-name))))
+               (file-path
+                (expand-file-name
+                 (org-babel-effective-tangled-filename
+  		buffer lang tangled-file))))
+  	(if (file-exists-p file-path)
+              (progn
+                (find-file file-path)
+                (goto-char (point-min))
+                (search-forward search-comment)
+                ;; Move to the first line of the tangled source.
+                (forward-line 1)
+                ;; Move to the corresponding source line.
+                (forward-line source-line))
+            (message
+             "Tangled file does not exist. Run `org-babel-tangle` to generate it.")))
+      (message "Not in an Org source block, cannot jump to tangled file.")))
+#+end_src
 ** Snippets
 
 
