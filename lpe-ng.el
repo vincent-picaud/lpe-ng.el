@@ -141,6 +141,36 @@ Prints the number of processed files and total tangled blocks."
     total-blocks))
 ;; 86b56b85-4a36-4040-8a49-4ba55b572b60 ends here
 
+;; [[file:lpe-ng.org::7a809af0-d716-428d-b2b5-6dc2e06e34d9][7a809af0-d716-428d-b2b5-6dc2e06e34d9]]
+(defun lpe-ng-babel-execute-project-files ()
+  "Execute all Org Babel code blocks in the current project.
+Prints the number of processed files."
+  (interactive)
+  (let ((my-project-root (lpe-ng--project-root)))
+    (unless my-project-root
+      (error "Not in a project..."))
+    (save-some-buffers t)
+    (let ((my-project-org-files (lpe-ng--files-ext-exclude-path "org")))
+      (dolist (file my-project-org-files)
+        (message ">> Processing %s" file)
+        (with-current-buffer (find-file-noselect file)
+          (org-babel-execute-buffer t)))
+      (message "lpe-ng: executed Babel blocks in %d file(s)" (length my-project-org-files)))))
+;; 7a809af0-d716-428d-b2b5-6dc2e06e34d9 ends here
+
+;; [[file:lpe-ng.org::*=lpe-ng-find-file-at-point-with-line=][=lpe-ng-find-file-at-point-with-line=:1]]
+(defun lpe-ng-find-file-at-point-with-line ()
+"Visit file at point and go to its line number, if specified."
+(interactive)
+(let ((file (thing-at-point 'filename t)))
+  (unless file
+    (user-error "Cannot find file at point"))
+  (find-file-at-point)
+  (when (string-match ":\\([0-9]+\\)$" file)
+    (goto-char (point-min))
+    (forward-line (1- (string-to-number (match-string 1 file)))))))
+;; =lpe-ng-find-file-at-point-with-line=:1 ends here
+
 ;; [[file:lpe-ng.org::6520a7db-dd51-4c04-b7f8-5e12396c6e50][6520a7db-dd51-4c04-b7f8-5e12396c6e50]]
 ;; See https://chatgpt.com/share/6a6736b2-5d0c-83eb-9aa0-ec2a3d6c0458
 (declare-function yas-load-directory "yasnippet")

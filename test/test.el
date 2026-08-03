@@ -159,3 +159,51 @@
 		   (file-name-as-directory expected-subdir)
 		   (file-name-as-directory dir)))))))
 ;; b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f ends here
+
+;; [[file:test.org::7a809af0-d716-428d-b2b5-6dc2e06e34d9][7a809af0-d716-428d-b2b5-6dc2e06e34d9]]
+(ert-deftest test-lpe-ng-babel-execute-project-files ()
+  "Test lpe-ng-babel-execute-project-files processes all Org files in the project."
+  (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+    (let ((org-files (lpe-ng--files-ext-exclude-path "org")))
+      (should (listp org-files))
+      (should (not (null org-files)))
+      ;; Ensure all files exist and are Org files
+      (dolist (f org-files)
+        (should (file-exists-p f))
+        (should (string-equal (f-ext f) "org")))
+      
+      ;; Mock the execution to avoid side effects
+      (let ((executed-files '())
+            (original-org-babel-execute-buffer (symbol-function 'org-babel-execute-buffer)))
+        (unwind-protect
+            (progn
+              ;; Replace org-babel-execute-buffer with a mock that records executed files
+              (fset 'org-babel-execute-buffer
+                    (lambda (&optional _arg)
+                      (push (buffer-file-name) executed-files)))
+              
+              ;; Execute the function
+              (lpe-ng-babel-execute-project-files)
+              
+              ;; Verify all Org files were processed
+              (should (equal (length executed-files) (length org-files)))
+              
+              ;; Verify all processed files are in the Org files list
+              (dolist (f executed-files)
+                (should (member f org-files))))
+          ;; Restore the original function
+          (fset 'org-babel-execute-buffer original-org-babel-execute-buffer))))))
+
+(ert-deftest test-lpe-ng-babel-execute-project-files-no-project ()
+  "Test lpe-ng-babel-execute-project-files errors when not in a project."
+  (let ((original-lpe-ng--project-root (symbol-function 'lpe-ng--project-root)))
+    (unwind-protect
+        (progn
+          ;; Mock lpe-ng--project-root to return nil (not in a project)
+          (fset 'lpe-ng--project-root (lambda () nil))
+          
+          ;; Verify the function signals an error
+          (should-error (lpe-ng-babel-execute-project-files)))
+      ;; Restore the original function
+      (fset 'lpe-ng--project-root original-lpe-ng--project-root))))
+;; 7a809af0-d716-428d-b2b5-6dc2e06e34d9 ends here

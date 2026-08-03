@@ -264,6 +264,31 @@ This function tangles all file of a project.
       total-blocks))
 #+end_src
 
+*** =lpe-ng-babel-execute-project-files=
+:PROPERTIES:
+:CREATED:  2026-08-03 16:00:00
+:END:
+
+This function executes all Org Babel code blocks in the current project.
+
+#+name: 7a809af0-d716-428d-b2b5-6dc2e06e34d9
+#+begin_src emacs-lisp
+  (defun lpe-ng-babel-execute-project-files ()
+    "Execute all Org Babel code blocks in the current project.
+  Prints the number of processed files."
+    (interactive)
+    (let ((my-project-root (lpe-ng--project-root)))
+      (unless my-project-root
+        (error "Not in a project..."))
+      (save-some-buffers t)
+      (let ((my-project-org-files (lpe-ng--files-ext-exclude-path "org")))
+        (dolist (file my-project-org-files)
+          (message ">> Processing %s" file)
+          (with-current-buffer (find-file-noselect file)
+            (org-babel-execute-buffer t)))
+        (message "lpe-ng: executed Babel blocks in %d file(s)" (length my-project-org-files)))))
+#+end_src
+
 *** =lpe-ng-find-file-at-point-with-line=
 :PROPERTIES:
 :CREATED:  2026-08-03 15:51:20
