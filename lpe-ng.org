@@ -264,6 +264,24 @@ This function tangles all file of a project.
       total-blocks))
 #+end_src
 
+*** =lpe-ng-find-file-at-point-with-line=
+:PROPERTIES:
+:CREATED:  2026-08-03 15:51:20
+:END:
+
+#+begin_src emacs-lisp
+  (defun lpe-ng-find-file-at-point-with-line ()
+  "Visit file at point and go to its line number, if specified."
+  (interactive)
+  (let ((file (thing-at-point 'filename t)))
+    (unless file
+      (user-error "Cannot find file at point"))
+    (find-file-at-point)
+    (when (string-match ":\\([0-9]+\\)$" file)
+      (goto-char (point-min))
+      (forward-line (1- (string-to-number (match-string 1 file)))))))
+#+end_src
+
 ** Snippets
 
 
