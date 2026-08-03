@@ -158,6 +158,30 @@ Prints the number of processed files."
       (message "lpe-ng: executed Babel blocks in %d file(s)" (length my-project-org-files)))))
 ;; 7a809af0-d716-428d-b2b5-6dc2e06e34d9 ends here
 
+;; [[file:lpe-ng.org::4f6d8cd3-395c-40e9-98f0-3bd890923417][4f6d8cd3-395c-40e9-98f0-3bd890923417]]
+(defun lpe-ng-run-test ()
+  "Execute the src block named \"test\"."
+  (interactive)
+  (unless (org-babel-goto-named-src-block "test")
+      (org-babel-execute-src-block)))
+;; 4f6d8cd3-395c-40e9-98f0-3bd890923417 ends here
+
+;; [[file:lpe-ng.org::76fcddda-7d4c-4154-8f37-220bae2e5384][76fcddda-7d4c-4154-8f37-220bae2e5384]]
+(defun lpe-ng-run-test-project-files ()
+  "Run all test block of a project"
+  (interactive)
+  (let ((my-project-root (lpe-ng--project-root)))
+    (unless my-project-root
+      (error "Not in a project..."))
+    (save-some-buffers t)
+    (let ((my-project-org-files (lpe-ng--files-ext-exclude-path "org")))
+      (dolist (file my-project-org-files)
+        (message ">> Processing %s" file)
+        (with-current-buffer (find-file-noselect file)
+          (lpe-ng-run-test)))
+      (message "lpe-ng: executed test blocks in %d file(s)" (length my-project-org-files)))))
+;; 76fcddda-7d4c-4154-8f37-220bae2e5384 ends here
+
 ;; [[file:lpe-ng.org::*=lpe-ng-find-file-at-point-with-line=][=lpe-ng-find-file-at-point-with-line=:1]]
 (defun lpe-ng-find-file-at-point-with-line ()
 "Visit file at point and go to its line number, if specified."

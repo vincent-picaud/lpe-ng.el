@@ -283,3 +283,92 @@ processes all Org files in the project and executes their Babel blocks.
         ;; Restore the original function
         (fset 'lpe-ng--project-root original-lpe-ng--project-root))))
 #+end_src
+
+** =lpe-ng-run-test=
+
+
+#+name: 4f6d8cd3-395c-40e9-98f0-3bd890923417
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-run-test ()
+    "Test lpe-ng-run-test executes the src block named 'test'."
+    (with-temp-buffer
+      (org-mode)
+      (insert (concat "* Heading\n"
+              "#+name: test\n"
+              "#+begin_src emacs-lisp\n"
+              "  (+ 1 1)\n"
+              "#+end_src\n"))
+      (goto-char (point-min))
+      (search-forward "+ 1 1")
+      
+      ;; Mock org-babel-execute-src-block to record execution
+      (let ((executed-p nil)
+            (original-org-babel-execute-src-block (symbol-function 'org-babel-execute-src-block)))
+        (unwind-protect
+            (progn
+              (fset 'org-babel-execute-src-block (lambda (&optional _arg) (setq executed-p t)))
+              (lpe-ng-run-test)
+              (should executed-p))
+          (fset 'org-babel-execute-src-block original-org-babel-execute-src-block)))))
+
+  (ert-deftest test-lpe-ng-run-test-no-block ()
+    "Test lpe-ng-run-test does nothing when no 'test' block exists."
+    (with-temp-buffer
+      (org-mode)
+      (insert "* Heading\nSome text without a test block.")
+      (goto-char (point-min))
+      
+      ;; Mock org-babel-execute-src-block to ensure it's not called
+      (let ((executed-p nil)
+            (original-org-babel-execute-src-block (symbol-function 'org-babel-execute-src-block)))
+        (unwind-protect
+            (progn
+              (fset 'org-babel-execute-src-block (lambda (&optional _arg) (setq executed-p t)))
+              (lpe-ng-run-test)
+              (should-not executed-p))
+          (fset 'org-babel-execute-src-block original-org-babel-execute-src-block)))))
+#+end_src
+
+** =lpe-ng-run-test-project-files=
+
+
+#+name: 76fcddda-7d4c-4154-8f37-220bae2e5384
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-run-test-project-files ()
+    "Test lpe-ng-run-test-project-files runs all test blocks in the project."
+    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+      (let ((org-files (lpe-ng--files-ext-exclude-path "org")))
+        (should (listp org-files))
+        (should (not (null org-files)))
+        
+        ;; Mock lpe-ng-run-test to record executed files
+        (let ((executed-files '())
+              (original-lpe-ng-run-test (symbol-function 'lpe-ng-run-test)))
+          (unwind-protect
+              (progn
+                (fset 'lpe-ng-run-test
+                      (lambda ()
+                        (push (buffer-file-name) executed-files)))
+                (lpe-ng-run-test-project-files)
+                
+                ;; Verify all Org files were processed
+                (should (equal (length executed-files) (length org-files)))
+                
+                ;; Verify all processed files are in the Org files list
+                (dolist (f executed-files)
+                  (should (member f org-files))))
+            (fset 'lpe-ng-run-test original-lpe-ng-run-test))))))
+
+  (ert-deftest test-lpe-ng-run-test-project-files-no-project ()
+    "Test lpe-ng-run-test-project-files errors when not in a project."
+    (let ((original-lpe-ng--project-root (symbol-function 'lpe-ng--project-root)))
+      (unwind-protect
+          (progn
+            ;; Mock lpe-ng--project-root to return nil (not in a project)
+            (fset 'lpe-ng--project-root (lambda () nil))
+            
+            ;; Verify the function signals an error
+            (should-error (lpe-ng-run-test-project-files)))
+        ;; Restore the original function
+        (fset 'lpe-ng--project-root original-lpe-ng--project-root))))
+#+end_src
