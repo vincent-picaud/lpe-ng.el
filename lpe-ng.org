@@ -242,6 +242,26 @@ tangling source blocks to files with the correct naming and location.
     (lpe-ng--src-block-create-filename-with-ext filename ext))
 #+end_src
 
+*** =lpe-ng-tangle-to-test=
+:PROPERTIES:
+:CREATED:  2026-08-03 18:00:00
+:END:
+
+This function generates a filename for tangling a Babel source block into the test/ directory.
+It uses the current buffer's filename (without extension) and appends the appropriate file
+extension based on the Babel block's language. This is useful for tangling test files.
+
+#+name: lpe-ng-tangle-to-test
+#+begin_src emacs-lisp
+  (defun lpe-ng-tangle-to-test (&optional filename ext)
+    "Tangle Babel source block into test/ dir, taking into account language extension.
+  Usage example:
+  ,#+begin_src julia :tangle (lpe-ng-tangle-to-test)
+    # ...
+  ,#+end_src"
+    (lpe-ng--subdir-mirror-path (lpe-ng--test-dir) (lpe-ng--src-block-create-filename-with-ext filename ext)))
+#+end_src
+
 *** =lpe-ng--org-entry-get=
 :PROPERTIES:
 :CREATED:  2026-08-03 17:21:20
@@ -287,6 +307,25 @@ Retrieve the value of a property for the current Org mode entry, optionally extr
   (defun lpe-ng--data-dir ()
     "Return absolute path to data dir."
     (f-expand lpe-ng-data-dir (lpe-ng--project-root)))
+#+end_src
+
+*** Utils
+:PROPERTIES:
+:CREATED:  2026-08-03 18:00:00
+:END:
+
+**** =lpe-ng--subdir-mirror-path=
+:PROPERTIES:
+:CREATED:  2026-08-03 18:00:00
+:END:
+
+#+name: lpe-ng--subdir-mirror-path
+#+begin_src emacs-lisp
+  (defun lpe-ng--subdir-mirror-path (dest-dir path)
+    "Turn project/XXX/filename into project/DEST-DIR/XXX/filename.
+  More in detail, project-root relative PATH is computed and appended to DEST-DIR."
+    (let ((my-project-root (lpe-ng--project-root)))
+      (f-join dest-dir (f-relative path my-project-root))))
 #+end_src
 
 

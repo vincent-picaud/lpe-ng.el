@@ -65,6 +65,33 @@
     (should (equal (lpe-ng-tangle-here "myfile" "c") "myfile.c"))))
 ;; test-lpe-ng-tangle-here ends here
 
+;; [[file:test.org::test-lpe-ng-tangle-to-test][test-lpe-ng-tangle-to-test]]
+(ert-deftest test-lpe-ng-tangle-to-test ()
+  "Test lpe-ng-tangle-to-test generates the correct filename for tangling into test/."
+  (let ((org-babel-tangle-lang-exts '(("julia" . "jl") ("emacs-lisp" . "el") ("C" . "c"))))
+    ;; Test with explicit filename and extension
+    (should (string-match-p "/test/myfile\.el$" (lpe-ng-tangle-to-test "myfile" "el")))
+    (should (string-match-p "/test/myfile\.jl$" (lpe-ng-tangle-to-test "myfile" "jl")))
+    (should (string-match-p "/test/myfile\.c$" (lpe-ng-tangle-to-test "myfile" "c")))))
+;; test-lpe-ng-tangle-to-test ends here
+
+;; [[file:test.org::test-lpe-ng--subdir-mirror-path][test-lpe-ng--subdir-mirror-path]]
+(ert-deftest test-lpe-ng--subdir-mirror-path ()
+  "Test lpe-ng--subdir-mirror-path correctly mirrors paths."
+  (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+    (let ((root (lpe-ng--project-root))
+          (test-dir (lpe-ng--test-dir)))
+      ;; Test mirroring a file path into the test directory
+      (let ((file-path (f-join root "src" "example.el"))
+            (expected-path (f-join test-dir "src" "example.el")))
+        (should (equal (lpe-ng--subdir-mirror-path test-dir file-path) expected-path)))
+      
+      ;; Test mirroring a file in the root directory
+      (let ((file-path (f-join root "file.el"))
+            (expected-path (f-join test-dir "file.el")))
+        (should (equal (lpe-ng--subdir-mirror-path test-dir file-path) expected-path))))))
+;; test-lpe-ng--subdir-mirror-path ends here
+
 ;; [[file:test.org::358517e9-4be8-4d63-83b0-90d640c2a3e5][358517e9-4be8-4d63-83b0-90d640c2a3e5]]
 (ert-deftest test-lpe-ng--get-language-ext-lang-from-string ()
   "Test lpe-ng--get-language-ext-lang-from-string."

@@ -193,6 +193,48 @@ for tangling a Babel source block in the same directory as the current buffer.
       (should (equal (lpe-ng-tangle-here "myfile" "jl") "myfile.jl"))
       (should (equal (lpe-ng-tangle-here "myfile" "c") "myfile.c"))))
 #+end_src
+
+
+** =lpe-ng-tangle-to-test=
+
+
+This test verifies that =lpe-ng-tangle-to-test= correctly generates a filename
+for tangling a Babel source block into the test/ directory.
+
+#+name: test-lpe-ng-tangle-to-test
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-tangle-to-test ()
+    "Test lpe-ng-tangle-to-test generates the correct filename for tangling into test/."
+    (let ((org-babel-tangle-lang-exts '(("julia" . "jl") ("emacs-lisp" . "el") ("C" . "c"))))
+      ;; Test with explicit filename and extension
+      (should (string-match-p "/test/myfile\.el$" (lpe-ng-tangle-to-test "myfile" "el")))
+      (should (string-match-p "/test/myfile\.jl$" (lpe-ng-tangle-to-test "myfile" "jl")))
+      (should (string-match-p "/test/myfile\.c$" (lpe-ng-tangle-to-test "myfile" "c")))))
+#+end_src
+
+** =lpe-ng--subdir-mirror-path=
+
+
+This test verifies that =lpe-ng--subdir-mirror-path= correctly transforms
+project/XXX/filename into project/DEST-DIR/XXX/filename.
+
+#+name: test-lpe-ng--subdir-mirror-path
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng--subdir-mirror-path ()
+    "Test lpe-ng--subdir-mirror-path correctly mirrors paths."
+    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+      (let ((root (lpe-ng--project-root))
+            (test-dir (lpe-ng--test-dir)))
+        ;; Test mirroring a file path into the test directory
+        (let ((file-path (f-join root "src" "example.el"))
+              (expected-path (f-join test-dir "src" "example.el")))
+          (should (equal (lpe-ng--subdir-mirror-path test-dir file-path) expected-path)))
+        
+        ;; Test mirroring a file in the root directory
+        (let ((file-path (f-join root "file.el"))
+              (expected-path (f-join test-dir "file.el")))
+          (should (equal (lpe-ng--subdir-mirror-path test-dir file-path) expected-path))))))
+#+end_src
                   (lpe-ng--exclude-path (list "f.c") (list "doc")))
               (fset 'lpe-ng--project-root lpe-ng--orig))))))
 #+end_src

@@ -121,6 +121,16 @@ Usage example:
   (lpe-ng--src-block-create-filename-with-ext filename ext))
 ;; lpe-ng-tangle-here ends here
 
+;; [[file:lpe-ng.org::lpe-ng-tangle-to-test][lpe-ng-tangle-to-test]]
+(defun lpe-ng-tangle-to-test (&optional filename ext)
+  "Tangle Babel source block into test/ dir, taking into account language extension.
+Usage example:
+#+begin_src julia :tangle (lpe-ng-tangle-to-test)
+  # ...
+#+end_src"
+  (lpe-ng--subdir-mirror-path (lpe-ng--test-dir) (lpe-ng--src-block-create-filename-with-ext filename ext)))
+;; lpe-ng-tangle-to-test ends here
+
 ;; [[file:lpe-ng.org::ae8e4a05-45d0-42ef-8256-5e81617c49cc][ae8e4a05-45d0-42ef-8256-5e81617c49cc]]
 (defun lpe-ng--org-entry-get (prop &optional str)
   "Get the value associated with a specified property for the current Org mode entry.
@@ -152,6 +162,14 @@ Example usage:
   "Return absolute path to data dir."
   (f-expand lpe-ng-data-dir (lpe-ng--project-root)))
 ;; 541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
+
+;; [[file:lpe-ng.org::lpe-ng--subdir-mirror-path][lpe-ng--subdir-mirror-path]]
+(defun lpe-ng--subdir-mirror-path (dest-dir path)
+  "Turn project/XXX/filename into project/DEST-DIR/XXX/filename.
+More in detail, project-root relative PATH is computed and appended to DEST-DIR."
+  (let ((my-project-root (lpe-ng--project-root)))
+    (f-join dest-dir (f-relative path my-project-root))))
+;; lpe-ng--subdir-mirror-path ends here
 
 ;; [[file:lpe-ng.org::c9937d29-ef70-421b-885c-21c3f460a4bd][c9937d29-ef70-421b-885c-21c3f460a4bd]]
 (defun lpe-ng--files-ext (&optional ext)
