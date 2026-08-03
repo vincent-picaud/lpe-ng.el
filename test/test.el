@@ -63,21 +63,30 @@
 		   (list "f.c" "doc/f.c")))
   ;; Not in a project: returns nil without error
   (should (null (let ((lpe-ng--orig (symbol-function 'lpe-ng--project-root)))
-		    (unwind-protect
-			(progn
-			  (fset 'lpe-ng--project-root (lambda () nil))
-			  (lpe-ng--exclude-path (list "f.c") (list "doc")))
-		      (fset 'lpe-ng--project-root lpe-ng--orig))))))
+            (unwind-protect
+              (progn
+                (fset 'lpe-ng--project-root (lambda () nil))
+                (lpe-ng--exclude-path (list "f.c") (list "doc")))
+            (fset 'lpe-ng--project-root lpe-ng--orig))))))
 ;; 0caa6429-1426-40fc-b838-0a3f4d661a60 ends here
+
+;; [[file:test.org::358517e9-4be8-4d63-83b0-90d640c2a3e5][358517e9-4be8-4d63-83b0-90d640c2a3e5]]
+(ert-deftest test-lpe-ng--get-language-ext-lang-from-string ()
+  "Test lpe-ng--get-language-ext-lang-from-string."
+  (let ((org-babel-tangle-lang-exts '(("C" . "c") ("julia" . "jl") ("julia-vterm" . "jl"))))
+    (should (equal (lpe-ng--get-language-ext-lang-from-string "C") "c"))
+    (should (equal (lpe-ng--get-language-ext-lang-from-string "julia") "jl"))
+    (should (equal (lpe-ng--get-language-ext-lang-from-string "julia-vterm") "jl"))))
+;; 358517e9-4be8-4d63-83b0-90d640c2a3e5 ends here
 
 ;; [[file:test.org::d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10][d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10]]
 (ert-deftest test-lpe-ng--get-babel-block-name ()
   "Test lpe-ng--get-babel-block-name returns the block name at point."
   (let ((org-src (concat "* Heading\n"
-                        "#+name: my-block\n"
-                        "#+begin_src emacs-lisp\n"
-                        "  (+ 1 1)\n"
-                        "#+end_src\n")))
+                         "#+name: my-block\n"
+                         "#+begin_src emacs-lisp\n"
+                         "  (+ 1 1)\n"
+                         "#+end_src\n")))
     (with-temp-buffer
       (org-mode)
       (insert org-src)
@@ -90,9 +99,9 @@
       (should (null (lpe-ng--get-babel-block-name)))))
   ;; A block without #+name has no name
   (let ((org-src (concat "* Heading\n"
-                        "#+begin_src emacs-lisp\n"
-                        "  (+ 1 1)\n"
-                        "#+end_src\n")))
+                         "#+begin_src emacs-lisp\n"
+                         "  (+ 1 1)\n"
+                         "#+end_src\n")))
     (with-temp-buffer
       (org-mode)
       (insert org-src)
@@ -106,41 +115,41 @@
   (ert-deftest test-lpe-ng--files-ext ()
     "Test lpe-ng--files-ext returns existing org files."
     (let ((files (lpe-ng--files-ext "org")))
-	(should (listp files))
-	(should (not (null files)))
-	(dolist (f files)
-	  (should (file-exists-p f))
-	  (should (string-equal (f-ext f) "org"))
-	  (should (not (f-hidden-p f 'any))))))
+      (should (listp files))
+      (should (not (null files)))
+      (dolist (f files)
+	(should (file-exists-p f))
+	(should (string-equal (f-ext f) "org"))
+	(should (not (f-hidden-p f 'any))))))
 
   (ert-deftest test-lpe-ng--files-ext-exclude-path ()
     "Test lpe-ng--files-ext-exclude-path excludes lpe-setup/lpe-setup-local."
     (let ((org-files (lpe-ng--files-ext-exclude-path "org"))
-	    (root (lpe-ng--project-root)))
-	(should (listp org-files))
-	(should (not (null org-files)))
-	(dolist (f org-files)
-	  (should (file-exists-p f))
-	  (let ((rel (f-relative f root)))
-	    ;; excluded prefixes must never appear as an ancestor
-	    (should-not (cl-some (lambda (ex)
-				   (or (f-equal-p ex (f-parent rel))
-				       (f-ancestor-of-p ex (f-parent rel))))
-				 lpe-ng-excluded-paths))))
-	;; Must not contain our own setup dirs
-	(should-not (cl-some (lambda (f)
-			       (string-match-p "/lpe-setup-local/" f))
-			     org-files))))
+	  (root (lpe-ng--project-root)))
+      (should (listp org-files))
+      (should (not (null org-files)))
+      (dolist (f org-files)
+	(should (file-exists-p f))
+	(let ((rel (f-relative f root)))
+	  ;; excluded prefixes must never appear as an ancestor
+	  (should-not (cl-some (lambda (ex)
+				 (or (f-equal-p ex (f-parent rel))
+				     (f-ancestor-of-p ex (f-parent rel))))
+			       lpe-ng-excluded-paths))))
+      ;; Must not contain our own setup dirs
+      (should-not (cl-some (lambda (f)
+			     (string-match-p "/lpe-setup-local/" f))
+			   org-files))))
 
   (ert-deftest test-lpe-ng--files-ext-exclude-path-custom-exclude ()
     "Test lpe-ng--files-ext-exclude-path honors a custom excluded-paths arg."
     (let ((all (lpe-ng--files-ext-exclude-path "org")))
-	;; Excluding everything but the project root keeps only root-level org files
-	(let ((root-level (lpe-ng--files-ext-exclude-path "org" '("subdir" "test" "data"))))
-	  (should (listp root-level)))
-	;; Passing nil excluded-paths falls back to lpe-ng-excluded-paths
-	(let ((default (lpe-ng--files-ext-exclude-path "org" nil)))
-	  (should (equal default all))))))
+      ;; Excluding everything but the project root keeps only root-level org files
+      (let ((root-level (lpe-ng--files-ext-exclude-path "org" '("subdir" "test" "data"))))
+	(should (listp root-level)))
+      ;; Passing nil excluded-paths falls back to lpe-ng-excluded-paths
+      (let ((default (lpe-ng--files-ext-exclude-path "org" nil)))
+	(should (equal default all))))))
 ;; 6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9 ends here
 
 ;; [[file:test.org::b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f][b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f]]
@@ -148,16 +157,16 @@
   "Test lpe-ng--generated-dir, lpe-ng--test-dir and lpe-ng--data-dir."
   (let ((root (lpe-ng--project-root)))
     (dolist (spec '((lpe-ng--generated-dir . "generated")
-		      (lpe-ng--test-dir . "test")
-		      (lpe-ng--data-dir . "data")))
-	(let* ((fn (car spec))
-	       (expected-subdir (cdr spec))
-	       (dir (funcall fn)))
-	  (should (stringp dir))
-	  (should (string-prefix-p (file-name-as-directory root) dir))
-	  (should (string-suffix-p
-		   (file-name-as-directory expected-subdir)
-		   (file-name-as-directory dir)))))))
+		    (lpe-ng--test-dir . "test")
+		    (lpe-ng--data-dir . "data")))
+      (let* ((fn (car spec))
+	     (expected-subdir (cdr spec))
+	     (dir (funcall fn)))
+	(should (stringp dir))
+	(should (string-prefix-p (file-name-as-directory root) dir))
+	(should (string-suffix-p
+		 (file-name-as-directory expected-subdir)
+		 (file-name-as-directory dir)))))))
 ;; b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f ends here
 
 ;; [[file:test.org::7a809af0-d716-428d-b2b5-6dc2e06e34d9][7a809af0-d716-428d-b2b5-6dc2e06e34d9]]
@@ -214,10 +223,10 @@
   (with-temp-buffer
     (org-mode)
     (insert (concat "* Heading\n"
-            "#+name: test\n"
-            "#+begin_src emacs-lisp\n"
-            "  (+ 1 1)\n"
-            "#+end_src\n"))
+		    "#+name: test\n"
+		    "#+begin_src emacs-lisp\n"
+		    "  (+ 1 1)\n"
+		    "#+end_src\n"))
     (goto-char (point-min))
     (search-forward "+ 1 1")
     

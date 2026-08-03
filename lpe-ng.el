@@ -71,6 +71,17 @@ Returns nil if not in a project."
       (f-filename root))))
 ;; 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10 ends here
 
+;; [[file:lpe-ng.org::5a1070e3-4f1b-453d-bc21-2a25201cce12][5a1070e3-4f1b-453d-bc21-2a25201cce12]]
+(defun lpe-ng--get-language-ext-lang-from-string (lang)
+  "Return file extension associated to LANG, a string."
+  (let ((a (assoc lang org-babel-tangle-lang-exts)))
+    (cdr a)))
+
+(defun lpe-ng--get-language-ext-lang-from-symbol (lang-as-symbol)
+  "Return file extension associated to LANG, a symbol"
+  (lpe-ng--get-language-ext-lang-from-string (symbol-name lang-as-symbol)))
+;; 5a1070e3-4f1b-453d-bc21-2a25201cce12 ends here
+
 ;; [[file:lpe-ng.org::d28621dd-df48-45fb-8dc0-e87d3c30fd21][d28621dd-df48-45fb-8dc0-e87d3c30fd21]]
 (defun lpe-ng--get-babel-block-name ()
   "Return the name field of the Babel block at point."
