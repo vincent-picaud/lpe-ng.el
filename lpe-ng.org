@@ -657,13 +657,13 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
   (provide 'lpe-ng)
 #+end_src
 
-* Tests  
+* Tests                                                            :noexport:
 :PROPERTIES:
 :CREATED:  2026-07-17 13:06:15
 :END:
 
 #+name: 3a98b760-f02e-4f9e-b883-d29e95b86063
-#+begin_src makefile :tangle Makefile
+#+begin_src makefile :tangle Makefile :eval no
   EMACS := emacs
   TEST  := test/test.el
 
@@ -690,19 +690,6 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
   	  --eval '(org-babel-tangle-file "snippets.org")'
 
 #+end_src
-
-#+name: 670c2a2a-9bb9-4c3d-93fc-a7da97946310
-#+begin_src sh :results output
-   make
-#+end_src
-
-#+RESULTS: 670c2a2a-9bb9-4c3d-93fc-a7da97946310
-: emacs -q --batch \
-:   -L . \
-:   -L test \
-:   -l test/test.el \
-:   -f ert-run-tests-batch-and-exit
-
 
 * References
 :PROPERTIES:
