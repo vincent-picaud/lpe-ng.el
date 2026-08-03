@@ -262,6 +262,45 @@ extension based on the Babel block's language. This is useful for tangling test 
     (lpe-ng--subdir-mirror-path (lpe-ng--test-dir) (lpe-ng--src-block-create-filename-with-ext filename ext)))
 #+end_src
 
+
+*** =lpe-ng-to-generated=
+
+
+Typical usage is to create a filename for a file to be saved into the =generated/= directory.
+The filename is deduced from the Babel block name and the current buffer's filename. An optional
+=ext= argument can be used (for example, "png").
+
+If the path to the file does not exist, it is created automatically. This is necessary because
+some tools, like PlantUML, generate an error if the path does not exist.
+
+#+name: lpe-ng-to-generated
+#+begin_src emacs-lisp
+  (defun lpe-ng-to-generated (ext)
+    "Generate a filename with EXT as extension (to be stored in generated/ dir).
+  Usage example:
+  ,#+name: XXX
+  ,#+begin_src julia :tangle (lpe-ng-tangle-to-generator) :var file=(lpe-ng-to-generated \"png\")
+    ,# ...
+  ,#+end_src
+  If there is no Babel block name, an error is raised."
+    (let ((babel-block-name (lpe-ng--get-babel-block-name)))
+      (unless babel-block-name
+        (error "Babel src block does not have #+name"))
+      (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name (lpe-ng--normalize-ext ext))))
+             (my-path-filename (lpe-ng--subdir-mirror-path (lpe-ng--generated-dir) my-filename))
+             (my-path (f-parent my-path-filename)))
+        (unless (f-dir-p my-path)
+          (f-mkdir-full-path my-path))
+        my-path-filename)))
+
+  (defun lpe-ng-to-generated-rel (ext)
+    "Return a relative path for =lpe-ng-to-generated=.
+  For a reason I ignore, it's more robust to use relative paths for Org mode export.
+  In particular, this is required when publishing."
+    (f-relative (lpe-ng-to-generated ext) (f-parent (f-this-file))))
+#+end_src
+
+
 *** =lpe-ng--org-entry-get=
 :PROPERTIES:
 :CREATED:  2026-08-03 17:21:20
@@ -326,6 +365,22 @@ Retrieve the value of a property for the current Org mode entry, optionally extr
   More in detail, project-root relative PATH is computed and appended to DEST-DIR."
     (let ((my-project-root (lpe-ng--project-root)))
       (f-join dest-dir (f-relative path my-project-root))))
+#+end_src
+
+**** =lpe-ng--normalize-ext=
+
+
+An helper to normalize extension. If EXT does not begin by "." add one, unless ext is empty.
+
+#+name: lpe-ng--normalize-ext
+#+begin_src emacs-lisp
+  (defun lpe-ng--normalize-ext (ext)
+    "If EXT does not begin by \".\" add one, unless ext is empty."
+    (let ((normalized-ext ext))
+      (unless (string-equal normalized-ext "")
+        (unless (string-prefix-p "." normalized-ext)
+          (setq normalized-ext (concat "." normalized-ext))))
+      normalized-ext))
 #+end_src
 
 
@@ -605,3 +660,4 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
 # Local Variables:
 # jinx-languages: "en"
 # End:
+

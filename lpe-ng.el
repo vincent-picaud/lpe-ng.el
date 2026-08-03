@@ -131,6 +131,32 @@ Usage example:
   (lpe-ng--subdir-mirror-path (lpe-ng--test-dir) (lpe-ng--src-block-create-filename-with-ext filename ext)))
 ;; lpe-ng-tangle-to-test ends here
 
+;; [[file:lpe-ng.org::lpe-ng-to-generated][lpe-ng-to-generated]]
+(defun lpe-ng-to-generated (ext)
+  "Generate a filename with EXT as extension (to be stored in generated/ dir).
+Usage example:
+#+name: XXX
+#+begin_src julia :tangle (lpe-ng-tangle-to-generator) :var file=(lpe-ng-to-generated \"png\")
+  ,# ...
+#+end_src
+If there is no Babel block name, an error is raised."
+  (let ((babel-block-name (lpe-ng--get-babel-block-name)))
+    (unless babel-block-name
+      (error "Babel src block does not have #+name"))
+    (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name (lpe-ng--normalize-ext ext))))
+           (my-path-filename (lpe-ng--subdir-mirror-path (lpe-ng--generated-dir) my-filename))
+           (my-path (f-parent my-path-filename)))
+      (unless (f-dir-p my-path)
+        (f-mkdir-full-path my-path))
+      my-path-filename)))
+
+(defun lpe-ng-to-generated-rel (ext)
+  "Return a relative path for =lpe-ng-to-generated=.
+For a reason I ignore, it's more robust to use relative paths for Org mode export.
+In particular, this is required when publishing."
+  (f-relative (lpe-ng-to-generated ext) (f-parent (f-this-file))))
+;; lpe-ng-to-generated ends here
+
 ;; [[file:lpe-ng.org::ae8e4a05-45d0-42ef-8256-5e81617c49cc][ae8e4a05-45d0-42ef-8256-5e81617c49cc]]
 (defun lpe-ng--org-entry-get (prop &optional str)
   "Get the value associated with a specified property for the current Org mode entry.
@@ -170,6 +196,16 @@ More in detail, project-root relative PATH is computed and appended to DEST-DIR.
   (let ((my-project-root (lpe-ng--project-root)))
     (f-join dest-dir (f-relative path my-project-root))))
 ;; lpe-ng--subdir-mirror-path ends here
+
+;; [[file:lpe-ng.org::lpe-ng--normalize-ext][lpe-ng--normalize-ext]]
+(defun lpe-ng--normalize-ext (ext)
+  "If EXT does not begin by \".\" add one, unless ext is empty."
+  (let ((normalized-ext ext))
+    (unless (string-equal normalized-ext "")
+      (unless (string-prefix-p "." normalized-ext)
+        (setq normalized-ext (concat "." normalized-ext))))
+    normalized-ext))
+;; lpe-ng--normalize-ext ends here
 
 ;; [[file:lpe-ng.org::c9937d29-ef70-421b-885c-21c3f460a4bd][c9937d29-ef70-421b-885c-21c3f460a4bd]]
 (defun lpe-ng--files-ext (&optional ext)

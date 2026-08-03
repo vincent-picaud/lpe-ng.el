@@ -215,6 +215,98 @@ for tangling a Babel source block into the test/ directory.
 ** =lpe-ng--subdir-mirror-path=
 
 
+** =lpe-ng-to-generated=
+
+
+This test verifies that =lpe-ng-to-generated= correctly generates a filename
+for a file to be saved into the =generated/= directory.
+
+#+name: test-lpe-ng-to-generated
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-to-generated ()
+    "Test lpe-ng-to-generated generates the correct filename for generated files."
+    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+      (let* ((root (lpe-ng--project-root))
+             (generated-dir (lpe-ng--generated-dir))
+             (test-file (f-join root "test" "example.org"))
+             (ext "png"))
+        (with-temp-buffer
+          (org-mode)
+          (insert (concat "* Heading
+"
+                        "#+name: my-block
+"
+                        "#+begin_src emacs-lisp
+"
+                        "  (+ 1 1)
+"
+                        "#+end_src
+"))
+          (goto-char (point-min))
+          (search-forward "+ 1 1")
+          
+          ;; Mock buffer-file-name and lpe-ng--get-babel-block-name
+          (let ((original-buffer-file-name buffer-file-name)
+                (original-lpe-ng--get-babel-block-name (symbol-function 'lpe-ng--get-babel-block-name)))
+            (unwind-protect
+                (progn
+                  (setq buffer-file-name test-file)
+                  ;; Mock lpe-ng--get-babel-block-name to return a fixed name
+                  (fset 'lpe-ng--get-babel-block-name (lambda () "my-block"))
+                  (let ((filename (lpe-ng-to-generated ext)))
+                    (should (stringp filename))
+                    (should (string-match-p "generated/test/example--my-block\.png$" filename))
+                    (should (string-prefix-p generated-dir filename))))
+              (setq buffer-file-name original-buffer-file-name)
+              (fset 'lpe-ng--get-babel-block-name original-lpe-ng--get-babel-block-name)))))))
+#+end_src
+
+** =lpe-ng-to-generated-rel=
+
+
+This test verifies that =lpe-ng-to-generated-rel= correctly generates a relative
+filename for a file to be saved into the =generated/= directory.
+
+#+name: test-lpe-ng-to-generated-rel
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-to-generated-rel ()
+    "Test lpe-ng-to-generated-rel generates the correct relative filename."
+    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+      (let* ((root (lpe-ng--project-root))
+             (test-file (f-join root "test" "example.org"))
+             (ext "png"))
+        (with-temp-buffer
+          (org-mode)
+          (insert (concat "* Heading
+"
+                        "#+name: my-block
+"
+                        "#+begin_src emacs-lisp
+"
+                        "  (+ 1 1)
+"
+                        "#+end_src
+"))
+          (goto-char (point-min))
+          (search-forward "+ 1 1")
+          
+          ;; Mock buffer-file-name and lpe-ng--get-babel-block-name
+          (let ((original-buffer-file-name buffer-file-name)
+                (original-lpe-ng--get-babel-block-name (symbol-function 'lpe-ng--get-babel-block-name)))
+            (unwind-protect
+                (progn
+                  (setq buffer-file-name test-file)
+                  ;; Mock lpe-ng--get-babel-block-name to return a fixed name
+                  (fset 'lpe-ng--get-babel-block-name (lambda () "my-block"))
+                  (let ((filename (lpe-ng-to-generated-rel ext)))
+                    (should (stringp filename))
+                    (should (string-match-p "generated/test/example--my-block\.png$" filename))
+                    (should (not (string-prefix-p "/" filename))))) ; Relative path should not start with /
+              (setq buffer-file-name original-buffer-file-name)
+              (fset 'lpe-ng--get-babel-block-name original-lpe-ng--get-babel-block-name)))))))
+#+end_src
+
+
 This test verifies that =lpe-ng--subdir-mirror-path= correctly transforms
 project/XXX/filename into project/DEST-DIR/XXX/filename.
 
