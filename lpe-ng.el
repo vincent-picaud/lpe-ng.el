@@ -220,6 +220,21 @@ Only existing files under the current project root are returned."
                collect abs-path))))
 ;; 55829d05-afad-4f62-a693-4268bdcd3cbf ends here
 
+;; [[file:lpe-ng.org::c4c4294b-6f39-4aec-b4f6-e6acf84caa11][c4c4294b-6f39-4aec-b4f6-e6acf84caa11]]
+(defun lpe-ng--exclude-path (file-list excluded-paths)
+  "Exclude files in EXCLUDED-PATHS from FILE-LIST.
+All returned paths are absolute."
+  (let ((files (lpe-ng--normalize-path file-list))
+        (excluded (lpe-ng--normalize-path excluded-paths)))
+    (cl-remove-if
+     (lambda (file)
+       (cl-some (lambda (path)
+                  (or (f-equal-p file path)
+                      (f-ancestor-of-p path file)))
+                excluded))
+     files)))
+;; c4c4294b-6f39-4aec-b4f6-e6acf84caa11 ends here
+
 ;; [[file:lpe-ng.org::c9937d29-ef70-421b-885c-21c3f460a4bd][c9937d29-ef70-421b-885c-21c3f460a4bd]]
 (defun lpe-ng--files-ext (&optional ext)
   "Find all project files given their EXT as a string.
@@ -233,23 +248,6 @@ In all cases, ignore hidden files (too dangerous, .git, etc...)"
 		  (f-ext-p file ext)
 		  (not (f-hidden-p file 'any)))) t))))
 ;; c9937d29-ef70-421b-885c-21c3f460a4bd ends here
-
-;; [[file:lpe-ng.org::c4c4294b-6f39-4aec-b4f6-e6acf84caa11][c4c4294b-6f39-4aec-b4f6-e6acf84caa11]]
-(defun lpe-ng--exclude-path (file-list excluded-paths)
-  "Return a list where FILE-LIST path being a subpath of a list of EXCLUDED-PATH are excluded.
-EXCLUDED-PATHS list are paths relative to lpe-ng-project-root"
-  (let ((my-project-root (lpe-ng--project-root)))
-    (message (format "root %s" my-project-root))
-    (when my-project-root
-      (cl-remove-if (lambda (file)
-		      (let ((path (f-parent (f-relative file my-project-root))))
-			(cl-some (lambda (my-excluded-path)
-				   (message (format "%s <-> %s" my-excluded-path path))
-				   (or
-				    (f-equal-p my-excluded-path path)
-				    (f-ancestor-of-p my-excluded-path path)))
-				 excluded-paths))) file-list))))
-;; c4c4294b-6f39-4aec-b4f6-e6acf84caa11 ends here
 
 ;; [[file:lpe-ng.org::771a42c6-0a7f-4c0d-afde-27ce56315d81][771a42c6-0a7f-4c0d-afde-27ce56315d81]]
 (defun lpe-ng--files-ext-exclude-path (&optional ext excluded-paths)

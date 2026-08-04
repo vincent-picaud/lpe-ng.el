@@ -56,6 +56,44 @@
 	  (fset 'lpe-ng--project-root original))))))
 ;; 441c7a47-5a32-4837-a008-a815fd557043 ends here
 
+;; [[file:test.org::0caa6429-1426-40fc-b838-0a3f4d661a60][0caa6429-1426-40fc-b838-0a3f4d661a60]]
+(ert-deftest test-lpe-ng--exclude-path ()
+  "Test lpe-ng--exclude-path filters files under excluded directories."
+  (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+    (let ((root (lpe-ng--project-root)))
+      ;; Test 1: Exclude files under "test/" directory
+      (let ((files (list (f-join root "test" "test.org")
+                         (f-join root "README.org")
+                         (f-join root "lpe-ng.org")))
+            (excluded '("test")))
+        (let ((filtered (lpe-ng--exclude-path files excluded)))
+          ;; test/test.org should be excluded
+          (should (not (member (f-join root "test" "test.org") filtered)))
+          ;; README.org and lpe-ng.org should remain
+          (should (member (f-join root "README.org") filtered))
+          (should (member (f-join root "lpe-ng.org") filtered))))
+
+      ;; Test 2: Exclude files under multiple directories
+      (let ((files (list (f-join root "test" "test.org")
+                         (f-join root "README.org")
+                         (f-join root "lpe-ng.org")))
+            (excluded '("test" "data")))
+        (let ((filtered (lpe-ng--exclude-path files excluded)))
+          ;; test/test.org should be excluded
+          (should (not (member (f-join root "test" "test.org") filtered)))
+          ;; README.org and lpe-ng.org should remain
+          (should (member (f-join root "README.org") filtered))
+          (should (member (f-join root "lpe-ng.org") filtered))))
+
+      ;; Test 3: Empty excluded-paths keeps everything
+      (let ((files (list (f-join root "test" "test.org")
+                         (f-join root "README.org")
+                         (f-join root "lpe-ng.org")))
+            (excluded '()))
+        (let ((filtered (lpe-ng--exclude-path files excluded)))
+          (should (equal (length filtered) 3)))))))
+;; 0caa6429-1426-40fc-b838-0a3f4d661a60 ends here
+
 ;; [[file:test.org::test-lpe-ng--get-babel-block-lang][test-lpe-ng--get-babel-block-lang]]
 (ert-deftest test-lpe-ng--get-babel-block-lang ()
   "Test lpe-ng--get-babel-block-lang returns the block language at point."

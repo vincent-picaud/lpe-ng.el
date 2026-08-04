@@ -106,40 +106,42 @@ independently of the current project.
 
 
 #+name: 0caa6429-1426-40fc-b838-0a3f4d661a60
-#+begin_src emacs-lisp :tangle no
+#+begin_src emacs-lisp
   (ert-deftest test-lpe-ng--exclude-path ()
-    "Test lpe-ng--exclude-path path filtering."
-    (should (equal (lpe-ng--exclude-path
-     		  (list "f.c"
-     			"a_path_under_proj_root/src/f.c"
-     			"a_path_under_proj_root/src/blah/f.c"
-     			"doc/f.c"
-     			"doc/src/f.c")
-     		  (list "test/a_path_under_proj_root/src"))
-     		 (list "f.c" "doc/f.c" "doc/src/f.c")))
-    (should (equal
-  	   (lpe-ng--exclude-path
-  	    (list "f.c"
-  		  "a_path_under_proj_root/src/f.c"
-  		  "a_path_under_proj_root/src/blah/f.c"
-  		  "doc/f.c"
-  		  "doc/src/f.c")
-  	    (list "test/a_path_under_proj_root/src" "test/doc"))
-  	   (list "f.c")))
-    (should (equal (lpe-ng--exclude-path
-  		  (list "f.c"
-  			"a_path_under_proj_root/src/f.c"
-  			"a_path_under_proj_root/src/blah/f.c"
-  			"a_path_under_proj_root/doc/f.c"
-  			"a_path_under_proj_root/doc/src/f.c")
-  		  (list "test/a_path_under_proj_root/src" ""
-  			"test/a_path_under_proj_root/doc"))
-  		 (list)))
-    ;; Empty excluded-paths keeps everything
-    (should (equal (lpe-ng--exclude-path
-  		  (list "f.c" "doc/f.c")
-  		  (list))
-  		 (list "f.c" "doc/f.c"))))
+    "Test lpe-ng--exclude-path filters files under excluded directories."
+    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+      (let ((root (lpe-ng--project-root)))
+        ;; Test 1: Exclude files under "test/" directory
+        (let ((files (list (f-join root "test" "test.org")
+                           (f-join root "README.org")
+                           (f-join root "lpe-ng.org")))
+              (excluded '("test")))
+          (let ((filtered (lpe-ng--exclude-path files excluded)))
+            ;; test/test.org should be excluded
+            (should (not (member (f-join root "test" "test.org") filtered)))
+            ;; README.org and lpe-ng.org should remain
+            (should (member (f-join root "README.org") filtered))
+            (should (member (f-join root "lpe-ng.org") filtered))))
+
+        ;; Test 2: Exclude files under multiple directories
+        (let ((files (list (f-join root "test" "test.org")
+                           (f-join root "README.org")
+                           (f-join root "lpe-ng.org")))
+              (excluded '("test" "data")))
+          (let ((filtered (lpe-ng--exclude-path files excluded)))
+            ;; test/test.org should be excluded
+            (should (not (member (f-join root "test" "test.org") filtered)))
+            ;; README.org and lpe-ng.org should remain
+            (should (member (f-join root "README.org") filtered))
+            (should (member (f-join root "lpe-ng.org") filtered))))
+
+        ;; Test 3: Empty excluded-paths keeps everything
+        (let ((files (list (f-join root "test" "test.org")
+                           (f-join root "README.org")
+                           (f-join root "lpe-ng.org")))
+              (excluded '()))
+          (let ((filtered (lpe-ng--exclude-path files excluded)))
+            (should (equal (length filtered) 3)))))))
 #+end_src
 
 ** =lpe-ng--get-babel-block-lang=
