@@ -1,0 +1,20 @@
+# -*- mode: snippet -*-
+# key: <P
+# name: julia page
+# --
+#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".el")`
+${1:`(yas-expand-snippet (yas-lookup-snippet "<p_julia-vterm"))`}
+${2:`(yas-expand-snippet (yas-lookup-snippet "<p_julia"))`}
+
+* Introduction
+$0
+
+* Code
+
+* Tests
+${3:`(yas-expand-snippet (yas-lookup-snippet "<CRT_julia"))`}
+  
+* References
+
+#+cite_export: csl
+#+print_bibliography:

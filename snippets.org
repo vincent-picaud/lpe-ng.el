@@ -1,6 +1,6 @@
 #+title: lpe-ng snippets
 
-* Emacs-Lisp snippets
+* Yasnippets
 
 These blocks are tangled (by =make snippets=) into the
 =snippets/emacs-lisp/= directory, one file per snippet, where
@@ -8,6 +8,35 @@ YASnippet can load them.
 
 If two or more snippet have the same key the yasnippet.el package ask
 you to choose the one you want. This feature is largely used here.
+
+** Whole page, <P
+
+*** Julia
+
+#+name: b72ec66e-b88d-4a23-b25a-ba37b32948a2
+#+begin_src yasnippet :tangle snippets/org-mode/<P_julia :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <P
+  # name: julia page
+  # --
+  ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".el")`
+  ${1:`(yas-expand-snippet (yas-lookup-snippet "<p_julia-vterm"))`}
+  ${2:`(yas-expand-snippet (yas-lookup-snippet "<p_julia"))`}
+  
+  ,* Introduction
+  $0
+
+  ,* Code
+
+  ,* Tests
+  ${3:`(yas-expand-snippet (yas-lookup-snippet "<CRT_julia"))`}
+    
+  ,* References
+
+  ,#+cite_export: csl
+  ,#+print_bibliography:
+#+end_src
+
 
 ** Define header =<p=
 :PROPERTIES:
@@ -27,7 +56,7 @@ you to choose the one you want. This feature is largely used here.
   ,#+property: header-args:julia-vterm :tangle no :mkdirp yes :session `(f-base (f-no-ext (buffer-file-name)))` :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
 
-#+name: 0a9325fd-f44c-4576-b649-202b062fb8c3
+#+name: 858dc063-5e26-4295-a826-09b9c5dac944
 #+begin_src yasnippet :tangle snippets/org-mode/<p_julia :mkdirp t :comments no :tangle-mode (identity #o444)
   # -*- mode: snippet -*-
   # key: <p
@@ -120,6 +149,20 @@ Note: a possible configuration is
 :PROPERTIES:
 :CREATED:  2026-08-04 17:10:03
 :END:
+
+*** Emacs-lisp
+
+#+name: 5204bf89-ba7d-45e6-989b-fe7de29d6eab
+#+begin_src yasnippet :tangle snippets/org-mode/<C_emacs-lisp :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: emacs-lisp 
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src emacs-lisp
+     $0
+  ,#+end_src
+#+end_src
 
 *** Julia
 :PROPERTIES:

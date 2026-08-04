@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# key: <C
+# name: emacs-lisp 
+# --
+#+name: `(org-id-uuid)`
+#+begin_src emacs-lisp
+   $0
+#+end_src
