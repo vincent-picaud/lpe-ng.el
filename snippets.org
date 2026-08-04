@@ -22,8 +22,7 @@ For snippet expansion =`(progn ... "")`= avoid the =t= returned value to be inse
   # name: julia page
   # --
   ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".el")`
-  `(progn (yas-expand-snippet (yas-lookup-snippet "julia-vterm property")) "")`
-  `(progn (yas-expand-snippet (yas-lookup-snippet "julia property")) "")`
+  `(progn (yas-expand-snippet (yas-lookup-snippet "julia-vterm property")) "")` `(progn (yas-expand-snippet (yas-lookup-snippet "julia property")) "")`
 
   ,* Introduction
   $0
