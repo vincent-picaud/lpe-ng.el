@@ -642,6 +642,50 @@ block.
              "Tangled file does not exist. Run `org-babel-tangle` to generate it.")))
       (message "Not in an Org source block, cannot jump to tangled file.")))
 #+end_src
+
+** Julia specific functions
+
+*** =lpe-ng-popup-julia-vterm= & =lpe-ng-kill-julia-vterm=
+
+This function allows to display or kill an existing buffer associated
+to the current julia-vterm session.
+
+#+name: 39d6b1a6-03a0-4b02-863d-4050f850b4e9
+#+begin_src emacs-lisp
+  (defun lpe-ng--find-julia-vterm-buffer ()
+    "Returns julia-vterm buffer for current buffer :session.
+  If no :session found try with \"*julia:main*\".
+  If the buffer does not exist returns nil"
+    (when (derived-mode-p 'org-mode)
+      (let ((julia-vterm-buffer (or (lpe-ng--org-entry-get "header-args:julia-vterm" :session)
+  				  (lpe-ng--org-entry-get "header-args" :session))))
+        (unless julia-vterm-buffer
+  	(setq julia-vterm-buffer "main"))
+        (setq julia-vterm-buffer (concat "*julia:" julia-vterm-buffer "*"))
+        (get-buffer julia-vterm-buffer))))
+#+end_src
+
+#+name: 517ab826-ffc0-4317-bd4c-61d205466d0b
+#+begin_src emacs-lisp
+  (defun lpe-ng-popup-julia-vterm ()
+    "Popup julia-vterm terminal."
+    (interactive)
+    (let ((julia-vterm-buffer (lpe-ng--find-julia-vterm-buffer)))
+      (if julia-vterm-buffer
+  	(pop-to-buffer julia-vterm-buffer)
+        (message "No julia-vterm buffer"))))
+#+end_src
+
+#+name: b707b45b-477a-45a8-adfb-5f4bf012465b
+#+begin_src emacs-lisp
+  (defun lpe-ng-kill-julia-vterm ()
+    "Kill julia-vterm terminal."
+   (interactive)
+   (let ((julia-vterm-buffer (lpe-ng--find-julia-vterm-buffer)))
+     (when julia-vterm-buffer
+  	(kill-buffer julia-vterm-buffer))))
+#+end_src
+
 ** Snippets
 
 
