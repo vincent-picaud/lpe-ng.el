@@ -116,7 +116,7 @@ Note: a possible configuration is
   ,#+property: header-args:emacs-lisp :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".el")` :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
 
-** Babel code-blocks =<C=
+** Babel =<C=
 :PROPERTIES:
 :CREATED:  2026-08-04 17:10:03
 :END:
@@ -181,12 +181,76 @@ Note: a possible configuration is
   ,#+end_src
 #+end_src
 
-*** Tests
+** Babel, graphical output =<CG=
+:PROPERTIES:
+:CREATED:  2026-08-04 17:24:56
+:END:
+
+Graphical output specializations
+
+*** Julia 
+
+#+name: 995a5df3-46d1-4cff-81ce-7ba366d358f9
+#+begin_src snippet  :tangle snippets/org-mode/<CG_julia-vterm_makie :comments no
+# -*- mode: snippet -*-
+# key: <CG
+# name: julia-vterm makie 
+# --
+,#+name: `(org-id-uuid)`
+,#+begin_src julia-vterm :results graphics file :file (lpe-ng-to-generated-rel "${1:`(yas-choose-value '("png" "svg"))`}") :var file=(lpe-ng-to-generated "$1") :exports results
+fig = Figure()
+ax = Axis(fig[1,1])
+$0
+save(file,fig; backend = CairoMakie)
+,#+end_src
+#+end_src
+
+*** Babel, figure output =<CF=
+
+#+name: 995a5df3-46d1-4cff-81ce-7ba366d358f9
+#+begin_src snippet  :tangle snippets/org-mode/<CF_plantuml :comments no
+# -*- mode: snippet -*-
+# key: <CF
+# name: plantuml figure
+# --
+,#+name: `(org-id-uuid)`
+,#+begin_src plantuml :results file :file (lpe-ng-to-generated-rel "${1:`(yas-choose-value '("png" "svg"))`}" :eval no-export :tangle no
+$0
+,#+end_src
+#+end_src
+
+** Babel, test =<CT=
+
+*** Julia
+
+#+name: 44034b7a-5118-4f5b-992b-add34e6f3e8c
+#+begin_src snippet  :tangle snippets/org-mode/<CT_julia :comments no
+  # -*- mode: snippet -*-
+  # key: <CT
+  # name: julia test
+  # --
+  ,#+name: ${1:`(org-id-uuid)`}
+  ,#+begin_src julia :tangle (lpe-ng-tangle-to-test) :var block_name=(lpe-ng--get-babel-block-name)
+  using Test
+  using `(f-no-ext (f-base (lpe-project-root)))`
+  const P = `(f-no-ext (f-base (lpe-project-root)))`
+  @testset block_name begin
+  $0
+  end 
+  ,#+end_src
+#+end_src
+
+** Babel, run tests =<CRT=
+
+
+
+** Tests
 :PROPERTIES:
 :CREATED:  2026-08-04 16:45:49
 :END:
 
-#+begin_src C_src :tangle (lpe-ng-tangle-here)
+#+name: 9bdb0cba-4ae9-489b-984f-94bc1fddf18f
+#+begin_src C_src :tangle (lpe-ng-tangle-here) (lpe-ng-to-generated-rel "png")
 #include "foo.h"
 
 int foo(void)
@@ -202,3 +266,4 @@ int foo(void)
 # End:
 
 
+(lpe-ng-to-generated-rel "png")

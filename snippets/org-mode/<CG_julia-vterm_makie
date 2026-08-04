@@ -1,0 +1,11 @@
+# -*- mode: snippet -*-
+# key: <CG
+# name: julia-vterm makie 
+# --
+#+name: `(org-id-uuid)`
+#+begin_src julia-vterm :results graphics file :file (lpe-ng-to-generated-rel "${1:`(yas-choose-value '("png" "svg"))`}") :var file=(lpe-ng-to-generated "$1") :exports results
+fig = Figure()
+ax = Axis(fig[1,1])
+$0
+save(file,fig; backend = CairoMakie)
+#+end_src

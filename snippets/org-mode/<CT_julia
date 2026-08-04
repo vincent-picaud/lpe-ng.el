@@ -1,0 +1,13 @@
+# -*- mode: snippet -*-
+# key: <CT
+# name: julia test
+# --
+#+name: ${1:`(org-id-uuid)`}
+#+begin_src julia :tangle (lpe-ng-tangle-to-test) :var block_name=(lpe-ng--get-babel-block-name)
+using Test
+using `(f-no-ext (f-base (lpe-project-root)))`
+const P = `(f-no-ext (f-base (lpe-project-root)))`
+@testset block_name begin
+$0
+end 
+#+end_src

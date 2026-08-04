@@ -1,4 +1,5 @@
 #+title: lpe-ng: Literate Programmning with Emacs (next-gen)
+#+property: header-args:C_header :tangle README.h :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 
 * Introduction
 :PROPERTIES:
@@ -19,7 +20,7 @@ Update my old =lpe.el= package using AI
      :type git
      :host github
      :repo "vincent-picaud/lpe-ng.el"
-     ; copy el file and snippet dirs
+     ;; copy el file and snippet dirs
      :files ("*.el" "snippets")
      :protocol ssh))
 
@@ -69,4 +70,16 @@ latest available version.
 # jinx-languages: "en_US"
 # End:
 
-#+property: header-args:julia :tangle (lpe-ng-tangle-here) :mkdirp yes :exports code :eval no :comments link
+(yas-reload-all nil)
+
+
+
+#+name: 5e16114f-9412-4514-9474-968f87a1a08b
+#+begin_src C_header
+  #pragma once
+
+    
+#+end_src
+
+
+
