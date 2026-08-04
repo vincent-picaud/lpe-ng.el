@@ -194,7 +194,7 @@ Example usage:
   "Turn project/XXX/filename into project/DEST-DIR/XXX/filename.
 More in detail, project-root relative PATH is computed and appended to DEST-DIR."
   (let ((my-project-root (lpe-ng--project-root)))
-    (f-join dest-dir (f-relative path my-project-root))))
+    (f-full (f-join dest-dir (f-relative path my-project-root)))))
 ;; lpe-ng--subdir-mirror-path ends here
 
 ;; [[file:lpe-ng.org::lpe-ng--normalize-ext][lpe-ng--normalize-ext]]

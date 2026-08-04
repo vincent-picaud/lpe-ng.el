@@ -103,7 +103,7 @@ Some directories often present in project with their default value.
     (f-expand lpe-ng-data-dir (lpe-ng--project-root)))
 #+end_src
 
-*** Ignored paths
+** Ignored paths
 :PROPERTIES:
 :CREATED:  2026-07-17 16:11:48
 :END:
@@ -119,15 +119,12 @@ submodules.
     :group 'lpe-ng)
 #+end_src
 
-** Fonctions
-:PROPERTIES:
-:CREATED:  2026-07-17 12:33:43
-:END:
-
-*** =lpe-ng--project-root=
+** =lpe-ng--project-root=
 :PROPERTIES:
 :CREATED:  2026-07-17 12:34:47
 :END:
+
+Return the project root directory as an absolute path.
 
 #+name: 5c66ca33-9654-460f-afe2-f1b50e08728c
 #+begin_src emacs-lisp
@@ -141,7 +138,9 @@ submodules.
             (f-full root))))))
 #+end_src
 
-*** =lpe-ng--project-name=
+** =lpe-ng--project-name=
+
+Return the project name.
 
 #+name: 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10
 #+begin_src emacs-lisp
@@ -153,7 +152,7 @@ submodules.
         (f-filename root))))
 #+end_src
 
-*** =lpe-ng--get-babel-block-lang=
+** =lpe-ng--get-babel-block-lang=                                     :helper:
 :PROPERTIES:
 :CREATED:  2026-08-03 18:00:00
 :END:
@@ -169,7 +168,7 @@ to determine the appropriate file extension for tangling.
     (car (org-babel-get-src-block-info t)))
 #+end_src
 
-*** =lpe-ng--get-babel-block-lang-ext=
+** =lpe-ng--get-babel-block-lang-ext=
 :PROPERTIES:
 :CREATED:  2026-08-03 18:00:00
 :END:
@@ -185,7 +184,7 @@ corresponding file extension in =org-babel-tangle-lang-exts=.
     (lpe-ng--get-language-ext-lang-from-string (lpe-ng--get-babel-block-lang)))
 #+end_src
 
-*** =lpe-ng--src-block-create-filename-with-ext=
+** =lpe-ng--src-block-create-filename-with-ext=
 :PROPERTIES:
 :CREATED:  2026-08-03 18:00:00
 :END:
@@ -207,7 +206,7 @@ file has the correct extension for its language.
 #+end_src
 
 
-*** Retrieve language ext from language
+** Retrieve language ext from language
 :PROPERTIES:
 :CREATED:  2026-08-03 16:28:00
 :END:
@@ -224,7 +223,7 @@ file has the correct extension for its language.
     (lpe-ng--get-language-ext-lang-from-string (symbol-name lang-as-symbol)))
 #+end_src
 
-*** =lpe-ng--get-babel-block-name=
+** =lpe-ng--get-babel-block-name=
 
 #+name: d28621dd-df48-45fb-8dc0-e87d3c30fd21
 #+begin_src emacs-lisp
@@ -234,7 +233,7 @@ file has the correct extension for its language.
       (nth 4 info)))
 #+end_src
 
-*** =lpe-ng-tangle-here=
+** =lpe-ng-tangle-here=
 :PROPERTIES:
 :CREATED:  2026-08-03 18:00:00
 :END:
@@ -255,7 +254,7 @@ tangling source blocks to files with the correct naming and location.
     (lpe-ng--src-block-create-filename-with-ext filename ext))
 #+end_src
 
-*** =lpe-ng-tangle-to-test=
+** =lpe-ng-tangle-to-test=
 :PROPERTIES:
 :CREATED:  2026-08-03 18:00:00
 :END:
@@ -276,7 +275,7 @@ extension based on the Babel block's language. This is useful for tangling test 
 #+end_src
 
 
-*** =lpe-ng-to-generated=
+** =lpe-ng-to-generated=
 
 
 Typical usage is to create a filename for a file to be saved into the =generated/= directory.
@@ -314,7 +313,7 @@ some tools, like PlantUML, generate an error if the path does not exist.
 #+end_src
 
 
-*** =lpe-ng--org-entry-get=
+** =lpe-ng--org-entry-get=
 :PROPERTIES:
 :CREATED:  2026-08-03 17:21:20
 :END:
@@ -341,15 +340,16 @@ Retrieve the value of a property for the current Org mode entry, optionally extr
 #+end_src
 
 
-*** Utils
+** =lpe-ng--subdir-mirror-path=
 :PROPERTIES:
 :CREATED:  2026-08-03 18:00:00
 :END:
 
-**** =lpe-ng--subdir-mirror-path=
-:PROPERTIES:
-:CREATED:  2026-08-03 18:00:00
-:END:
+This function transforms a file path relative to the project root into a new path
+under a specified destination directory, while preserving the relative structure.
+For example, if the project root is =/path/to/project/= and you have a file at
+=project/src/module/file.el=, calling this function with =dest-dir= as =test/=
+will return =/path/to/project/test/src/module/file.el=.
 
 #+name: lpe-ng--subdir-mirror-path
 #+begin_src emacs-lisp
@@ -357,10 +357,10 @@ Retrieve the value of a property for the current Org mode entry, optionally extr
     "Turn project/XXX/filename into project/DEST-DIR/XXX/filename.
   More in detail, project-root relative PATH is computed and appended to DEST-DIR."
     (let ((my-project-root (lpe-ng--project-root)))
-      (f-join dest-dir (f-relative path my-project-root))))
+      (f-full (f-join dest-dir (f-relative path my-project-root)))))
 #+end_src
 
-**** =lpe-ng--normalize-ext=
+** =lpe-ng--normalize-ext=
 
 
 An helper to normalize extension. If EXT does not begin by "." add one, unless ext is empty.
@@ -377,7 +377,7 @@ An helper to normalize extension. If EXT does not begin by "." add one, unless e
 #+end_src
 
 
-*** =lpe-ng--normalize-path=
+** =lpe-ng--normalize-path=
 
 This function normalizes a list of file paths to absolute paths and ensures
 they are all within the current project root. This is a safety measure to:
@@ -401,7 +401,7 @@ they are all within the current project root. This is a safety measure to:
                  collect abs-path))))
 #+end_src
 
-*** =lpe-ng--exclude-path=
+** =lpe-ng--exclude-path=
 
 Further filtering is performed to remove files belonging to excluded
 directories, for instance =lpe-setup*=. The input =file-list= and
@@ -427,7 +427,7 @@ absolute file paths without modifying either input list.
        files)))
 #+end_src
 
-*** =lpe-ng--files-ext=
+** =lpe-ng--files-ext=
 
 We return all project's files having a given extension, ("org" by
 example) except those which are hidden (=.git=. ...). The function
@@ -449,7 +449,7 @@ returns absolute paths.
   		  (not (f-hidden-p file 'any)))) t))))
 #+end_src
 
-*** =lpe-ng--files-ext-exclude-path=
+** =lpe-ng--files-ext-exclude-path=
 :PROPERTIES:
 :CREATED:  2026-07-17 16:31:00
 :END:
