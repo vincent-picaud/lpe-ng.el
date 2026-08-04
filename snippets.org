@@ -13,7 +13,8 @@ you to choose the one you want. This feature is largely used here.
 
 *** Julia
 
-Unforunatly yasnipet expand in 
+For snippet expansion =`(progn ... "")`= avoid the =t= returned value to be inserted before the expanded snippet.
+
 #+name: b72ec66e-b88d-4a23-b25a-ba37b32948a2
 #+begin_src snippet :tangle snippets/org-mode/<P_julia :mkdirp t :comments no
   # -*- mode: snippet -*-
@@ -21,8 +22,8 @@ Unforunatly yasnipet expand in
   # name: julia page
   # --
   ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".el")`
-  `(yas-expand-snippet (yas-lookup-snippet "julia-vterm property"))`
-  `(yas-expand-snippet (yas-lookup-snippet "julia property"))`
+  `(progn (yas-expand-snippet (yas-lookup-snippet "julia-vterm property")) "")`
+  `(progn (yas-expand-snippet (yas-lookup-snippet "julia property")) "")`
 
   ,* Introduction
   $0
@@ -30,7 +31,7 @@ Unforunatly yasnipet expand in
   ,* Code
 
   ,* Tests
-  `(yas-expand-snippet (yas-lookup-snippet "julia run tests"))`
+  `(progn (yas-expand-snippet (yas-lookup-snippet "julia run tests")) "")`
 
   ,* References
 
