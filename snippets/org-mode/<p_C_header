@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# key: <p
+# name: C header property
+# --
+#+property: header-args:C_header :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".h")` :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)

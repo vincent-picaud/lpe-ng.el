@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# key: <p
+# name: emacs-lisp property
+# --
+#+property: header-args:emacs-lisp :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".el")` :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)

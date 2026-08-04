@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# key: <C
+# name: julia-vterm
+# --
+#+name: `(org-id-uuid)`
+#+begin_src julia-vterm
+   $0
+#+end_src

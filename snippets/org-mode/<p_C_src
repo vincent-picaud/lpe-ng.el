@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# key: <p
+# name: C src property
+# --
+#+property: header-args:C_src :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".c")` :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)

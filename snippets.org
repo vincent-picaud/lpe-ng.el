@@ -14,52 +14,191 @@ you to choose the one you want. This feature is largely used here.
 :CREATED:  2026-08-04 15:22:11
 :END:
 
+*** Julia
+:PROPERTIES:
+:CREATED:  2026-08-04 16:35:36
+:END:
 #+name: 0a9325fd-f44c-4576-b649-202b062fb8c3
-#+begin_src text :tangle snippets/org-mode/<p_julia-vterm :mkdirp t :comments no
+#+begin_src yasnippet :tangle snippets/org-mode/<p_julia-vterm :mkdirp t :comments no
+  # -*- mode: snippet -*-
   # key: <p
   # name: julia-vterm property
   # --
-  ,#+property: header-args:julia-vterm :tangle no :mkdirp yes :session `(f-base (f-no-ext (buffer-file-name)))` :exports both :eval no-export :comments link 
+  ,#+property: header-args:julia-vterm :tangle no :mkdirp yes :session `(f-base (f-no-ext (buffer-file-name)))` :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
 
 #+name: 0a9325fd-f44c-4576-b649-202b062fb8c3
-#+begin_src text :tangle snippets/org-mode/<p_julia :mkdirp t :comments no :tangle-mode (identity #o444)
+#+begin_src yasnippet :tangle snippets/org-mode/<p_julia :mkdirp t :comments no :tangle-mode (identity #o444)
+  # -*- mode: snippet -*-
   # key: <p
   # name: julia property
   # --
-  ,#+property: header-args:julia :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")` :mkdirp yes :exports code :eval no :comments link
+  ,#+property: header-args:julia :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")` :mkdirp yes :exports code :eval no :comments link :tangle-mode (identity #o444)
 #+end_src
 
+*** C / C++
+:PROPERTIES:
+:CREATED:  2026-08-04 16:35:41
+:END:
 
-** =lpe-ng= source block
+**** TODO Configuration 
+:PROPERTIES:
+:CREATED:  2026-08-04 16:48:30
+:END:
 
-Expands to a named =emacs-lisp= babel block. Inside an Org buffer,
-type =lb= and press the YASnippet trigger.
+- [ ] to add to package
+- [ ] C++ code
+  
+Note: a possible configuration is
 
-#+name: lpeblock
-#+begin_src text :tangle snippets/emacs-lisp/lpeblock :mkdirp t :comments no
-# key: lb
-# name: lpe-ng block
-# --
-,#+name: ${1:block-name}
-,#+begin_src emacs-lisp
-  $0
-,#+end_src
+- For the tangling extension, org-babel-tangle-lang-exts maps a Babel
+  language name to the extension used when :tangle yes. You can add:
+  
+#+name: fefffb4d-1e3b-460e-8199-a3eb15825e45
+#+begin_src emacs-lisp
+  (add-to-list 'org-babel-tangle-lang-exts '("C_src" . "c"))
+  (add-to-list 'org-babel-tangle-lang-exts '("C_header" . "h"))
 #+end_src
 
+#+RESULTS: fefffb4d-1e3b-460e-8199-a3eb15825e45
+: ((C_header . h) (C_src . c) (awk . awk) (clojurescript . cljs) (clojure . clj) (fortran . F90) (groovy . groovy) (haskell . hs) (java . java) (julia . jl) (latex . tex) (LilyPond . ly) (lisp . lisp) (lua . lua) (maxima . max) (ocaml . ml) (perl . pl) (processing . pde) (python . py) (ruby . rb) (sed . sed) (D . d) (C++ . cpp) (emacs-lisp . el) (elisp . el))
+
+- For editing/font-lock:
+#+name: 087112da-8f23-46ee-a90f-a2ba89aad2be
+  #+begin_src emacs-lisp
+    (add-to-list 'org-src-lang-modes '("C_src" . c))
+    (add-to-list 'org-src-lang-modes '("C_header" . c))
+  #+end_src
+
+#+RESULTS: 087112da-8f23-46ee-a90f-a2ba89aad2be
+: ((C_header . c) (C_src . c) (lilypond . LilyPond) (julia-vterm . julia) (C . c) (C++ . c++) (asymptote . asy) (beamer . latex) (calc . fundamental) (cpp . c++) (ditaa . artist) (desktop . conf-desktop) (dot . fundamental) (elisp . emacs-lisp) (ocaml . tuareg) (screen . shell-script) (sqlite . sql) (toml . conf-toml) (shell . sh) (ash . sh) (sh . sh) (bash . sh) (jsh . sh) (bash2 . sh) (dash . sh) (dtksh . sh) (ksh . sh) (es . sh) (rc . sh) (itcsh . sh) (tcsh . sh) (jcsh . sh) (csh . sh) (ksh88 . sh) (oash . sh) (pdksh . sh) (mksh . sh) (posix . sh) (wksh . sh) (wsh . sh) (zsh . sh) (rpm . sh))
+
+- For execution, you could define aliases to the C executor:
+#+name: 6bbd51d5-743d-43b2-9af7-748a4d610d9f
+  #+begin_src emacs-lisp
+  (defalias 'org-babel-execute:C_src #'org-babel-execute:C)
+  (defalias 'org-babel-execute:C_header #'org-babel-execute:C)
+  #+end_src
+
+#+RESULTS: 6bbd51d5-743d-43b2-9af7-748a4d610d9f
+: org-babel-execute:C_header
 
 
-#+name: <CC
-#+begin_src text :tangle snippets/org-mode/<CC :mkdirp t :comments no
-# key: <CC
-# name: example
-# --
-,#+name: ${1:block-name}
-,#+begin_src emacs-lisp
-  $0
-,#+end_src
+#+name: 0a9325fd-f44c-4576-b649-202b062fb8c3
+#+begin_src yasnippet :tangle snippets/org-mode/<p_C_src :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <p
+  # name: C src property
+  # --
+  ,#+property: header-args:C_src :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".c")` :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
+
+#+name: 0a9325fd-f44c-4576-b649-202b062fb8c3
+#+begin_src yasnippet :tangle snippets/org-mode/<p_C_header :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <p
+  # name: C header property
+  # --
+  ,#+property: header-args:C_header :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".h")` :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+#+end_src
+
+*** Emacs-lisp
+:PROPERTIES:
+:CREATED:  2026-08-04 17:08:20
+:END:
+
+#+name: f1ab654a-824a-4cd3-95fa-14ac9eb4db99
+#+begin_src yasnippet :tangle snippets/org-mode/<p_el :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <p
+  # name: emacs-lisp property
+  # --
+  ,#+property: header-args:emacs-lisp :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".el")` :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+#+end_src
+
+** Babel code-blocks =<C=
+:PROPERTIES:
+:CREATED:  2026-08-04 17:10:03
+:END:
+
+*** Julia
+:PROPERTIES:
+:CREATED:  2026-08-04 17:10:24
+:END:
+
+#+name: 99f478a8-0fa3-4896-aea6-fe66e5b180cf
+#+begin_src yasnippet :tangle snippets/org-mode/<C_julia :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: julia 
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src julia
+     $0
+  ,#+end_src
+#+end_src
+
+#+name: f56a2c4f-f57c-4c60-a090-8d5f174aa0b0
+#+begin_src yasnippet :tangle snippets/org-mode/<C_julia-vterm :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: julia-vterm
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src julia-vterm
+     $0
+  ,#+end_src
+#+end_src
+
+*** C
+:PROPERTIES:
+:CREATED:  2026-08-04 17:17:04
+:END:
+
+#+name: 70351205-68a0-4c1a-b557-418760c837f2
+#+begin_src yasnippet :tangle snippets/org-mode/<C_C_src :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: C src
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src C_src
+     $0
+  ,#+end_src
+#+end_src
+
+#+name: df287914-75ed-455a-9653-d08894941dee
+#+begin_src yasnippet :tangle snippets/org-mode/<C_C_header :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: C header
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src C_header
+   #pragma once
+  
+     $0
+  ,#+end_src
+#+end_src
+
+*** Tests
+:PROPERTIES:
+:CREATED:  2026-08-04 16:45:49
+:END:
+
+#+begin_src C_src :tangle (lpe-ng-tangle-here)
+#include "foo.h"
+
+int foo(void)
+{
+    return 42;
+}
+#+end_src
+
+#+RESULTS:
 
 # Local Variables:
 # jinx-languages: "en_US"
 # End:
+
+
