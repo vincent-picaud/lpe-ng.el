@@ -37,7 +37,7 @@ Update my old =lpe.el= package using AI
 Here is a slightly modified version that force recompilation of the
 latest available version.
 
-#+name: block-name
+#+name: 3a0a3a52-0b1e-48e7-ab15-a1a9191cb340
 #+begin_src emacs-lisp
   (straight-use-package
    '(lpe-ng
@@ -58,7 +58,8 @@ latest available version.
     :ensure t)
 #+end_src
 
-#+RESULTS: block-name
+#+RESULTS: 3a0a3a52-0b1e-48e7-ab15-a1a9191cb340
+
 
 # Local Variables:
 # jinx-languages: "en_US"

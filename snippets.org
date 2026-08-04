@@ -12,7 +12,7 @@ Expands to a named =emacs-lisp= babel block. Inside an Org buffer,
 type =lb= and press the YASnippet trigger.
 
 #+name: lpeblock
-#+begin_src text :tangle snippets/emacs-lisp/lpeblock :mkdirp t :comments no
+#+begin_src text :tangle snippets/emacs-lisp/lpeblock :mkdirp t :comments no (org-element-property :name (org-element-at-point))
 # key: lb
 # name: lpe-ng block
 # --

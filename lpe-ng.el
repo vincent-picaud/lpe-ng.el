@@ -264,18 +264,42 @@ Prints the number of processed files and total tangled blocks."
 ;; [[file:lpe-ng.org::7a809af0-d716-428d-b2b5-6dc2e06e34d9][7a809af0-d716-428d-b2b5-6dc2e06e34d9]]
 (defun lpe-ng-babel-execute-project-files ()
   "Execute all Org Babel code blocks in the current project.
-Prints the number of processed files."
+Continue processing if an error occurs in an individual block.
+At the end, report the number of successful and failed blocks.
+Return t if all blocks were executed without errors, nil otherwise."
   (interactive)
   (let ((my-project-root (lpe-ng--project-root)))
     (unless my-project-root
       (error "Not in a project..."))
     (save-some-buffers t)
-    (let ((my-project-org-files (lpe-ng--files-ext-exclude-path "org")))
+    (let ((my-project-org-files (lpe-ng--files-ext-exclude-path "org"))
+          (errors nil)
+          (success-count 0)
+          (error-count 0))
       (dolist (file my-project-org-files)
         (message ">> Processing %s" file)
         (with-current-buffer (find-file-noselect file)
-          (org-babel-execute-buffer t)))
-      (message "lpe-ng: executed Babel blocks in %d file(s)" (length my-project-org-files)))))
+          (org-babel-map-src-blocks nil
+            (condition-case err
+                (progn
+                  (org-babel-execute-src-block)
+                  (cl-incf success-count))
+              (error
+               (cl-incf error-count)
+               (push
+                (format "Error %s:%d : %s"
+                        file
+                        (line-number-at-pos)
+                        (error-message-string err))
+                errors))))))
+      (message
+       "Summary: %d block(s) executed successfully, %d block(s) with errors"
+       success-count
+       error-count)
+      (when errors
+        (message "%s"
+                 (string-join (nreverse errors) "\n")))
+      (zerop error-count))))
 ;; 7a809af0-d716-428d-b2b5-6dc2e06e34d9 ends here
 
 ;; [[file:lpe-ng.org::4f6d8cd3-395c-40e9-98f0-3bd890923417][4f6d8cd3-395c-40e9-98f0-3bd890923417]]

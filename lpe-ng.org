@@ -312,7 +312,6 @@ some tools, like PlantUML, generate an error if the path does not exist.
     (f-relative (lpe-ng-to-generated ext) (f-parent (f-this-file))))
 #+end_src
 
-
 ** =lpe-ng--org-entry-get=
 :PROPERTIES:
 :CREATED:  2026-08-03 17:21:20
@@ -488,18 +487,42 @@ This function executes all Org Babel code blocks in the current project.
 #+begin_src emacs-lisp
   (defun lpe-ng-babel-execute-project-files ()
     "Execute all Org Babel code blocks in the current project.
-  Prints the number of processed files."
+  Continue processing if an error occurs in an individual block.
+  At the end, report the number of successful and failed blocks.
+  Return t if all blocks were executed without errors, nil otherwise."
     (interactive)
     (let ((my-project-root (lpe-ng--project-root)))
       (unless my-project-root
         (error "Not in a project..."))
       (save-some-buffers t)
-      (let ((my-project-org-files (lpe-ng--files-ext-exclude-path "org")))
+      (let ((my-project-org-files (lpe-ng--files-ext-exclude-path "org"))
+            (errors nil)
+            (success-count 0)
+            (error-count 0))
         (dolist (file my-project-org-files)
           (message ">> Processing %s" file)
           (with-current-buffer (find-file-noselect file)
-            (org-babel-execute-buffer t)))
-        (message "lpe-ng: executed Babel blocks in %d file(s)" (length my-project-org-files)))))
+            (org-babel-map-src-blocks nil
+              (condition-case err
+                  (progn
+                    (org-babel-execute-src-block)
+                    (cl-incf success-count))
+                (error
+                 (cl-incf error-count)
+                 (push
+                  (format "Error %s:%d : %s"
+                          file
+                          (line-number-at-pos)
+                          (error-message-string err))
+                  errors))))))
+        (message
+         "Summary: %d block(s) executed successfully, %d block(s) with errors"
+         success-count
+         error-count)
+        (when errors
+          (message "%s"
+                   (string-join (nreverse errors) "\n")))
+        (zerop error-count))))
 #+end_src
 
 *** =lpe-ng-run-test=
