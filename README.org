@@ -59,8 +59,6 @@ latest available version.
   (use-package lpe-ng
     :straight t
     :ensure t)
-
-
 #+end_src
 
 #+RESULTS: 3a0a3a52-0b1e-48e7-ab15-a1a9191cb340
@@ -69,17 +67,3 @@ latest available version.
 # Local Variables:
 # jinx-languages: "en_US"
 # End:
-
-(yas-reload-all nil)
-
-
-
-#+name: 5e16114f-9412-4514-9474-968f87a1a08b
-#+begin_src C_header
-  #pragma once
-
-    
-#+end_src
-
-
-
