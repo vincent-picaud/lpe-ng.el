@@ -20,6 +20,7 @@
 (require 'project)
 (require 'f)
 (require 'ob-core)
+(require 'yasnippet)
 
 ;; [[file:lpe-ng.org::39827be5-d191-44ed-9001-e27788f9fa63][39827be5-d191-44ed-9001-e27788f9fa63]]
 (defgroup lpe-ng nil
@@ -388,7 +389,7 @@ Return t if all blocks were executed without errors, nil otherwise."
 ;; See https://chatgpt.com/share/6a6736b2-5d0c-83eb-9aa0-ec2a3d6c0458
 (declare-function yas-load-directory "yasnippet")
 
-  ;;;###autoload
+;;;###autoload
 (defun lpe-ng--enable-snippets ()
   "Load the bundled YASnippet snippets directory."
   (when (featurep 'yasnippet)
@@ -398,7 +399,7 @@ Return t if all blocks were executed without errors, nil otherwise."
       (when (f-directory-p dir)
   	(yas-load-directory dir t)))))
 
-  ;;;###autoload
+;;;###autoload
 (with-eval-after-load 'yasnippet
   (lpe-ng--enable-snippets))
 ;; 6520a7db-dd51-4c04-b7f8-5e12396c6e50 ends here

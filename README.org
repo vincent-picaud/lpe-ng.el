@@ -53,9 +53,13 @@ latest available version.
   	 (dolist (file (directory-files build-dir t "\\.elc\\'"))
   	   (delete-file file)))))))
 
+  (use-package yasnippet)
+
   (use-package lpe-ng
     :straight t
     :ensure t)
+
+
 #+end_src
 
 #+RESULTS: 3a0a3a52-0b1e-48e7-ab15-a1a9191cb340
@@ -64,3 +68,4 @@ latest available version.
 # Local Variables:
 # jinx-languages: "en_US"
 # End:
+
