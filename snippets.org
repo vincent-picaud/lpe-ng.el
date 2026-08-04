@@ -20,8 +20,8 @@ you to choose the one you want. This feature is largely used here.
   # name: julia page
   # --
   ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".el")`
-  ${1:`(yas-expand-snippet (yas-lookup-snippet "<p_julia-vterm"))`}
-  ${2:`(yas-expand-snippet (yas-lookup-snippet "<p_julia"))`}
+  ${1:`(yas-expand-snippet (yas-lookup-snippet "julia-vterm property"))`}
+  ${2:`(yas-expand-snippet (yas-lookup-snippet "julia property"))`}
   
   ,* Introduction
   $0
@@ -29,7 +29,7 @@ you to choose the one you want. This feature is largely used here.
   ,* Code
 
   ,* Tests
-  ${3:`(yas-expand-snippet (yas-lookup-snippet "<CRT_julia"))`}
+  ${3:`(yas-expand-snippet (yas-lookup-snippet "julia run tests"))`}
     
   ,* References
 
@@ -323,5 +323,3 @@ int foo(void)
 # jinx-languages: "en_US"
 # End:
 
-
-(lpe-ng-to-generated-rel "png")
