@@ -224,7 +224,7 @@ $0
 *** Julia
 
 #+name: 44034b7a-5118-4f5b-992b-add34e6f3e8c
-#+begin_src snippet  :tangle snippets/org-mode/<CT_julia :comments no
+#+begin_src snippet :tangle snippets/org-mode/<CT_julia :comments no
   # -*- mode: snippet -*-
   # key: <CT
   # name: julia test
@@ -242,7 +242,22 @@ $0
 
 ** Babel, run tests =<CRT=
 
+*** Julia
 
+Create block to run tests (generally at the end of the file)
+
+#+begin_src snippet :tangle snippets/org-mode/<CRT_julia :comments no
+  # -*- mode: snippet -*-
+  # key: <CRT
+  # name: julia run tests
+  # --
+  $0 
+  ,#+name: test
+  ,#+begin_src sh :tangle no :var file=(lpe-ng-tangle-to-test nil "jl") :var test_dir=(lpe-ng--test-dir) :exports results :results output :eval no-export
+      julia --color=no --project="$test_dir" "$file" | sed 's/\x1b\[[0-9;]*[a-zA-Z]//g'
+      echo "\n-> last run $(date),\n-> git $(git rev-parse HEAD)"
+  ,#+end_src
+#+end_src
 
 ** Tests
 :PROPERTIES:
