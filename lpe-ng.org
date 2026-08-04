@@ -129,7 +129,6 @@ submodules.
 
 *** =lpe-ng--project-name=
 
-
 #+name: 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10
 #+begin_src emacs-lisp
   (defun lpe-ng--project-name ()
@@ -396,6 +395,29 @@ are hidden (=.git=. ...) or in some directories:
   main project's submodules.
 
 **** Utils
+***** =lpe-ng--normalize-path=
+
+This function normalizes a list of file paths to absolute paths and ensures
+they are all within the current project root. This is a safety measure to:
+- Convert all relative paths to absolute paths for consistency.
+- Filter out any files that are not under the current project root, ensuring
+  we never accidentally process files outside the project boundary.
+- Return an empty list if not in a project (i.e., =lpe-ng--project-root=
+  returns =nil=).
+
+#+name: 55829d05-afad-4f62-a693-4268bdcd3cbf
+#+begin_src emacs-lisp
+  (defun lpe-ng--normalize-path (paths)
+    "Normalize PATHS to absolute paths and filter to current project.
+  Only existing files under the current project root are returned."
+    (let ((project-root (lpe-ng--project-root)))
+      (when project-root
+        (cl-loop for path in paths
+                 for abs-path = (f-full path)
+                 when (and (file-exists-p abs-path)
+                           (f-ancestor-of-p project-root abs-path))
+                 collect abs-path))))
+#+end_src
 
 ***** =lpe-ng--files-ext-exclude-path=
 The first step is to get all files having a given extension.
@@ -426,13 +448,16 @@ modified, but copied.
     "Return a list where FILE-LIST path being a subpath of a list of EXCLUDED-PATH are excluded.
   EXCLUDED-PATHS list are paths relative to lpe-ng-project-root"
     (let ((my-project-root (lpe-ng--project-root)))
+      (message (format "root %s" my-project-root))
       (when my-project-root
         (cl-remove-if (lambda (file)
   		      (let ((path (f-parent (f-relative file my-project-root))))
   			(cl-some (lambda (my-excluded-path)
+  				   (message (format "%s <-> %s" my-excluded-path path))
   				   (or
   				    (f-equal-p my-excluded-path path)
-  				    (f-ancestor-of-p my-excluded-path path))) excluded-paths))) file-list))))
+  				    (f-ancestor-of-p my-excluded-path path)))
+  				 excluded-paths))) file-list))))
 #+end_src
 
 **** =lpe-ng--files-ext-exclude-path=
