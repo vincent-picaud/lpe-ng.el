@@ -1,4 +1,4 @@
 # key: <p
 # name: julia property
 # --
-#+property: header-args:julia :tangle (lpe-ng-tangle-here) :mkdirp yes :exports code :eval no :comments link
+#+property: header-args:julia :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")` :mkdirp yes :exports code :eval no :comments link

@@ -23,11 +23,11 @@ you to choose the one you want. This feature is largely used here.
 #+end_src
 
 #+name: 0a9325fd-f44c-4576-b649-202b062fb8c3
-#+begin_src text :tangle snippets/org-mode/<p_julia :mkdirp t :comments no
+#+begin_src text :tangle snippets/org-mode/<p_julia :mkdirp t :comments no :tangle-mode (identity #o444)
   # key: <p
   # name: julia property
   # --
-  ,#+property: header-args:julia :tangle (lpe-ng-tangle-here) :mkdirp yes :exports code :eval no :comments link
+  ,#+property: header-args:julia :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")` :mkdirp yes :exports code :eval no :comments link
 #+end_src
 
 
