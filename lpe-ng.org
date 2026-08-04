@@ -298,7 +298,7 @@ some tools, like PlantUML, generate an error if the path does not exist.
     (let ((babel-block-name (lpe-ng--get-babel-block-name)))
       (unless babel-block-name
         (error "Babel src block does not have #+name"))
-      (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name (lpe-ng--normalize-ext ext))))
+      (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext)))
              (my-path-filename (lpe-ng--subdir-mirror-path (lpe-ng--generated-dir) my-filename))
              (my-path (f-parent my-path-filename)))
         (unless (f-dir-p my-path)
@@ -359,23 +359,6 @@ will return =/path/to/project/test/src/module/file.el=.
     (let ((my-project-root (lpe-ng--project-root)))
       (f-full (f-join dest-dir (f-relative path my-project-root)))))
 #+end_src
-
-** =lpe-ng--normalize-ext=
-
-
-An helper to normalize extension. If EXT does not begin by "." add one, unless ext is empty.
-
-#+name: lpe-ng--normalize-ext
-#+begin_src emacs-lisp
-  (defun lpe-ng--normalize-ext (ext)
-    "If EXT does not begin by \".\" add one, unless ext is empty."
-    (let ((normalized-ext ext))
-      (unless (string-equal normalized-ext "")
-        (unless (string-prefix-p "." normalized-ext)
-          (setq normalized-ext (concat "." normalized-ext))))
-      normalized-ext))
-#+end_src
-
 
 ** =lpe-ng--normalize-path=
 

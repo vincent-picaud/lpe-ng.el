@@ -157,7 +157,7 @@ If there is no Babel block name, an error is raised."
   (let ((babel-block-name (lpe-ng--get-babel-block-name)))
     (unless babel-block-name
       (error "Babel src block does not have #+name"))
-    (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name (lpe-ng--normalize-ext ext))))
+    (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext)))
            (my-path-filename (lpe-ng--subdir-mirror-path (lpe-ng--generated-dir) my-filename))
            (my-path (f-parent my-path-filename)))
       (unless (f-dir-p my-path)
@@ -196,16 +196,6 @@ More in detail, project-root relative PATH is computed and appended to DEST-DIR.
   (let ((my-project-root (lpe-ng--project-root)))
     (f-full (f-join dest-dir (f-relative path my-project-root)))))
 ;; lpe-ng--subdir-mirror-path ends here
-
-;; [[file:lpe-ng.org::lpe-ng--normalize-ext][lpe-ng--normalize-ext]]
-(defun lpe-ng--normalize-ext (ext)
-  "If EXT does not begin by \".\" add one, unless ext is empty."
-  (let ((normalized-ext ext))
-    (unless (string-equal normalized-ext "")
-      (unless (string-prefix-p "." normalized-ext)
-        (setq normalized-ext (concat "." normalized-ext))))
-    normalized-ext))
-;; lpe-ng--normalize-ext ends here
 
 ;; [[file:lpe-ng.org::55829d05-afad-4f62-a693-4268bdcd3cbf][55829d05-afad-4f62-a693-4268bdcd3cbf]]
 (defun lpe-ng--normalize-path (paths)

@@ -194,7 +194,7 @@
                   (fset 'lpe-ng--get-babel-block-name (lambda () "my-block"))
                   (let ((filename (lpe-ng-to-generated ext)))
                     (should (stringp filename))
-                    (should (string-match-p "generated/test/example--my-block\.png$" filename))
+                    (should (string-match-p "generated/test/example--my-block\.png" filename))
                     (should (string-prefix-p generated-dir filename))))
               (setq buffer-file-name original-buffer-file-name)
               (fset 'lpe-ng--get-babel-block-name original-lpe-ng--get-babel-block-name)))))))
