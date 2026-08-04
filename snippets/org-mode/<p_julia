@@ -1,0 +1,4 @@
+# key: <p
+# name: julia property
+# --
+#+property: header-args:julia :tangle (lpe-ng-tangle-here) :mkdirp yes :exports code :eval no :comments link

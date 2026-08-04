@@ -1,0 +1,4 @@
+# key: <p
+# name: julia-vterm property
+# --
+#+property: header-args:julia-vterm :tangle no :mkdirp yes :session `(f-base (f-no-ext (buffer-file-name)))` :exports both :eval no-export :comments link
