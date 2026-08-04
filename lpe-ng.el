@@ -242,6 +242,7 @@ If ext is nil return files having any extension
 In all cases, ignore hidden files (too dangerous, .git, etc...)"
   (let ((my-project-root (lpe-ng--project-root)))
     (when my-project-root
+      ;; f-files return absolute paths
       (f-files my-project-root
 	       (lambda (file)
 		 (and
@@ -251,7 +252,7 @@ In all cases, ignore hidden files (too dangerous, .git, etc...)"
 
 ;; [[file:lpe-ng.org::771a42c6-0a7f-4c0d-afde-27ce56315d81][771a42c6-0a7f-4c0d-afde-27ce56315d81]]
 (defun lpe-ng--files-ext-exclude-path (&optional ext excluded-paths)
-  "Return the list of file to process, by default EXT is \"org\"."
+  "Return the filtered list of file having a given EXT."
   (let ((ext (or ext "org"))
 	(excluded-paths (or excluded-paths lpe-ng-excluded-paths)))
     (lpe-ng--exclude-path (lpe-ng--files-ext ext) excluded-paths)))

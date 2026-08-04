@@ -383,19 +383,7 @@ An helper to normalize extension. If EXT does not begin by "." add one, unless e
 #+end_src
 
 
-*** Find all files given an extension
-:PROPERTIES:
-:CREATED:  2026-07-17 16:30:00
-:END:
-We return all the project .org (by example) files except those which
-are hidden (=.git=. ...) or in some directories:
-- hidden files like =.git= should never be touched
-- offering the possibility to exclude some other extra directory is
-  useful when we do not want to process =lpe-setup*= or some other
-  main project's submodules.
-
-**** Utils
-***** =lpe-ng--normalize-path=
+*** =lpe-ng--normalize-path=
 
 This function normalizes a list of file paths to absolute paths and ensures
 they are all within the current project root. This is a safety measure to:
@@ -419,7 +407,7 @@ they are all within the current project root. This is a safety measure to:
                  collect abs-path))))
 #+end_src
 
-***** =lpe-ng--exclude-path=
+*** =lpe-ng--exclude-path=
 
 Further filtering is performed to remove files belonging to excluded
 directories, for instance =lpe-setup*=. The input =file-list= and
@@ -445,8 +433,12 @@ absolute file paths without modifying either input list.
        files)))
 #+end_src
 
-***** =lpe-ng--files-ext-exclude-path=
-The first step is to get all files having a given extension.
+*** =lpe-ng--files-ext=
+
+We return all project's files having a given extension, ("org" by
+example) except those which are hidden (=.git=. ...). The function
+returns absolute paths.
+  
 #+name: c9937d29-ef70-421b-885c-21c3f460a4bd
 #+begin_src emacs-lisp
   (defun lpe-ng--files-ext (&optional ext)
@@ -455,6 +447,7 @@ The first step is to get all files having a given extension.
   In all cases, ignore hidden files (too dangerous, .git, etc...)"
     (let ((my-project-root (lpe-ng--project-root)))
       (when my-project-root
+        ;; f-files return absolute paths
         (f-files my-project-root
   	       (lambda (file)
   		 (and
@@ -462,20 +455,23 @@ The first step is to get all files having a given extension.
   		  (not (f-hidden-p file 'any)))) t))))
 #+end_src
 
-**** =lpe-ng--files-ext-exclude-path=
+*** =lpe-ng--files-ext-exclude-path=
 :PROPERTIES:
 :CREATED:  2026-07-17 16:31:00
 :END:
-Finally this is the function that returns the filtered list of files.
-- CAVEAT :: be sure this function is correct as it is used by
-  functions processing all project files.
+
+Finally this is the function that returns the filtered list of
+files. Default arguments are =ext = "org"= and =excluded-paths =
+lpe-ng-excluded-paths=. This function is often used to process all
+=org= files of a project.
+
 #+name: 771a42c6-0a7f-4c0d-afde-27ce56315d81
 #+begin_src emacs-lisp
-  (defun lpe-ng--files-ext-exclude-path (&optional ext excluded-paths)
-    "Return the list of file to process, by default EXT is \"org\"."
-    (let ((ext (or ext "org"))
-  	(excluded-paths (or excluded-paths lpe-ng-excluded-paths)))
-      (lpe-ng--exclude-path (lpe-ng--files-ext ext) excluded-paths)))
+   (defun lpe-ng--files-ext-exclude-path (&optional ext excluded-paths)
+     "Return the filtered list of file having a given EXT."
+     (let ((ext (or ext "org"))
+   	(excluded-paths (or excluded-paths lpe-ng-excluded-paths)))
+       (lpe-ng--exclude-path (lpe-ng--files-ext ext) excluded-paths)))
 #+end_src
 
 ** Interactive functions
@@ -727,6 +723,6 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
 #+print_bibliography:
 
 # Local Variables:
-# jinx-languages: "en"
+# jinx-languages: "en_US"
 # End:
 
