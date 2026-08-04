@@ -44,6 +44,20 @@
   :group 'lpe-ng)
 ;; ab98c7f3-87d4-4bb0-b15a-681f3450493e ends here
 
+;; [[file:lpe-ng.org::541e4d04-9cd7-484e-8d09-ae1e2310b0f6][541e4d04-9cd7-484e-8d09-ae1e2310b0f6]]
+(defun lpe-ng--generated-dir ()
+  "Current generated dir."
+  (f-expand lpe-ng-generated-dir (lpe-ng--project-root)))
+
+(defun lpe-ng--test-dir ()
+  "Return absolute path to test dir."
+  (f-expand lpe-ng-test-dir (lpe-ng--project-root)))
+
+(defun lpe-ng--data-dir ()
+  "Return absolute path to data dir."
+  (f-expand lpe-ng-data-dir (lpe-ng--project-root)))
+;; 541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
+
 ;; [[file:lpe-ng.org::2f4d3eea-a43a-47f0-8897-118a249908fa][2f4d3eea-a43a-47f0-8897-118a249908fa]]
 (defcustom lpe-ng-excluded-paths '("lpe-setup" "lpe-setup-local")
   "List of paths to ignore in operation like tangle or execute."
@@ -174,20 +188,6 @@ Example usage:
           prop-result
         (cdr (assoc str (org-babel-parse-header-arguments prop-result)))))))
 ;; ae8e4a05-45d0-42ef-8256-5e81617c49cc ends here
-
-;; [[file:lpe-ng.org::541e4d04-9cd7-484e-8d09-ae1e2310b0f6][541e4d04-9cd7-484e-8d09-ae1e2310b0f6]]
-(defun lpe-ng--generated-dir ()
-  "Current generated dir."
-  (f-expand lpe-ng-generated-dir (lpe-ng--project-root)))
-
-(defun lpe-ng--test-dir ()
-  "Return absolute path to test dir."
-  (f-expand lpe-ng-test-dir (lpe-ng--project-root)))
-
-(defun lpe-ng--data-dir ()
-  "Return absolute path to data dir."
-  (f-expand lpe-ng-data-dir (lpe-ng--project-root)))
-;; 541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
 
 ;; [[file:lpe-ng.org::lpe-ng--subdir-mirror-path][lpe-ng--subdir-mirror-path]]
 (defun lpe-ng--subdir-mirror-path (dest-dir path)

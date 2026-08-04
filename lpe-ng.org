@@ -59,17 +59,12 @@ This place contains variables that the user can customize.
     :group 'convenience)
 #+end_src
 
-*** Directories
+** Directories
 :PROPERTIES:
 :CREATED:  2026-07-17 13:50:20
 :END:
 
-See [[id:4ad9e65c-7221-4605-9971-5821fb677f3a][Directories]]. 
-
-- Notes ::
-  - default values are also defined.
-  - do not declare =defcustom= that use =lpe-ng= function. We want to
-    be free to define the values we want without any complication.
+Some directories often present in project with their default value.
 
 #+name: ab98c7f3-87d4-4bb0-b15a-681f3450493e
 #+begin_src emacs-lisp
@@ -87,6 +82,25 @@ See [[id:4ad9e65c-7221-4605-9971-5821fb677f3a][Directories]].
     "Directory name (relative to project root) for data files."
     :type 'string
     :group 'lpe-ng)
+#+end_src
+
+*** As functions 
+:PROPERTIES:
+:CREATED:  2026-08-04 13:10:38
+:END:
+#+name: 541e4d04-9cd7-484e-8d09-ae1e2310b0f6
+#+begin_src emacs-lisp
+  (defun lpe-ng--generated-dir ()
+    "Current generated dir."
+    (f-expand lpe-ng-generated-dir (lpe-ng--project-root)))
+
+  (defun lpe-ng--test-dir ()
+    "Return absolute path to test dir."
+    (f-expand lpe-ng-test-dir (lpe-ng--project-root)))
+
+  (defun lpe-ng--data-dir ()
+    "Return absolute path to data dir."
+    (f-expand lpe-ng-data-dir (lpe-ng--project-root)))
 #+end_src
 
 *** Ignored paths
@@ -326,26 +340,6 @@ Retrieve the value of a property for the current Org mode entry, optionally extr
           (cdr (assoc str (org-babel-parse-header-arguments prop-result)))))))
 #+end_src
 
-*** Directories
-:PROPERTIES:
-:CREATED:  2026-07-17 13:40:30
-:ID:       4ad9e65c-7221-4605-9971-5821fb677f3a
-:END:
-
-#+name: 541e4d04-9cd7-484e-8d09-ae1e2310b0f6
-#+begin_src emacs-lisp
-  (defun lpe-ng--generated-dir ()
-    "Current generated dir."
-    (f-expand lpe-ng-generated-dir (lpe-ng--project-root)))
-
-  (defun lpe-ng--test-dir ()
-    "Return absolute path to test dir."
-    (f-expand lpe-ng-test-dir (lpe-ng--project-root)))
-
-  (defun lpe-ng--data-dir ()
-    "Return absolute path to data dir."
-    (f-expand lpe-ng-data-dir (lpe-ng--project-root)))
-#+end_src
 
 *** Utils
 :PROPERTIES:
