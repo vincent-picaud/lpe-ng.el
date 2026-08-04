@@ -5,6 +5,7 @@
 #+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".el")`
 `(progn
     (yas-expand-snippet (yas-lookup-snippet "julia-vterm property"))
+    (forward-line -1)
     (yas-expand-snippet (yas-lookup-snippet "julia property")) "")`
 
 * Introduction
