@@ -306,23 +306,6 @@ Create block to run tests (generally at the end of the file)
   ,#+end_src
 #+end_src
 
-** Tests
-:PROPERTIES:
-:CREATED:  2026-08-04 16:45:49
-:END:
-
-#+name: 9bdb0cba-4ae9-489b-984f-94bc1fddf18f
-#+begin_src C_src :tangle (lpe-ng-tangle-here) (lpe-ng-to-generated-rel "png")
-#include "foo.h"
-
-int foo(void)
-{
-    return 42;
-}
-#+end_src
-
-#+RESULTS:
-
 # Local Variables:
 # jinx-languages: "en_US"
 # End:
