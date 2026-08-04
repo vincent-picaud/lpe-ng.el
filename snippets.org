@@ -13,24 +13,25 @@ you to choose the one you want. This feature is largely used here.
 
 *** Julia
 
+Unforunatly yasnipet expand in 
 #+name: b72ec66e-b88d-4a23-b25a-ba37b32948a2
-#+begin_src yasnippet :tangle snippets/org-mode/<P_julia :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<P_julia :mkdirp t :comments no
   # -*- mode: snippet -*-
   # key: <P
   # name: julia page
   # --
   ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".el")`
-  ${1:`(yas-expand-snippet (yas-lookup-snippet "julia-vterm property"))`}
-  ${2:`(yas-expand-snippet (yas-lookup-snippet "julia property"))`}
-  
+  `(yas-expand-snippet (yas-lookup-snippet "julia-vterm property"))`
+  `(yas-expand-snippet (yas-lookup-snippet "julia property"))`
+
   ,* Introduction
   $0
 
   ,* Code
 
   ,* Tests
-  ${3:`(yas-expand-snippet (yas-lookup-snippet "julia run tests"))`}
-    
+  `(yas-expand-snippet (yas-lookup-snippet "julia run tests"))`
+
   ,* References
 
   ,#+cite_export: csl
