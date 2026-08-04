@@ -24,17 +24,42 @@ Update my old =lpe.el= package using AI
      :protocol ssh))
 
   (use-package lpe-ng
-    :straight t
-    :custom
-    (org-babel-tangle-comment-format-beg "-------->>  [[%link][%source-name]]")
-    (org-babel-tangle-comment-format-end "--------<<  %source-name ends here\n"))
+    :straight t)
 #+end_src
 
 #+RESULTS: afaae80c-0403-4f67-9fcf-27f92b255777
 
-Test "<CC" seems to work !
+** Force last version
+:PROPERTIES:
+:CREATED:  2026-08-04 11:04:17
+:END:
+
+Here is a slightly modified version that force recompilation of the
+latest available version.
 
 #+name: block-name
 #+begin_src emacs-lisp
-  
+  (straight-use-package
+   '(lpe-ng
+     :type git
+     :host github
+     :repo "vincent-picaud/lpe-ng.el"
+     :files ("*.el" "snippets")
+     :protocol ssh
+     :pre-build 
+     (lambda (package)
+       (let ((build-dir (expand-file-name package straight-build-dir)))
+         (when (file-directory-p build-dir)
+  	 (dolist (file (directory-files build-dir t "\\.elc\\'"))
+  	   (delete-file file)))))))
+
+  (use-package lpe-ng
+    :straight t
+    :ensure t)
 #+end_src
+
+#+RESULTS: block-name
+
+# Local Variables:
+# jinx-languages: "en_US"
+# End:
