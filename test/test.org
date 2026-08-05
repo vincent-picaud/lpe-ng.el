@@ -35,7 +35,7 @@ Contient les tests
   (require 'lpe-ng)
 #+end_src
 
-** =lpe-ng--project-root=
+** =lpe-ng-project-root=
 :PROPERTIES:
 :CREATED:  2026-07-17 12:40:29
 :END:
@@ -44,18 +44,18 @@ Contient les tests
 #+begin_src emacs-lisp
   (ert-deftest test-lpe-ng-project-root ()
     "Test that lpe-ng-project-root returns a valid directory."
-    (let ((root (lpe-ng--project-root)))
+    (let ((root (lpe-ng-project-root)))
       (should (stringp root))
       (should (file-directory-p root))))
 #+end_src
 
-** =lpe-ng--project-name=
+** =lpe-ng-project-name=
 
 #+name: 9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f
 #+begin_src emacs-lisp
   (ert-deftest test-lpe-ng-project-name ()
     "Test that lpe-ng-project-name returns a non-empty string."
-    (let ((name (lpe-ng--project-name)))
+    (let ((name (lpe-ng-project-name)))
       (should (stringp name))
       (should (not (string-empty-p name)))))
 #+end_src
@@ -69,8 +69,8 @@ and filters them to the current project.
 #+begin_src emacs-lisp
   (ert-deftest test-lpe-ng--normalize-path ()
     "Test lpe-ng--normalize-path normalizes and filters paths."
-    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
-      (let ((root (lpe-ng--project-root)))
+    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
+      (let ((root (lpe-ng-project-root)))
         ;; Test with valid project files
         (let ((files (list "lpe-ng.org"
                            (f-join root "test" "test.org")
@@ -86,12 +86,12 @@ and filters them to the current project.
   		 (lpe-ng--normalize-path files)
   		 (list (f-join root "lpe-ng.org")))))
         
-        (let ((original (symbol-function 'lpe-ng--project-root)))
+        (let ((original (symbol-function 'lpe-ng-project-root)))
   	(unwind-protect
               (progn
-  	      (fset 'lpe-ng--project-root (lambda () nil))
+  	      (fset 'lpe-ng-project-root (lambda () nil))
   	      (should (null (lpe-ng--normalize-path (list "some/file.txt")))))
-  	  (fset 'lpe-ng--project-root original))))))
+  	  (fset 'lpe-ng-project-root original))))))
 	#+end_src
 
 
@@ -109,8 +109,8 @@ independently of the current project.
 #+begin_src emacs-lisp
   (ert-deftest test-lpe-ng--exclude-path ()
     "Test lpe-ng--exclude-path filters files under excluded directories."
-    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
-      (let ((root (lpe-ng--project-root)))
+    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
+      (let ((root (lpe-ng-project-root)))
         ;; Test 1: Exclude files under "test/" directory
         (let ((files (list (f-join root "test" "test.org")
                            (f-join root "README.org")
@@ -260,8 +260,8 @@ for a file to be saved into the =generated/= directory.
 #+begin_src emacs-lisp
   (ert-deftest test-lpe-ng-to-generated ()
     "Test lpe-ng-to-generated generates the correct filename for generated files."
-    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
-      (let* ((root (lpe-ng--project-root))
+    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
+      (let* ((root (lpe-ng-project-root))
              (generated-dir (lpe-ng--generated-dir))
              (test-file (f-join root "test" "example.org"))
              (ext "png"))
@@ -306,8 +306,8 @@ filename for a file to be saved into the =generated/= directory.
 #+begin_src emacs-lisp
   (ert-deftest test-lpe-ng-to-generated-rel ()
     "Test lpe-ng-to-generated-rel generates the correct relative filename."
-    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
-      (let* ((root (lpe-ng--project-root))
+    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
+      (let* ((root (lpe-ng-project-root))
              (test-file (f-join root "test" "example.org"))
              (ext "png"))
         (with-temp-buffer
@@ -349,8 +349,8 @@ project/XXX/filename into project/DEST-DIR/XXX/filename.
 #+begin_src emacs-lisp
   (ert-deftest test-lpe-ng--subdir-mirror-path ()
     "Test lpe-ng--subdir-mirror-path correctly mirrors paths."
-    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
-      (let ((root (lpe-ng--project-root))
+    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
+      (let ((root (lpe-ng-project-root))
             (test-dir (lpe-ng--test-dir)))
         ;; Test mirroring a file path into the test directory
         (let ((file-path (f-join root "src" "example.el"))
@@ -464,7 +464,7 @@ project root differs and the assertions would fail.
 
 #+name: 6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9
 #+begin_src emacs-lisp 
-  (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+  (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
     (ert-deftest test-lpe-ng--files-ext ()
       "Test lpe-ng--files-ext returns existing org files."
       (let ((files (lpe-ng--files-ext "org")))
@@ -478,7 +478,7 @@ project root differs and the assertions would fail.
     (ert-deftest test-lpe-ng--files-ext-exclude-path ()
       "Test lpe-ng--files-ext-exclude-path excludes lpe-setup/lpe-setup-local."
       (let ((org-files (lpe-ng--files-ext-exclude-path "org"))
-  	  (root (lpe-ng--project-root)))
+  	  (root (lpe-ng-project-root)))
         (should (listp org-files))
         (should (not (null org-files)))
         (dolist (f org-files)
@@ -514,7 +514,7 @@ project root differs and the assertions would fail.
 #+begin_src emacs-lisp
   (ert-deftest test-lpe-ng-dir-functions ()
     "Test lpe-ng--generated-dir, lpe-ng--test-dir and lpe-ng--data-dir."
-    (let ((root (lpe-ng--project-root)))
+    (let ((root (lpe-ng-project-root)))
       (dolist (spec '((lpe-ng--generated-dir . "generated")
   		    (lpe-ng--test-dir . "test")
   		    (lpe-ng--data-dir . "data")))
@@ -540,21 +540,21 @@ processes all Org files in the project and executes their Babel blocks.
 #+begin_src emacs-lisp
   (ert-deftest test-lpe-ng-babel-execute-project-files ()
     "Test lpe-ng-babel-execute-project-files returns t on success."
-    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
       (should (lpe-ng-babel-execute-project-files))))
 
   (ert-deftest test-lpe-ng-babel-execute-project-files-no-project ()
     "Test lpe-ng-babel-execute-project-files errors when not in a project."
-    (let ((original-lpe-ng--project-root (symbol-function 'lpe-ng--project-root)))
+    (let ((original-lpe-ng-project-root (symbol-function 'lpe-ng-project-root)))
       (unwind-protect
           (progn
-            ;; Mock lpe-ng--project-root to return nil (not in a project)
-            (fset 'lpe-ng--project-root (lambda () nil))
+            ;; Mock lpe-ng-project-root to return nil (not in a project)
+            (fset 'lpe-ng-project-root (lambda () nil))
             
             ;; Verify the function signals an error
             (should-error (lpe-ng-babel-execute-project-files)))
         ;; Restore the original function
-        (fset 'lpe-ng--project-root original-lpe-ng--project-root))))
+        (fset 'lpe-ng-project-root original-lpe-ng-project-root))))
 #+end_src
 
 ** =lpe-ng-run-test=
@@ -609,7 +609,7 @@ processes all Org files in the project and executes their Babel blocks.
 #+begin_src emacs-lisp
   (ert-deftest test-lpe-ng-run-test-project-files ()
     "Test lpe-ng-run-test-project-files runs all test blocks in the project."
-    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
       (let ((org-files (lpe-ng--files-ext-exclude-path "org")))
         (should (listp org-files))
         (should (not (null org-files)))
@@ -634,14 +634,14 @@ processes all Org files in the project and executes their Babel blocks.
 
   (ert-deftest test-lpe-ng-run-test-project-files-no-project ()
     "Test lpe-ng-run-test-project-files errors when not in a project."
-    (let ((original-lpe-ng--project-root (symbol-function 'lpe-ng--project-root)))
+    (let ((original-lpe-ng-project-root (symbol-function 'lpe-ng-project-root)))
       (unwind-protect
           (progn
-            ;; Mock lpe-ng--project-root to return nil (not in a project)
-            (fset 'lpe-ng--project-root (lambda () nil))
+            ;; Mock lpe-ng-project-root to return nil (not in a project)
+            (fset 'lpe-ng-project-root (lambda () nil))
             
             ;; Verify the function signals an error
             (should-error (lpe-ng-run-test-project-files)))
         ;; Restore the original function
-        (fset 'lpe-ng--project-root original-lpe-ng--project-root))))
+        (fset 'lpe-ng-project-root original-lpe-ng-project-root))))
 #+end_src

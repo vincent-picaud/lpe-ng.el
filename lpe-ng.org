@@ -46,7 +46,7 @@ New version of =lpe.el=, =lpe-ng.el=.
   (require 'yasnippet)
 #+end_src
 
-** Customization
+** Customization                                               :customization:
 :PROPERTIES:
 :CREATED:  2026-07-17 13:49:04
 :END:
@@ -60,7 +60,7 @@ This place contains variables that the user can customize.
     :group 'convenience)
 #+end_src
 
-** Directories
+** Directories                                                 :customization:
 :PROPERTIES:
 :CREATED:  2026-07-17 13:50:20
 :END:
@@ -98,22 +98,22 @@ Some directories often present in project with their default value.
 #+begin_src emacs-lisp
   (defun lpe-ng--generated-dir ()
     "Current generated dir."
-    (f-expand lpe-ng-generated-dir (lpe-ng--project-root)))
+    (f-expand lpe-ng-generated-dir (lpe-ng-project-root)))
 
   (defun lpe-ng--test-dir ()
     "Return absolute path to test dir."
-    (f-expand lpe-ng-test-dir (lpe-ng--project-root)))
+    (f-expand lpe-ng-test-dir (lpe-ng-project-root)))
 
   (defun lpe-ng--data-dir ()
     "Return absolute path to data dir."
-    (f-expand lpe-ng-data-dir (lpe-ng--project-root)))
+    (f-expand lpe-ng-data-dir (lpe-ng-project-root)))
 
   (defun lpe-ng--doc-dir ()
     "Return absolute path to doc dir."
-    (f-expand lpe-ng-doc-dir (lpe-ng--project-root)))
+    (f-expand lpe-ng-doc-dir (lpe-ng-project-root)))
     #+end_src
 
-** Ignored paths
+** Ignored paths                                               :customization:
 :PROPERTIES:
 :CREATED:  2026-07-17 16:11:48
 :END:
@@ -129,7 +129,7 @@ submodules.
     :group 'lpe-ng)
 #+end_src
 
-** =lpe-ng--project-root=
+** =lpe-ng-project-root=
 :PROPERTIES:
 :CREATED:  2026-07-17 12:34:47
 :END:
@@ -138,7 +138,7 @@ Return the project root directory as an absolute path.
 
 #+name: 5c66ca33-9654-460f-afe2-f1b50e08728c
 #+begin_src emacs-lisp
-  (defun lpe-ng--project-root ()
+  (defun lpe-ng-project-root ()
     "Return the project root directory as an absolute path.
   Returns nil if not in a project."
     (let ((project (project-current)))
@@ -148,16 +148,16 @@ Return the project root directory as an absolute path.
             (f-full root))))))
 #+end_src
 
-** =lpe-ng--project-name=
+** =lpe-ng-project-name=
 
 Return the project name.
 
 #+name: 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10
 #+begin_src emacs-lisp
-  (defun lpe-ng--project-name ()
+  (defun lpe-ng-project-name ()
     "Return the current project name (basename of the project root).
   Returns nil if not in a project."
-    (let ((root (lpe-ng--project-root)))
+    (let ((root (lpe-ng-project-root)))
       (when root
         (f-filename root))))
 #+end_src
@@ -178,7 +178,26 @@ to determine the appropriate file extension for tangling.
     (car (org-babel-get-src-block-info t)))
 #+end_src
 
-** =lpe-ng--get-babel-block-lang-ext=
+** =lpe-ng--get-language-ext-lang-from-string/Symbol=                 :helper:
+:PROPERTIES:
+:CREATED:  2026-08-03 16:28:00
+:END:
+
+Retrieve language ext from language
+
+#+name: 5a1070e3-4f1b-453d-bc21-2a25201cce12
+#+begin_src emacs-lisp
+  (defun lpe-ng--get-language-ext-lang-from-string (lang)
+    "Return file extension associated to LANG, a string."
+    (let ((a (assoc lang org-babel-tangle-lang-exts)))
+      (cdr a)))
+
+  (defun lpe-ng--get-language-ext-lang-from-symbol (lang-as-symbol)
+    "Return file extension associated to LANG, a symbol"
+    (lpe-ng--get-language-ext-lang-from-string (symbol-name lang-as-symbol)))
+#+end_src
+
+** =lpe-ng--get-babel-block-lang-ext=                                 :helper:
 :PROPERTIES:
 :CREATED:  2026-08-03 18:00:00
 :END:
@@ -194,7 +213,7 @@ corresponding file extension in =org-babel-tangle-lang-exts=.
     (lpe-ng--get-language-ext-lang-from-string (lpe-ng--get-babel-block-lang)))
 #+end_src
 
-** =lpe-ng--src-block-create-filename-with-ext=
+** =lpe-ng--src-block-create-filename-with-ext=                       :helper:
 :PROPERTIES:
 :CREATED:  2026-08-03 18:00:00
 :END:
@@ -215,23 +234,6 @@ file has the correct extension for its language.
       (concat filename "." ext)))
 #+end_src
 
-
-** Retrieve language ext from language
-:PROPERTIES:
-:CREATED:  2026-08-03 16:28:00
-:END:
-
-#+name: 5a1070e3-4f1b-453d-bc21-2a25201cce12
-#+begin_src emacs-lisp
-  (defun lpe-ng--get-language-ext-lang-from-string (lang)
-    "Return file extension associated to LANG, a string."
-    (let ((a (assoc lang org-babel-tangle-lang-exts)))
-      (cdr a)))
-
-  (defun lpe-ng--get-language-ext-lang-from-symbol (lang-as-symbol)
-    "Return file extension associated to LANG, a symbol"
-    (lpe-ng--get-language-ext-lang-from-string (symbol-name lang-as-symbol)))
-#+end_src
 
 ** =lpe-ng--get-babel-block-name=
 
@@ -365,7 +367,7 @@ will return =/path/to/project/test/src/module/file.el=.
   (defun lpe-ng--subdir-mirror-path (dest-dir path)
     "Turn project/XXX/filename into project/DEST-DIR/XXX/filename.
   More in detail, project-root relative PATH is computed and appended to DEST-DIR."
-    (let ((my-project-root (lpe-ng--project-root)))
+    (let ((my-project-root (lpe-ng-project-root)))
       (f-full (f-join dest-dir (f-relative path my-project-root)))))
 #+end_src
 
@@ -376,7 +378,7 @@ they are all within the current project root. This is a safety measure to:
 - Convert all relative paths to absolute paths for consistency.
 - Filter out any files that are not under the current project root, ensuring
   we never accidentally process files outside the project boundary.
-- Return an empty list if not in a project (i.e., =lpe-ng--project-root=
+- Return an empty list if not in a project (i.e., =lpe-ng-project-root=
   returns =nil=).
 
 #+name: 55829d05-afad-4f62-a693-4268bdcd3cbf
@@ -384,7 +386,7 @@ they are all within the current project root. This is a safety measure to:
   (defun lpe-ng--normalize-path (paths)
     "Normalize PATHS to absolute paths and filter to current project.
   Only existing files under the current project root are returned."
-    (let ((project-root (lpe-ng--project-root)))
+    (let ((project-root (lpe-ng-project-root)))
       (when project-root
         (cl-loop for path in paths
                  for abs-path = (f-full path)
@@ -431,7 +433,7 @@ returns absolute paths.
     "Find all project files given their EXT as a string.
   If ext is nil return files having any extension
   In all cases, ignore hidden files (too dangerous, .git, etc...)"
-    (let ((my-project-root (lpe-ng--project-root)))
+    (let ((my-project-root (lpe-ng-project-root)))
       (when my-project-root
         ;; f-files return absolute paths
         (f-files my-project-root
@@ -501,7 +503,7 @@ This function executes all Org Babel code blocks in the current project.
   At the end, report the number of successful and failed blocks.
   Return t if all blocks were executed without errors, nil otherwise."
     (interactive)
-    (let ((my-project-root (lpe-ng--project-root)))
+    (let ((my-project-root (lpe-ng-project-root)))
       (unless my-project-root
         (error "Not in a project..."))
       (save-some-buffers t)
@@ -566,7 +568,7 @@ blocks of a project.
   (defun lpe-ng-run-test-project-files ()
     "Run all test block of a project"
     (interactive)
-    (let ((my-project-root (lpe-ng--project-root)))
+    (let ((my-project-root (lpe-ng-project-root)))
       (unless my-project-root
         (error "Not in a project..."))
       (save-some-buffers t)

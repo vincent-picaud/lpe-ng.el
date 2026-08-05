@@ -47,7 +47,7 @@ Pour configurer un projet on peut utiliser
 #+begin_src emacs-lisp
   (dir-locals-set-class-variables
    'lpe-ng-projects
-   '((nil . ((eval . (setq-local zob (lpe-ng--project-root)))))))
+   '((nil . ((eval . (setq-local zob (lpe-ng-project-root)))))))
 
   ;; Remove old association (via internal function)
   (setq dir-locals-directory-cache nil)

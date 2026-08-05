@@ -43,20 +43,29 @@
   "Directory name (relative to project root) for data files."
   :type 'string
   :group 'lpe-ng)
+
+(defcustom lpe-ng-doc-dir "doc"
+  "Directory name (relative to project root) for doc files."
+  :type 'string
+  :group 'lpe-ng)
 ;; ab98c7f3-87d4-4bb0-b15a-681f3450493e ends here
 
 ;; [[file:lpe-ng.org::541e4d04-9cd7-484e-8d09-ae1e2310b0f6][541e4d04-9cd7-484e-8d09-ae1e2310b0f6]]
 (defun lpe-ng--generated-dir ()
   "Current generated dir."
-  (f-expand lpe-ng-generated-dir (lpe-ng--project-root)))
+  (f-expand lpe-ng-generated-dir (lpe-ng-project-root)))
 
 (defun lpe-ng--test-dir ()
   "Return absolute path to test dir."
-  (f-expand lpe-ng-test-dir (lpe-ng--project-root)))
+  (f-expand lpe-ng-test-dir (lpe-ng-project-root)))
 
 (defun lpe-ng--data-dir ()
   "Return absolute path to data dir."
-  (f-expand lpe-ng-data-dir (lpe-ng--project-root)))
+  (f-expand lpe-ng-data-dir (lpe-ng-project-root)))
+
+(defun lpe-ng--doc-dir ()
+  "Return absolute path to doc dir."
+  (f-expand lpe-ng-doc-dir (lpe-ng-project-root)))
 ;; 541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
 
 ;; [[file:lpe-ng.org::2f4d3eea-a43a-47f0-8897-118a249908fa][2f4d3eea-a43a-47f0-8897-118a249908fa]]
@@ -67,7 +76,7 @@
 ;; 2f4d3eea-a43a-47f0-8897-118a249908fa ends here
 
 ;; [[file:lpe-ng.org::5c66ca33-9654-460f-afe2-f1b50e08728c][5c66ca33-9654-460f-afe2-f1b50e08728c]]
-(defun lpe-ng--project-root ()
+(defun lpe-ng-project-root ()
   "Return the project root directory as an absolute path.
 Returns nil if not in a project."
   (let ((project (project-current)))
@@ -78,10 +87,10 @@ Returns nil if not in a project."
 ;; 5c66ca33-9654-460f-afe2-f1b50e08728c ends here
 
 ;; [[file:lpe-ng.org::0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10][0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10]]
-(defun lpe-ng--project-name ()
+(defun lpe-ng-project-name ()
   "Return the current project name (basename of the project root).
 Returns nil if not in a project."
-  (let ((root (lpe-ng--project-root)))
+  (let ((root (lpe-ng-project-root)))
     (when root
       (f-filename root))))
 ;; 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10 ends here
@@ -91,6 +100,17 @@ Returns nil if not in a project."
   "Return the language of the Babel block at point."
   (car (org-babel-get-src-block-info t)))
 ;; lpe-ng--get-babel-block-lang ends here
+
+;; [[file:lpe-ng.org::5a1070e3-4f1b-453d-bc21-2a25201cce12][5a1070e3-4f1b-453d-bc21-2a25201cce12]]
+(defun lpe-ng--get-language-ext-lang-from-string (lang)
+  "Return file extension associated to LANG, a string."
+  (let ((a (assoc lang org-babel-tangle-lang-exts)))
+    (cdr a)))
+
+(defun lpe-ng--get-language-ext-lang-from-symbol (lang-as-symbol)
+  "Return file extension associated to LANG, a symbol"
+  (lpe-ng--get-language-ext-lang-from-string (symbol-name lang-as-symbol)))
+;; 5a1070e3-4f1b-453d-bc21-2a25201cce12 ends here
 
 ;; [[file:lpe-ng.org::lpe-ng--get-babel-block-lang-ext][lpe-ng--get-babel-block-lang-ext]]
 (defun lpe-ng--get-babel-block-lang-ext ()
@@ -107,17 +127,6 @@ If EXT is nil, use the one deduced by language."
         (ext (or ext (lpe-ng--get-babel-block-lang-ext))))
     (concat filename "." ext)))
 ;; lpe-ng--src-block-create-filename-with-ext ends here
-
-;; [[file:lpe-ng.org::5a1070e3-4f1b-453d-bc21-2a25201cce12][5a1070e3-4f1b-453d-bc21-2a25201cce12]]
-(defun lpe-ng--get-language-ext-lang-from-string (lang)
-  "Return file extension associated to LANG, a string."
-  (let ((a (assoc lang org-babel-tangle-lang-exts)))
-    (cdr a)))
-
-(defun lpe-ng--get-language-ext-lang-from-symbol (lang-as-symbol)
-  "Return file extension associated to LANG, a symbol"
-  (lpe-ng--get-language-ext-lang-from-string (symbol-name lang-as-symbol)))
-;; 5a1070e3-4f1b-453d-bc21-2a25201cce12 ends here
 
 ;; [[file:lpe-ng.org::d28621dd-df48-45fb-8dc0-e87d3c30fd21][d28621dd-df48-45fb-8dc0-e87d3c30fd21]]
 (defun lpe-ng--get-babel-block-name ()
@@ -194,7 +203,7 @@ Example usage:
 (defun lpe-ng--subdir-mirror-path (dest-dir path)
   "Turn project/XXX/filename into project/DEST-DIR/XXX/filename.
 More in detail, project-root relative PATH is computed and appended to DEST-DIR."
-  (let ((my-project-root (lpe-ng--project-root)))
+  (let ((my-project-root (lpe-ng-project-root)))
     (f-full (f-join dest-dir (f-relative path my-project-root)))))
 ;; lpe-ng--subdir-mirror-path ends here
 
@@ -202,7 +211,7 @@ More in detail, project-root relative PATH is computed and appended to DEST-DIR.
 (defun lpe-ng--normalize-path (paths)
   "Normalize PATHS to absolute paths and filter to current project.
 Only existing files under the current project root are returned."
-  (let ((project-root (lpe-ng--project-root)))
+  (let ((project-root (lpe-ng-project-root)))
     (when project-root
       (cl-loop for path in paths
                for abs-path = (f-full path)
@@ -231,7 +240,7 @@ All returned paths are absolute."
   "Find all project files given their EXT as a string.
 If ext is nil return files having any extension
 In all cases, ignore hidden files (too dangerous, .git, etc...)"
-  (let ((my-project-root (lpe-ng--project-root)))
+  (let ((my-project-root (lpe-ng-project-root)))
     (when my-project-root
       ;; f-files return absolute paths
       (f-files my-project-root
@@ -269,7 +278,7 @@ Continue processing if an error occurs in an individual block.
 At the end, report the number of successful and failed blocks.
 Return t if all blocks were executed without errors, nil otherwise."
   (interactive)
-  (let ((my-project-root (lpe-ng--project-root)))
+  (let ((my-project-root (lpe-ng-project-root)))
     (unless my-project-root
       (error "Not in a project..."))
     (save-some-buffers t)
@@ -315,7 +324,7 @@ Return t if all blocks were executed without errors, nil otherwise."
 (defun lpe-ng-run-test-project-files ()
   "Run all test block of a project"
   (interactive)
-  (let ((my-project-root (lpe-ng--project-root)))
+  (let ((my-project-root (lpe-ng-project-root)))
     (unless my-project-root
       (error "Not in a project..."))
     (save-some-buffers t)

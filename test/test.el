@@ -15,7 +15,7 @@
 ;; [[file:test.org::8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f][8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f]]
 (ert-deftest test-lpe-ng-project-root ()
   "Test that lpe-ng-project-root returns a valid directory."
-  (let ((root (lpe-ng--project-root)))
+  (let ((root (lpe-ng-project-root)))
     (should (stringp root))
     (should (file-directory-p root))))
 ;; 8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f ends here
@@ -23,7 +23,7 @@
 ;; [[file:test.org::9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f][9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f]]
 (ert-deftest test-lpe-ng-project-name ()
   "Test that lpe-ng-project-name returns a non-empty string."
-  (let ((name (lpe-ng--project-name)))
+  (let ((name (lpe-ng-project-name)))
     (should (stringp name))
     (should (not (string-empty-p name)))))
 ;; 9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f ends here
@@ -31,8 +31,8 @@
 ;; [[file:test.org::441c7a47-5a32-4837-a008-a815fd557043][441c7a47-5a32-4837-a008-a815fd557043]]
 (ert-deftest test-lpe-ng--normalize-path ()
   "Test lpe-ng--normalize-path normalizes and filters paths."
-  (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
-    (let ((root (lpe-ng--project-root)))
+  (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
+    (let ((root (lpe-ng-project-root)))
       ;; Test with valid project files
       (let ((files (list "lpe-ng.org"
                          (f-join root "test" "test.org")
@@ -48,19 +48,19 @@
 		 (lpe-ng--normalize-path files)
 		 (list (f-join root "lpe-ng.org")))))
       
-      (let ((original (symbol-function 'lpe-ng--project-root)))
+      (let ((original (symbol-function 'lpe-ng-project-root)))
 	(unwind-protect
             (progn
-	      (fset 'lpe-ng--project-root (lambda () nil))
+	      (fset 'lpe-ng-project-root (lambda () nil))
 	      (should (null (lpe-ng--normalize-path (list "some/file.txt")))))
-	  (fset 'lpe-ng--project-root original))))))
+	  (fset 'lpe-ng-project-root original))))))
 ;; 441c7a47-5a32-4837-a008-a815fd557043 ends here
 
 ;; [[file:test.org::0caa6429-1426-40fc-b838-0a3f4d661a60][0caa6429-1426-40fc-b838-0a3f4d661a60]]
 (ert-deftest test-lpe-ng--exclude-path ()
   "Test lpe-ng--exclude-path filters files under excluded directories."
-  (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
-    (let ((root (lpe-ng--project-root)))
+  (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
+    (let ((root (lpe-ng-project-root)))
       ;; Test 1: Exclude files under "test/" directory
       (let ((files (list (f-join root "test" "test.org")
                          (f-join root "README.org")
@@ -164,8 +164,8 @@
 ;; [[file:test.org::test-lpe-ng-to-generated][test-lpe-ng-to-generated]]
 (ert-deftest test-lpe-ng-to-generated ()
     "Test lpe-ng-to-generated generates the correct filename for generated files."
-    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
-      (let* ((root (lpe-ng--project-root))
+    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
+      (let* ((root (lpe-ng-project-root))
              (generated-dir (lpe-ng--generated-dir))
              (test-file (f-join root "test" "example.org"))
              (ext "png"))
@@ -203,8 +203,8 @@
 ;; [[file:test.org::test-lpe-ng-to-generated-rel][test-lpe-ng-to-generated-rel]]
 (ert-deftest test-lpe-ng-to-generated-rel ()
     "Test lpe-ng-to-generated-rel generates the correct relative filename."
-    (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
-      (let* ((root (lpe-ng--project-root))
+    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
+      (let* ((root (lpe-ng-project-root))
              (test-file (f-join root "test" "example.org"))
              (ext "png"))
         (with-temp-buffer
@@ -241,8 +241,8 @@
 ;; [[file:test.org::test-lpe-ng--subdir-mirror-path][test-lpe-ng--subdir-mirror-path]]
 (ert-deftest test-lpe-ng--subdir-mirror-path ()
   "Test lpe-ng--subdir-mirror-path correctly mirrors paths."
-  (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
-    (let ((root (lpe-ng--project-root))
+  (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
+    (let ((root (lpe-ng-project-root))
           (test-dir (lpe-ng--test-dir)))
       ;; Test mirroring a file path into the test directory
       (let ((file-path (f-join root "src" "example.el"))
@@ -325,7 +325,7 @@
 ;; 538d262e-5c64-4724-9985-1f2de8be195b ends here
 
 ;; [[file:test.org::6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9][6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9]]
-(when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+(when (string-equal (lpe-ng-project-name) "lpe-ng.el")
   (ert-deftest test-lpe-ng--files-ext ()
     "Test lpe-ng--files-ext returns existing org files."
     (let ((files (lpe-ng--files-ext "org")))
@@ -339,7 +339,7 @@
   (ert-deftest test-lpe-ng--files-ext-exclude-path ()
     "Test lpe-ng--files-ext-exclude-path excludes lpe-setup/lpe-setup-local."
     (let ((org-files (lpe-ng--files-ext-exclude-path "org"))
-	  (root (lpe-ng--project-root)))
+	  (root (lpe-ng-project-root)))
       (should (listp org-files))
       (should (not (null org-files)))
       (dolist (f org-files)
@@ -369,7 +369,7 @@
 ;; [[file:test.org::b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f][b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f]]
 (ert-deftest test-lpe-ng-dir-functions ()
   "Test lpe-ng--generated-dir, lpe-ng--test-dir and lpe-ng--data-dir."
-  (let ((root (lpe-ng--project-root)))
+  (let ((root (lpe-ng-project-root)))
     (dolist (spec '((lpe-ng--generated-dir . "generated")
 		    (lpe-ng--test-dir . "test")
 		    (lpe-ng--data-dir . "data")))
@@ -386,21 +386,21 @@
 ;; [[file:test.org::7a809af0-d716-428d-b2b5-6dc2e06e34d9][7a809af0-d716-428d-b2b5-6dc2e06e34d9]]
 (ert-deftest test-lpe-ng-babel-execute-project-files ()
   "Test lpe-ng-babel-execute-project-files returns t on success."
-  (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+  (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
     (should (lpe-ng-babel-execute-project-files))))
 
 (ert-deftest test-lpe-ng-babel-execute-project-files-no-project ()
   "Test lpe-ng-babel-execute-project-files errors when not in a project."
-  (let ((original-lpe-ng--project-root (symbol-function 'lpe-ng--project-root)))
+  (let ((original-lpe-ng-project-root (symbol-function 'lpe-ng-project-root)))
     (unwind-protect
         (progn
-          ;; Mock lpe-ng--project-root to return nil (not in a project)
-          (fset 'lpe-ng--project-root (lambda () nil))
+          ;; Mock lpe-ng-project-root to return nil (not in a project)
+          (fset 'lpe-ng-project-root (lambda () nil))
           
           ;; Verify the function signals an error
           (should-error (lpe-ng-babel-execute-project-files)))
       ;; Restore the original function
-      (fset 'lpe-ng--project-root original-lpe-ng--project-root))))
+      (fset 'lpe-ng-project-root original-lpe-ng-project-root))))
 ;; 7a809af0-d716-428d-b2b5-6dc2e06e34d9 ends here
 
 ;; [[file:test.org::4f6d8cd3-395c-40e9-98f0-3bd890923417][4f6d8cd3-395c-40e9-98f0-3bd890923417]]
@@ -447,7 +447,7 @@
 ;; [[file:test.org::76fcddda-7d4c-4154-8f37-220bae2e5384][76fcddda-7d4c-4154-8f37-220bae2e5384]]
 (ert-deftest test-lpe-ng-run-test-project-files ()
   "Test lpe-ng-run-test-project-files runs all test blocks in the project."
-  (when (string-equal (lpe-ng--project-name) "lpe-ng.el")
+  (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
     (let ((org-files (lpe-ng--files-ext-exclude-path "org")))
       (should (listp org-files))
       (should (not (null org-files)))
@@ -472,14 +472,14 @@
 
 (ert-deftest test-lpe-ng-run-test-project-files-no-project ()
   "Test lpe-ng-run-test-project-files errors when not in a project."
-  (let ((original-lpe-ng--project-root (symbol-function 'lpe-ng--project-root)))
+  (let ((original-lpe-ng-project-root (symbol-function 'lpe-ng-project-root)))
     (unwind-protect
         (progn
-          ;; Mock lpe-ng--project-root to return nil (not in a project)
-          (fset 'lpe-ng--project-root (lambda () nil))
+          ;; Mock lpe-ng-project-root to return nil (not in a project)
+          (fset 'lpe-ng-project-root (lambda () nil))
           
           ;; Verify the function signals an error
           (should-error (lpe-ng-run-test-project-files)))
       ;; Restore the original function
-      (fset 'lpe-ng--project-root original-lpe-ng--project-root))))
+      (fset 'lpe-ng-project-root original-lpe-ng-project-root))))
 ;; 76fcddda-7d4c-4154-8f37-220bae2e5384 ends here
