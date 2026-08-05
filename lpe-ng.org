@@ -83,6 +83,11 @@ Some directories often present in project with their default value.
     "Directory name (relative to project root) for data files."
     :type 'string
     :group 'lpe-ng)
+
+  (defcustom lpe-ng-doc-dir "doc"
+    "Directory name (relative to project root) for doc files."
+    :type 'string
+    :group 'lpe-ng)
 #+end_src
 
 *** As functions 
@@ -102,7 +107,11 @@ Some directories often present in project with their default value.
   (defun lpe-ng--data-dir ()
     "Return absolute path to data dir."
     (f-expand lpe-ng-data-dir (lpe-ng--project-root)))
-#+end_src
+
+  (defun lpe-ng--doc-dir ()
+    "Return absolute path to doc dir."
+    (f-expand lpe-ng-doc-dir (lpe-ng--project-root)))
+    #+end_src
 
 ** Ignored paths
 :PROPERTIES:
