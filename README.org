@@ -32,7 +32,37 @@ Update my old =lpe.el= package using AI
 
 #+RESULTS: afaae80c-0403-4f67-9fcf-27f92b255777
 
+* Configuration
+:PROPERTIES:
+:CREATED:  2026-08-05 09:47:13
+:END:
+
+Pour configurer un projet on peut utiliser
+
+- CAVEAT :: si on fait plusieurs essai, bien effacer
+  help:dir-locals-directory-cache avant, sinon on empile les
+  déclarations dans la variable help:dir-locals-set-class-variables.
+
+#+name: 0208183e-e28f-4c92-9bb2-3cdb52e23848
+#+begin_src emacs-lisp
+  (dir-locals-set-class-variables
+   'lpe-ng-projects
+   '((nil . ((eval . (setq-local zob (lpe-ng--project-root)))))))
+
+  ;; Remove old association (via internal function)
+  (setq dir-locals-directory-cache nil)
+  ;; for my tests
+  (dir-locals-set-directory-class (f-dirname (buffer-file-name)) 'lpe-ng-projects)
+
+#+end_src
+
+#+RESULTS: 0208183e-e28f-4c92-9bb2-3cdb52e23848
+| /home/picaud/GitHub/lpe-ng.el/ | lpe-ng-projects | nil |
+
+
 # Local Variables:
 # jinx-languages: "en_US"
 # End:
+
+(f-dirname (buffer-file-name))
 
