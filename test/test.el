@@ -326,9 +326,9 @@
 
 ;; [[file:test.org::6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9][6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9]]
 (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
-  (ert-deftest test-lpe-ng--files-ext ()
-    "Test lpe-ng--files-ext returns existing org files."
-    (let ((files (lpe-ng--files-ext "org")))
+  (ert-deftest test-lpe-ng-files-ext ()
+    "Test lpe-ng-files-ext returns existing org files."
+    (let ((files (lpe-ng-files-ext "org")))
       (should (listp files))
       (should (not (null files)))
       (dolist (f files)
@@ -336,9 +336,9 @@
 	(should (string-equal (f-ext f) "org"))
 	(should (not (f-hidden-p f 'any))))))
 
-  (ert-deftest test-lpe-ng--files-ext-exclude-path ()
-    "Test lpe-ng--files-ext-exclude-path excludes lpe-setup/lpe-setup-local."
-    (let ((org-files (lpe-ng--files-ext-exclude-path "org"))
+  (ert-deftest test-lpe-ng-files-ext-exclude-path ()
+    "Test lpe-ng-files-ext-exclude-path excludes lpe-setup/lpe-setup-local."
+    (let ((org-files (lpe-ng-files-ext-exclude-path "org"))
 	  (root (lpe-ng-project-root)))
       (should (listp org-files))
       (should (not (null org-files)))
@@ -355,14 +355,14 @@
 			     (string-match-p "/lpe-setup-local/" f))
 			   org-files))))
 
-  (ert-deftest test-lpe-ng--files-ext-exclude-path-custom-exclude ()
-    "Test lpe-ng--files-ext-exclude-path honors a custom excluded-paths arg."
-    (let ((all (lpe-ng--files-ext-exclude-path "org")))
+  (ert-deftest test-lpe-ng-files-ext-exclude-path-custom-exclude ()
+    "Test lpe-ng-files-ext-exclude-path honors a custom excluded-paths arg."
+    (let ((all (lpe-ng-files-ext-exclude-path "org")))
       ;; Excluding everything but the project root keeps only root-level org files
-      (let ((root-level (lpe-ng--files-ext-exclude-path "org" '("subdir" "test" "data"))))
+      (let ((root-level (lpe-ng-files-ext-exclude-path "org" '("subdir" "test" "data"))))
 	(should (listp root-level)))
       ;; Passing nil excluded-paths falls back to lpe-ng-excluded-paths
-      (let ((default (lpe-ng--files-ext-exclude-path "org" nil)))
+      (let ((default (lpe-ng-files-ext-exclude-path "org" nil)))
 	(should (equal default all))))))
 ;; 6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9 ends here
 
@@ -448,7 +448,7 @@
 (ert-deftest test-lpe-ng-run-test-project-files ()
   "Test lpe-ng-run-test-project-files runs all test blocks in the project."
   (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
-    (let ((org-files (lpe-ng--files-ext-exclude-path "org")))
+    (let ((org-files (lpe-ng-files-ext-exclude-path "org")))
       (should (listp org-files))
       (should (not (null org-files)))
       

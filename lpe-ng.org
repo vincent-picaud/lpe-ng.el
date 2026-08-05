@@ -93,6 +93,7 @@ Some directories often present in project with their default value.
 *** As functions 
 :PROPERTIES:
 :CREATED:  2026-08-04 13:10:38
+:ID:       851e0663-7fbd-42a8-a53e-a7661c2e99df
 :END:
 #+name: 541e4d04-9cd7-484e-8d09-ae1e2310b0f6
 #+begin_src emacs-lisp
@@ -127,39 +128,6 @@ submodules.
     "List of paths to ignore in operation like tangle or execute."
     :type '(repeat string)
     :group 'lpe-ng)
-#+end_src
-
-** =lpe-ng-project-root=
-:PROPERTIES:
-:CREATED:  2026-07-17 12:34:47
-:END:
-
-Return the project root directory as an absolute path.
-
-#+name: 5c66ca33-9654-460f-afe2-f1b50e08728c
-#+begin_src emacs-lisp
-  (defun lpe-ng-project-root ()
-    "Return the project root directory as an absolute path.
-  Returns nil if not in a project."
-    (let ((project (project-current)))
-      (when project
-        (let ((root (project-root project)))
-          (when (f-directory-p root)
-            (f-full root))))))
-#+end_src
-
-** =lpe-ng-project-name=
-
-Return the project name.
-
-#+name: 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10
-#+begin_src emacs-lisp
-  (defun lpe-ng-project-name ()
-    "Return the current project name (basename of the project root).
-  Returns nil if not in a project."
-    (let ((root (lpe-ng-project-root)))
-      (when root
-        (f-filename root))))
 #+end_src
 
 ** =lpe-ng--get-babel-block-lang=                                     :helper:
@@ -235,7 +203,7 @@ file has the correct extension for its language.
 #+end_src
 
 
-** =lpe-ng--get-babel-block-name=
+** =lpe-ng--get-babel-block-name=                                     :helper:
 
 #+name: d28621dd-df48-45fb-8dc0-e87d3c30fd21
 #+begin_src emacs-lisp
@@ -245,86 +213,8 @@ file has the correct extension for its language.
       (nth 4 info)))
 #+end_src
 
-** =lpe-ng-tangle-here=
-:PROPERTIES:
-:CREATED:  2026-08-03 18:00:00
-:END:
 
-This function generates a filename for tangling a Babel source block in the same directory
-as the current buffer. It uses the current buffer's filename (without extension) and appends
-the appropriate file extension based on the Babel block's language. This is useful for
-tangling source blocks to files with the correct naming and location.
-
-#+name: lpe-ng-tangle-here
-#+begin_src emacs-lisp
-  (defun lpe-ng-tangle-here (&optional filename ext)
-    "Tangle Babel source block here, taking into account language extension.
-  Usage example:
-  ,#+begin_src julia :tangle (lpe-ng-tangle-here)
-    # ...
-  ,#+end_src"
-    (lpe-ng--src-block-create-filename-with-ext filename ext))
-#+end_src
-
-** =lpe-ng-tangle-to-test=
-:PROPERTIES:
-:CREATED:  2026-08-03 18:00:00
-:END:
-
-This function generates a filename for tangling a Babel source block into the test/ directory.
-It uses the current buffer's filename (without extension) and appends the appropriate file
-extension based on the Babel block's language. This is useful for tangling test files.
-
-#+name: lpe-ng-tangle-to-test
-#+begin_src emacs-lisp
-  (defun lpe-ng-tangle-to-test (&optional filename ext)
-    "Tangle Babel source block into test/ dir, taking into account language extension.
-  Usage example:
-  ,#+begin_src julia :tangle (lpe-ng-tangle-to-test)
-    # ...
-  ,#+end_src"
-    (lpe-ng--subdir-mirror-path (lpe-ng--test-dir) (lpe-ng--src-block-create-filename-with-ext filename ext)))
-#+end_src
-
-
-** =lpe-ng-to-generated=
-
-
-Typical usage is to create a filename for a file to be saved into the =generated/= directory.
-The filename is deduced from the Babel block name and the current buffer's filename. An optional
-=ext= argument can be used (for example, "png").
-
-If the path to the file does not exist, it is created automatically. This is necessary because
-some tools, like PlantUML, generate an error if the path does not exist.
-
-#+name: lpe-ng-to-generated
-#+begin_src emacs-lisp
-  (defun lpe-ng-to-generated (ext)
-    "Generate a filename with EXT as extension (to be stored in generated/ dir).
-  Usage example:
-  ,#+name: XXX
-  ,#+begin_src julia :tangle (lpe-ng-tangle-to-generator) :var file=(lpe-ng-to-generated \"png\")
-    ,# ...
-  ,#+end_src
-  If there is no Babel block name, an error is raised."
-    (let ((babel-block-name (lpe-ng--get-babel-block-name)))
-      (unless babel-block-name
-        (error "Babel src block does not have #+name"))
-      (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext)))
-             (my-path-filename (lpe-ng--subdir-mirror-path (lpe-ng--generated-dir) my-filename))
-             (my-path (f-parent my-path-filename)))
-        (unless (f-dir-p my-path)
-          (f-mkdir-full-path my-path))
-        my-path-filename)))
-
-  (defun lpe-ng-to-generated-rel (ext)
-    "Return a relative path for =lpe-ng-to-generated=.
-  For a reason I ignore, it's more robust to use relative paths for Org mode export.
-  In particular, this is required when publishing."
-    (f-relative (lpe-ng-to-generated ext) (f-parent (f-this-file))))
-#+end_src
-
-** =lpe-ng--org-entry-get=
+** =lpe-ng--org-entry-get=                                            :helper:
 :PROPERTIES:
 :CREATED:  2026-08-03 17:21:20
 :END:
@@ -421,7 +311,140 @@ absolute file paths without modifying either input list.
        files)))
 #+end_src
 
-** =lpe-ng--files-ext=
+** Functions
+:PROPERTIES:
+:CREATED:  2026-08-05 10:41:52
+:END:
+
+*** Misc information
+:PROPERTIES:
+:CREATED:  2026-08-05 10:52:12
+:END:
+
+Also see [[id:851e0663-7fbd-42a8-a53e-a7661c2e99df][doc, data etc... access]]
+
+**** =lpe-ng-project-root=
+:PROPERTIES:
+:CREATED:  2026-07-17 12:34:47
+:END:
+
+Return the project root directory as an absolute path.
+
+#+name: 5c66ca33-9654-460f-afe2-f1b50e08728c
+#+begin_src emacs-lisp
+  (defun lpe-ng-project-root ()
+    "Return the project root directory as an absolute path.
+  Returns nil if not in a project."
+    (let ((project (project-current)))
+      (when project
+        (let ((root (project-root project)))
+          (when (f-directory-p root)
+            (f-full root))))))
+#+end_src
+
+**** =lpe-ng-project-name=
+
+Return the project name.
+
+#+name: 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10
+#+begin_src emacs-lisp
+  (defun lpe-ng-project-name ()
+    "Return the current project name (basename of the project root).
+  Returns nil if not in a project."
+    (let ((root (lpe-ng-project-root)))
+      (when root
+        (f-filename root))))
+#+end_src
+
+
+*** Exported filename
+:PROPERTIES:
+:CREATED:  2026-08-05 10:48:08
+:END:
+
+**** =lpe-ng-tangle-here=
+:PROPERTIES:
+:CREATED:  2026-08-03 18:00:00
+:END:
+
+This function generates a filename for tangling a Babel source block in the same directory
+as the current buffer. It uses the current buffer's filename (without extension) and appends
+the appropriate file extension based on the Babel block's language. This is useful for
+tangling source blocks to files with the correct naming and location.
+
+#+name: lpe-ng-tangle-here
+#+begin_src emacs-lisp
+  (defun lpe-ng-tangle-here (&optional filename ext)
+    "Tangle Babel source block here, taking into account language extension.
+  Usage example:
+  ,#+begin_src julia :tangle (lpe-ng-tangle-here)
+    # ...
+  ,#+end_src"
+    (lpe-ng--src-block-create-filename-with-ext filename ext))
+#+end_src
+
+**** =lpe-ng-tangle-to-test=
+:PROPERTIES:
+:CREATED:  2026-08-03 18:00:00
+:END:
+
+This function generates a filename for tangling a Babel source block into the test/ directory.
+It uses the current buffer's filename (without extension) and appends the appropriate file
+extension based on the Babel block's language. This is useful for tangling test files.
+
+#+name: lpe-ng-tangle-to-test
+#+begin_src emacs-lisp
+  (defun lpe-ng-tangle-to-test (&optional filename ext)
+    "Tangle Babel source block into test/ dir, taking into account language extension.
+  Usage example:
+  ,#+begin_src julia :tangle (lpe-ng-tangle-to-test)
+    # ...
+  ,#+end_src"
+    (lpe-ng--subdir-mirror-path (lpe-ng--test-dir) (lpe-ng--src-block-create-filename-with-ext filename ext)))
+#+end_src
+
+**** =lpe-ng-to-generated=
+
+Typical usage is to create a filename for a file to be saved into the =generated/= directory.
+The filename is deduced from the Babel block name and the current buffer's filename. An optional
+=ext= argument can be used (for example, "png").
+
+If the path to the file does not exist, it is created automatically. This is necessary because
+some tools, like PlantUML, generate an error if the path does not exist.
+
+#+name: lpe-ng-to-generated
+#+begin_src emacs-lisp
+  (defun lpe-ng-to-generated (ext)
+    "Generate a filename with EXT as extension (to be stored in generated/ dir).
+  Usage example:
+  ,#+name: XXX
+  ,#+begin_src julia :tangle (lpe-ng-tangle-to-generator) :var file=(lpe-ng-to-generated \"png\")
+    ,# ...
+  ,#+end_src
+  If there is no Babel block name, an error is raised."
+    (let ((babel-block-name (lpe-ng--get-babel-block-name)))
+      (unless babel-block-name
+        (error "Babel src block does not have #+name"))
+      (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext)))
+             (my-path-filename (lpe-ng--subdir-mirror-path (lpe-ng--generated-dir) my-filename))
+             (my-path (f-parent my-path-filename)))
+        (unless (f-dir-p my-path)
+          (f-mkdir-full-path my-path))
+        my-path-filename)))
+
+  (defun lpe-ng-to-generated-rel (ext)
+    "Return a relative path for =lpe-ng-to-generated=.
+  For a reason I ignore, it's more robust to use relative paths for Org mode export.
+  In particular, this is required when publishing."
+    (f-relative (lpe-ng-to-generated ext) (f-parent (f-this-file))))
+#+end_src
+
+*** Collect files
+:PROPERTIES:
+:CREATED:  2026-08-05 10:47:21
+:END:
+
+**** =lpe-ng-files-ext=
 
 We return all project's files having a given extension, ("org" by
 example) except those which are hidden (=.git=. ...). The function
@@ -429,7 +452,7 @@ returns absolute paths.
   
 #+name: c9937d29-ef70-421b-885c-21c3f460a4bd
 #+begin_src emacs-lisp
-  (defun lpe-ng--files-ext (&optional ext)
+  (defun lpe-ng-files-ext (&optional ext)
     "Find all project files given their EXT as a string.
   If ext is nil return files having any extension
   In all cases, ignore hidden files (too dangerous, .git, etc...)"
@@ -443,7 +466,7 @@ returns absolute paths.
   		  (not (f-hidden-p file 'any)))) t))))
 #+end_src
 
-** =lpe-ng--files-ext-exclude-path=
+**** =lpe-ng-files-ext-exclude-path=
 :PROPERTIES:
 :CREATED:  2026-07-17 16:31:00
 :END:
@@ -455,11 +478,11 @@ lpe-ng-excluded-paths=. This function is often used to process all
 
 #+name: 771a42c6-0a7f-4c0d-afde-27ce56315d81
 #+begin_src emacs-lisp
-   (defun lpe-ng--files-ext-exclude-path (&optional ext excluded-paths)
+   (defun lpe-ng-files-ext-exclude-path (&optional ext excluded-paths)
      "Return the filtered list of file having a given EXT."
      (let ((ext (or ext "org"))
    	(excluded-paths (or excluded-paths lpe-ng-excluded-paths)))
-       (lpe-ng--exclude-path (lpe-ng--files-ext ext) excluded-paths)))
+       (lpe-ng--exclude-path (lpe-ng-files-ext ext) excluded-paths)))
 #+end_src
 
 ** Interactive functions
@@ -480,7 +503,7 @@ This function tangles all file of a project.
    "Tangle all files of the current project.
   Prints the number of processed files and total tangled blocks."
    (interactive)
-   (let* ((my-project-org-files (lpe-ng--files-ext-exclude-path "org"))
+   (let* ((my-project-org-files (lpe-ng-files-ext-exclude-path "org"))
           (tangled-lists (mapcar 'org-babel-tangle-file my-project-org-files))
           (total-blocks (apply '+ (mapcar (lambda (l) (length (delq nil l))) tangled-lists))))
      (message "lpe-ng: tangled %d block(s) from %d file(s)"
@@ -507,7 +530,7 @@ This function executes all Org Babel code blocks in the current project.
       (unless my-project-root
         (error "Not in a project..."))
       (save-some-buffers t)
-      (let ((my-project-org-files (lpe-ng--files-ext-exclude-path "org"))
+      (let ((my-project-org-files (lpe-ng-files-ext-exclude-path "org"))
             (errors nil)
             (success-count 0)
             (error-count 0))
@@ -572,7 +595,7 @@ blocks of a project.
       (unless my-project-root
         (error "Not in a project..."))
       (save-some-buffers t)
-      (let ((my-project-org-files (lpe-ng--files-ext-exclude-path "org")))
+      (let ((my-project-org-files (lpe-ng-files-ext-exclude-path "org")))
         (dolist (file my-project-org-files)
           (message ">> Processing %s" file)
           (with-current-buffer (find-file-noselect file)
@@ -654,9 +677,14 @@ block.
       (message "Not in an Org source block, cannot jump to tangled file.")))
 #+end_src
 
-** Julia specific functions
+** Language specific
+:PROPERTIES:
+:CREATED:  2026-08-05 10:51:36
+:END:
 
-*** =lpe-ng-popup-julia-vterm= & =lpe-ng-kill-julia-vterm=
+*** Julia
+
+**** =lpe-ng-popup-julia-vterm= & =lpe-ng-kill-julia-vterm=
 
 This function allows to display or kill an existing buffer associated
 to the current julia-vterm session.
@@ -730,7 +758,7 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
     (lpe-ng--load-snippets))
 #+end_src
 
-** Footer                                                          :noexport:
+*** Footer                                                            :noexport:
 #+name: ab243d7c-91f6-42ac-8e74-55b14104683e
 #+begin_src emacs-lisp
   (provide 'lpe-ng)

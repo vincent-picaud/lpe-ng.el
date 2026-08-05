@@ -75,26 +75,6 @@
   :group 'lpe-ng)
 ;; 2f4d3eea-a43a-47f0-8897-118a249908fa ends here
 
-;; [[file:lpe-ng.org::5c66ca33-9654-460f-afe2-f1b50e08728c][5c66ca33-9654-460f-afe2-f1b50e08728c]]
-(defun lpe-ng-project-root ()
-  "Return the project root directory as an absolute path.
-Returns nil if not in a project."
-  (let ((project (project-current)))
-    (when project
-      (let ((root (project-root project)))
-        (when (f-directory-p root)
-          (f-full root))))))
-;; 5c66ca33-9654-460f-afe2-f1b50e08728c ends here
-
-;; [[file:lpe-ng.org::0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10][0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10]]
-(defun lpe-ng-project-name ()
-  "Return the current project name (basename of the project root).
-Returns nil if not in a project."
-  (let ((root (lpe-ng-project-root)))
-    (when root
-      (f-filename root))))
-;; 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10 ends here
-
 ;; [[file:lpe-ng.org::lpe-ng--get-babel-block-lang][lpe-ng--get-babel-block-lang]]
 (defun lpe-ng--get-babel-block-lang ()
   "Return the language of the Babel block at point."
@@ -134,52 +114,6 @@ If EXT is nil, use the one deduced by language."
   (let ((info (org-babel-get-src-block-info t)))
     (nth 4 info)))
 ;; d28621dd-df48-45fb-8dc0-e87d3c30fd21 ends here
-
-;; [[file:lpe-ng.org::lpe-ng-tangle-here][lpe-ng-tangle-here]]
-(defun lpe-ng-tangle-here (&optional filename ext)
-  "Tangle Babel source block here, taking into account language extension.
-Usage example:
-#+begin_src julia :tangle (lpe-ng-tangle-here)
-  # ...
-#+end_src"
-  (lpe-ng--src-block-create-filename-with-ext filename ext))
-;; lpe-ng-tangle-here ends here
-
-;; [[file:lpe-ng.org::lpe-ng-tangle-to-test][lpe-ng-tangle-to-test]]
-(defun lpe-ng-tangle-to-test (&optional filename ext)
-  "Tangle Babel source block into test/ dir, taking into account language extension.
-Usage example:
-#+begin_src julia :tangle (lpe-ng-tangle-to-test)
-  # ...
-#+end_src"
-  (lpe-ng--subdir-mirror-path (lpe-ng--test-dir) (lpe-ng--src-block-create-filename-with-ext filename ext)))
-;; lpe-ng-tangle-to-test ends here
-
-;; [[file:lpe-ng.org::lpe-ng-to-generated][lpe-ng-to-generated]]
-(defun lpe-ng-to-generated (ext)
-  "Generate a filename with EXT as extension (to be stored in generated/ dir).
-Usage example:
-#+name: XXX
-#+begin_src julia :tangle (lpe-ng-tangle-to-generator) :var file=(lpe-ng-to-generated \"png\")
-  ,# ...
-#+end_src
-If there is no Babel block name, an error is raised."
-  (let ((babel-block-name (lpe-ng--get-babel-block-name)))
-    (unless babel-block-name
-      (error "Babel src block does not have #+name"))
-    (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext)))
-           (my-path-filename (lpe-ng--subdir-mirror-path (lpe-ng--generated-dir) my-filename))
-           (my-path (f-parent my-path-filename)))
-      (unless (f-dir-p my-path)
-        (f-mkdir-full-path my-path))
-      my-path-filename)))
-
-(defun lpe-ng-to-generated-rel (ext)
-  "Return a relative path for =lpe-ng-to-generated=.
-For a reason I ignore, it's more robust to use relative paths for Org mode export.
-In particular, this is required when publishing."
-  (f-relative (lpe-ng-to-generated ext) (f-parent (f-this-file))))
-;; lpe-ng-to-generated ends here
 
 ;; [[file:lpe-ng.org::ae8e4a05-45d0-42ef-8256-5e81617c49cc][ae8e4a05-45d0-42ef-8256-5e81617c49cc]]
 (defun lpe-ng--org-entry-get (prop &optional str)
@@ -235,8 +169,74 @@ All returned paths are absolute."
      files)))
 ;; c4c4294b-6f39-4aec-b4f6-e6acf84caa11 ends here
 
+;; [[file:lpe-ng.org::5c66ca33-9654-460f-afe2-f1b50e08728c][5c66ca33-9654-460f-afe2-f1b50e08728c]]
+(defun lpe-ng-project-root ()
+  "Return the project root directory as an absolute path.
+Returns nil if not in a project."
+  (let ((project (project-current)))
+    (when project
+      (let ((root (project-root project)))
+        (when (f-directory-p root)
+          (f-full root))))))
+;; 5c66ca33-9654-460f-afe2-f1b50e08728c ends here
+
+;; [[file:lpe-ng.org::0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10][0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10]]
+(defun lpe-ng-project-name ()
+  "Return the current project name (basename of the project root).
+Returns nil if not in a project."
+  (let ((root (lpe-ng-project-root)))
+    (when root
+      (f-filename root))))
+;; 0fd8c5a2-1c6b-4f3a-9b7e-2e8a1f4d6c10 ends here
+
+;; [[file:lpe-ng.org::lpe-ng-tangle-here][lpe-ng-tangle-here]]
+(defun lpe-ng-tangle-here (&optional filename ext)
+  "Tangle Babel source block here, taking into account language extension.
+Usage example:
+#+begin_src julia :tangle (lpe-ng-tangle-here)
+  # ...
+#+end_src"
+  (lpe-ng--src-block-create-filename-with-ext filename ext))
+;; lpe-ng-tangle-here ends here
+
+;; [[file:lpe-ng.org::lpe-ng-tangle-to-test][lpe-ng-tangle-to-test]]
+(defun lpe-ng-tangle-to-test (&optional filename ext)
+  "Tangle Babel source block into test/ dir, taking into account language extension.
+Usage example:
+#+begin_src julia :tangle (lpe-ng-tangle-to-test)
+  # ...
+#+end_src"
+  (lpe-ng--subdir-mirror-path (lpe-ng--test-dir) (lpe-ng--src-block-create-filename-with-ext filename ext)))
+;; lpe-ng-tangle-to-test ends here
+
+;; [[file:lpe-ng.org::lpe-ng-to-generated][lpe-ng-to-generated]]
+(defun lpe-ng-to-generated (ext)
+  "Generate a filename with EXT as extension (to be stored in generated/ dir).
+Usage example:
+#+name: XXX
+#+begin_src julia :tangle (lpe-ng-tangle-to-generator) :var file=(lpe-ng-to-generated \"png\")
+  ,# ...
+#+end_src
+If there is no Babel block name, an error is raised."
+  (let ((babel-block-name (lpe-ng--get-babel-block-name)))
+    (unless babel-block-name
+      (error "Babel src block does not have #+name"))
+    (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext)))
+           (my-path-filename (lpe-ng--subdir-mirror-path (lpe-ng--generated-dir) my-filename))
+           (my-path (f-parent my-path-filename)))
+      (unless (f-dir-p my-path)
+        (f-mkdir-full-path my-path))
+      my-path-filename)))
+
+(defun lpe-ng-to-generated-rel (ext)
+  "Return a relative path for =lpe-ng-to-generated=.
+For a reason I ignore, it's more robust to use relative paths for Org mode export.
+In particular, this is required when publishing."
+  (f-relative (lpe-ng-to-generated ext) (f-parent (f-this-file))))
+;; lpe-ng-to-generated ends here
+
 ;; [[file:lpe-ng.org::c9937d29-ef70-421b-885c-21c3f460a4bd][c9937d29-ef70-421b-885c-21c3f460a4bd]]
-(defun lpe-ng--files-ext (&optional ext)
+(defun lpe-ng-files-ext (&optional ext)
   "Find all project files given their EXT as a string.
 If ext is nil return files having any extension
 In all cases, ignore hidden files (too dangerous, .git, etc...)"
@@ -251,11 +251,11 @@ In all cases, ignore hidden files (too dangerous, .git, etc...)"
 ;; c9937d29-ef70-421b-885c-21c3f460a4bd ends here
 
 ;; [[file:lpe-ng.org::771a42c6-0a7f-4c0d-afde-27ce56315d81][771a42c6-0a7f-4c0d-afde-27ce56315d81]]
-(defun lpe-ng--files-ext-exclude-path (&optional ext excluded-paths)
+(defun lpe-ng-files-ext-exclude-path (&optional ext excluded-paths)
   "Return the filtered list of file having a given EXT."
   (let ((ext (or ext "org"))
 	(excluded-paths (or excluded-paths lpe-ng-excluded-paths)))
-    (lpe-ng--exclude-path (lpe-ng--files-ext ext) excluded-paths)))
+    (lpe-ng--exclude-path (lpe-ng-files-ext ext) excluded-paths)))
 ;; 771a42c6-0a7f-4c0d-afde-27ce56315d81 ends here
 
 ;; [[file:lpe-ng.org::86b56b85-4a36-4040-8a49-4ba55b572b60][86b56b85-4a36-4040-8a49-4ba55b572b60]]
@@ -263,7 +263,7 @@ In all cases, ignore hidden files (too dangerous, .git, etc...)"
  "Tangle all files of the current project.
 Prints the number of processed files and total tangled blocks."
  (interactive)
- (let* ((my-project-org-files (lpe-ng--files-ext-exclude-path "org"))
+ (let* ((my-project-org-files (lpe-ng-files-ext-exclude-path "org"))
         (tangled-lists (mapcar 'org-babel-tangle-file my-project-org-files))
         (total-blocks (apply '+ (mapcar (lambda (l) (length (delq nil l))) tangled-lists))))
    (message "lpe-ng: tangled %d block(s) from %d file(s)"
@@ -282,7 +282,7 @@ Return t if all blocks were executed without errors, nil otherwise."
     (unless my-project-root
       (error "Not in a project..."))
     (save-some-buffers t)
-    (let ((my-project-org-files (lpe-ng--files-ext-exclude-path "org"))
+    (let ((my-project-org-files (lpe-ng-files-ext-exclude-path "org"))
           (errors nil)
           (success-count 0)
           (error-count 0))
@@ -328,7 +328,7 @@ Return t if all blocks were executed without errors, nil otherwise."
     (unless my-project-root
       (error "Not in a project..."))
     (save-some-buffers t)
-    (let ((my-project-org-files (lpe-ng--files-ext-exclude-path "org")))
+    (let ((my-project-org-files (lpe-ng-files-ext-exclude-path "org")))
       (dolist (file my-project-org-files)
         (message ">> Processing %s" file)
         (with-current-buffer (find-file-noselect file)
