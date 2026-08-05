@@ -68,7 +68,10 @@ Pour configurer un projet on peut utiliser
 #+begin_src emacs-lisp
   (dir-locals-set-class-variables
    'lpe-ng-projects
-   '((nil . ((eval . (setq-local org-publish-project-alist
+   '((nil . ((eval . (setq-local lpe-ng-publish-dir "publish"))
+  	   (eval . (unless (f-exists-p (lpe-ng-publish-dir))
+  		     (f-mkdir (lpe-ng-publish-dir))))
+  	     (eval . (setq-local org-publish-project-alist
   			       `(
   				 (,(concat (lpe-ng-project-name) "-org"),
   				  :base-directory ,(lpe-ng-project-root)
