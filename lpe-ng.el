@@ -423,18 +423,18 @@ If the buffer does not exist returns nil"
 (declare-function yas-load-directory "yasnippet")
 
 ;;;###autoload
-(defun lpe-ng--enable-snippets ()
+(defun lpe-ng--load-snippets ()
   "Load the bundled YASnippet snippets directory."
-  (when (featurep 'yasnippet)
-    (let ((dir (f-join (f-dirname (f-this-file)) "snippets")))
-      (message "Snippet dir = %s" dir)
-      (message "Exists = %s" (file-directory-p dir))
-      (when (f-directory-p dir)
-  	(yas-load-directory dir t)))))
+  (let ((dir (f-join (f-dirname (f-this-file)) "snippets")))
+    (unless (featurep 'yasnippet)
+      (error "Expect yasnippet to be loaded"))
+    (unless (f-directory-p dir)
+      (error "Missing snippets directory: %s" dir))
+    (yas-load-directory dir t)))
 
 ;;;###autoload
 (with-eval-after-load 'yasnippet
-  (lpe-ng--enable-snippets))
+  (lpe-ng--load-snippets))
 ;; 6520a7db-dd51-4c04-b7f8-5e12396c6e50 ends here
 
 ;; [[file:lpe-ng.org::ab243d7c-91f6-42ac-8e74-55b14104683e][ab243d7c-91f6-42ac-8e74-55b14104683e]]
