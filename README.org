@@ -60,6 +60,54 @@ Pour configurer un projet on peut utiliser
 | /home/picaud/GitHub/lpe-ng.el/ | lpe-ng-projects | nil |
 
 
+
+#+name: 0208183e-e28f-4c92-9bb2-3cdb52e23848
+#+begin_src emacs-lisp
+  (dir-locals-set-class-variables
+   'lpe-ng-projects
+   '((nil . ((eval . (setq-local org-publish-project-alist
+  			       `(
+  				 (,(concat (lpe-ng-project-name) "-org"),
+  				  :base-directory ,(lpe-ng-project-root)
+  				  :base-extension "org"
+  				  :recursive t
+  				  :publishing-directory ,(lpe-ng--doc-dir)
+  				  :publishing-function org-html-publish-to-html
+  				  ;;	 :sitemap-function my-org-publish-sitemap
+  				  :htmlize-source t
+  				  :sitemap-sort-files anti-chronologically
+  				  :exclude "\\(.*\\/\\)"
+  				  ;; Generates theindex.org + inc files
+  				  :makeindex t
+  				  ;; Creates index.org, calls my-org-publish-sitemap to fill it
+  				  :auto-sitemap t
+  				  ;; avant pour lpe  :sitemap-function lpe-ng-publish-sitemap
+  				  :sitemap-filename ,(f-join (lpe-ng--doc-dir) "index.org")
+  				  ;; Not ideal, but create a link to home at the end of the page
+  				  :sitemap-title ,(lpe-ng-project-name)
+  				  )
+
+  				 (,(concat (lpe-ng-project-name) "-data"),
+  				  :base-directory ,(lpe-ng-project-root)
+  				  :base-extension "nb\\|?pp\\|png\\|svg\\|eps\\|pdf"
+  				  :recursive t
+  				  :publishing-directory ,(lpe-ng--doc-dir)
+  				  :publishing-function org-publish-attachment
+  				  :exclude "\\(.*\\/\\)?lpe-ng-setup[^\\/]*"
+  				  )
+
+  				 (,(lpe-ng-project-name),
+  				  :components (,(concat (lpe-ng-project-name) "-org") ,(concat (lpe-ng-project-name) "-data"))
+  				  )))
+  		 )))))
+
+  ;; Remove old association (via internal function)
+  (setq dir-locals-directory-cache nil)
+  ;; for my tests
+  (dir-locals-set-directory-class (f-dirname (buffer-file-name)) 'lpe-ng-projects)
+
+#+end_src
+
 # Local Variables:
 # jinx-languages: "en_US"
 # End:
