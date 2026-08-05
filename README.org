@@ -61,6 +61,9 @@ Pour configurer un projet on peut utiliser
 
 
 
+- TODO :: publish premable, if =lpe-ng-publish-dir= does not exist,
+  create it (otherwise an error during index.org creation occurs).
+  
 #+name: 0208183e-e28f-4c92-9bb2-3cdb52e23848
 #+begin_src emacs-lisp
   (dir-locals-set-class-variables
@@ -113,3 +116,4 @@ Pour configurer un projet on peut utiliser
 
 (f-dirname (buffer-file-name))
 
+(lpe-ng-publish-dir)
