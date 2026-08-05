@@ -385,6 +385,39 @@ Return t if all blocks were executed without errors, nil otherwise."
     (message "Not in an Org source block, cannot jump to tangled file.")))
 ;; b0f5ee4f-0a09-410e-b8f2-45e07803cfb6 ends here
 
+;; [[file:lpe-ng.org::39d6b1a6-03a0-4b02-863d-4050f850b4e9][39d6b1a6-03a0-4b02-863d-4050f850b4e9]]
+(defun lpe-ng--find-julia-vterm-buffer ()
+  "Returns julia-vterm buffer for current buffer :session.
+If no :session found try with \"*julia:main*\".
+If the buffer does not exist returns nil"
+  (when (derived-mode-p 'org-mode)
+    (let ((julia-vterm-buffer (or (lpe-ng--org-entry-get "header-args:julia-vterm" :session)
+				  (lpe-ng--org-entry-get "header-args" :session))))
+      (unless julia-vterm-buffer
+	(setq julia-vterm-buffer "main"))
+      (setq julia-vterm-buffer (concat "*julia:" julia-vterm-buffer "*"))
+      (get-buffer julia-vterm-buffer))))
+;; 39d6b1a6-03a0-4b02-863d-4050f850b4e9 ends here
+
+;; [[file:lpe-ng.org::517ab826-ffc0-4317-bd4c-61d205466d0b][517ab826-ffc0-4317-bd4c-61d205466d0b]]
+(defun lpe-ng-popup-julia-vterm ()
+  "Popup julia-vterm terminal."
+  (interactive)
+  (let ((julia-vterm-buffer (lpe-ng--find-julia-vterm-buffer)))
+    (if julia-vterm-buffer
+	(pop-to-buffer julia-vterm-buffer)
+      (message "No julia-vterm buffer"))))
+;; 517ab826-ffc0-4317-bd4c-61d205466d0b ends here
+
+;; [[file:lpe-ng.org::b707b45b-477a-45a8-adfb-5f4bf012465b][b707b45b-477a-45a8-adfb-5f4bf012465b]]
+(defun lpe-ng-kill-julia-vterm ()
+  "Kill julia-vterm terminal."
+ (interactive)
+ (let ((julia-vterm-buffer (lpe-ng--find-julia-vterm-buffer)))
+   (when julia-vterm-buffer
+	(kill-buffer julia-vterm-buffer))))
+;; b707b45b-477a-45a8-adfb-5f4bf012465b ends here
+
 ;; [[file:lpe-ng.org::6520a7db-dd51-4c04-b7f8-5e12396c6e50][6520a7db-dd51-4c04-b7f8-5e12396c6e50]]
 ;; See https://chatgpt.com/share/6a6736b2-5d0c-83eb-9aa0-ec2a3d6c0458
 (declare-function yas-load-directory "yasnippet")
