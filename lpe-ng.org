@@ -3,6 +3,7 @@
 :header-args:emacs-lisp: :exports code :eval no-export :exports code :results silent :mkdirp t :tangle lpe-ng.el :comments link 
 :END:
 #+title: lpe-ng.org
+#+options: H:5 toc:t num:t \n:nil ::t |:t ^:{} -:t f:t *:t tex:t d:t
 
 
 * Introduction
@@ -60,7 +61,7 @@ This place contains variables that the user can customize.
     :group 'convenience)
 #+end_src
 
-** Directories                                                 :customization:
+*** Directories                                                  :customization:
 :PROPERTIES:
 :CREATED:  2026-07-17 13:50:20
 :END:
@@ -90,7 +91,7 @@ Some directories often present in project with their default value.
     :group 'lpe-ng)
 #+end_src
 
-*** As functions 
+**** As functions 
 :PROPERTIES:
 :CREATED:  2026-08-04 13:10:38
 :ID:       851e0663-7fbd-42a8-a53e-a7661c2e99df
@@ -114,7 +115,7 @@ Some directories often present in project with their default value.
     (f-expand lpe-ng-doc-dir (lpe-ng-project-root)))
     #+end_src
 
-** Ignored paths                                               :customization:
+*** Ignored paths                                                :customization:
 :PROPERTIES:
 :CREATED:  2026-07-17 16:11:48
 :END:
@@ -130,7 +131,12 @@ submodules.
     :group 'lpe-ng)
 #+end_src
 
-** =lpe-ng--get-babel-block-lang=                                     :helper:
+** Helpers
+:PROPERTIES:
+:CREATED:  2026-08-05 10:58:15
+:END:
+
+*** =lpe-ng--get-babel-block-lang=                                      
 :PROPERTIES:
 :CREATED:  2026-08-03 18:00:00
 :END:
@@ -146,7 +152,7 @@ to determine the appropriate file extension for tangling.
     (car (org-babel-get-src-block-info t)))
 #+end_src
 
-** =lpe-ng--get-language-ext-lang-from-string/Symbol=                 :helper:
+*** =lpe-ng--get-language-ext-lang-from-string/Symbol=                  
 :PROPERTIES:
 :CREATED:  2026-08-03 16:28:00
 :END:
@@ -165,7 +171,7 @@ Retrieve language ext from language
     (lpe-ng--get-language-ext-lang-from-string (symbol-name lang-as-symbol)))
 #+end_src
 
-** =lpe-ng--get-babel-block-lang-ext=                                 :helper:
+*** =lpe-ng--get-babel-block-lang-ext=                                  
 :PROPERTIES:
 :CREATED:  2026-08-03 18:00:00
 :END:
@@ -181,7 +187,7 @@ corresponding file extension in =org-babel-tangle-lang-exts=.
     (lpe-ng--get-language-ext-lang-from-string (lpe-ng--get-babel-block-lang)))
 #+end_src
 
-** =lpe-ng--src-block-create-filename-with-ext=                       :helper:
+*** =lpe-ng--src-block-create-filename-with-ext=                        
 :PROPERTIES:
 :CREATED:  2026-08-03 18:00:00
 :END:
@@ -202,8 +208,7 @@ file has the correct extension for its language.
       (concat filename "." ext)))
 #+end_src
 
-
-** =lpe-ng--get-babel-block-name=                                     :helper:
+*** =lpe-ng--get-babel-block-name=                                      
 
 #+name: d28621dd-df48-45fb-8dc0-e87d3c30fd21
 #+begin_src emacs-lisp
@@ -213,8 +218,7 @@ file has the correct extension for its language.
       (nth 4 info)))
 #+end_src
 
-
-** =lpe-ng--org-entry-get=                                            :helper:
+*** =lpe-ng--org-entry-get=                                             
 :PROPERTIES:
 :CREATED:  2026-08-03 17:21:20
 :END:
@@ -240,8 +244,7 @@ Retrieve the value of a property for the current Org mode entry, optionally extr
           (cdr (assoc str (org-babel-parse-header-arguments prop-result)))))))
 #+end_src
 
-
-** =lpe-ng--subdir-mirror-path=
+*** =lpe-ng--subdir-mirror-path=
 :PROPERTIES:
 :CREATED:  2026-08-03 18:00:00
 :END:
@@ -261,7 +264,7 @@ will return =/path/to/project/test/src/module/file.el=.
       (f-full (f-join dest-dir (f-relative path my-project-root)))))
 #+end_src
 
-** =lpe-ng--normalize-path=
+*** =lpe-ng--normalize-path=
 
 This function normalizes a list of file paths to absolute paths and ensures
 they are all within the current project root. This is a safety measure to:
@@ -285,7 +288,7 @@ they are all within the current project root. This is a safety measure to:
                  collect abs-path))))
 #+end_src
 
-** =lpe-ng--exclude-path=
+*** =lpe-ng--exclude-path=
 
 Further filtering is performed to remove files belonging to excluded
 directories, for instance =lpe-setup*=. The input =file-list= and
