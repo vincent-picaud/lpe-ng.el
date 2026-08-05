@@ -42,7 +42,7 @@ For snippet expansion =`(progn ... "")`= avoid the =t= returned value to be inse
 #+end_src
 
 
-** Define header =<p=
+** Define page =#+property=, =<p=
 :PROPERTIES:
 :CREATED:  2026-08-04 15:22:11
 :END:
@@ -79,7 +79,7 @@ For snippet expansion =`(progn ... "")`= avoid the =t= returned value to be inse
 :CREATED:  2026-08-04 16:48:30
 :END:
 
-- [ ] to add to package
+- [ ] configuration code must be added to =lpe-ng.el= package
 - [ ] C++ code
   
 Note: a possible configuration is
@@ -100,7 +100,7 @@ Note: a possible configuration is
 #+name: 087112da-8f23-46ee-a90f-a2ba89aad2be
   #+begin_src emacs-lisp
     (add-to-list 'org-src-lang-modes '("C_src" . c))
-    (add-to-list 'org-src-lang-modes '("C_header" . c))
+    (add-to-list 'org-src-lang-modes '("C_header" . c)) ; this is c
   #+end_src
 
 #+RESULTS: 087112da-8f23-46ee-a90f-a2ba89aad2be
@@ -110,7 +110,7 @@ Note: a possible configuration is
 #+name: 6bbd51d5-743d-43b2-9af7-748a4d610d9f
   #+begin_src emacs-lisp
   (defalias 'org-babel-execute:C_src #'org-babel-execute:C)
-  (defalias 'org-babel-execute:C_header #'org-babel-execute:C)
+  (defalias 'org-babel-execute:C_header #'org-babel-execute:C) ; this is C
   #+end_src
 
 #+RESULTS: 6bbd51d5-743d-43b2-9af7-748a4d610d9f
