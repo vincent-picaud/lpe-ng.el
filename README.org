@@ -71,13 +71,10 @@ From https://webusers.i3s.unice.fr/~malapert/emacs_orgmode.html
 #+begin_src emacs-lisp :results none
   (dir-locals-set-class-variables
    'lpe-ng-projects
-   '((org-mode . (;; example of local setting
+   '((org-mode . (;; showing how to modify custum variable
         	   (eval . (setq-local lpe-ng-publish-dir "publish"))
-        	   ;; if the dir does not exist error when attempting to create index.org
-        	   (eval . (unless (f-exists-p (lpe-ng-publish-dir))
-        		     (f-mkdir (lpe-ng-publish-dir))))
+  	        ;; publish
         	   (eval . (setq-local org-html-use-infojs t))
-  	   ;;      	   (eval . (setq-local org-html-infojs-options '((view . "plain"))))
         	   (eval . (setq-local org-publish-project-alist
   			       `(
         				 (,(concat (lpe-ng-project-name) "-org"),
