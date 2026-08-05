@@ -2,7 +2,7 @@
 # key: <P
 # name: julia page
 # --
-#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".el")`
+#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")`
 `(progn
     (yas-expand-snippet (yas-lookup-snippet "julia-vterm property"))
     (forward-line -1)
