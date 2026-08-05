@@ -44,28 +44,28 @@
   :type 'string
   :group 'lpe-ng)
 
-(defcustom lpe-ng-doc-dir "doc"
-  "Directory name (relative to project root) for doc files."
+(defcustom lpe-ng-publish-dir "doc"
+  "Directory name (relative to project root) for org-mode publish."
   :type 'string
   :group 'lpe-ng)
 ;; ab98c7f3-87d4-4bb0-b15a-681f3450493e ends here
 
 ;; [[file:lpe-ng.org::541e4d04-9cd7-484e-8d09-ae1e2310b0f6][541e4d04-9cd7-484e-8d09-ae1e2310b0f6]]
-(defun lpe-ng--generated-dir ()
+(defun lpe-ng-generated-dir ()
   "Current generated dir."
   (f-expand lpe-ng-generated-dir (lpe-ng-project-root)))
 
-(defun lpe-ng--test-dir ()
+(defun lpe-ng-test-dir ()
   "Return absolute path to test dir."
   (f-expand lpe-ng-test-dir (lpe-ng-project-root)))
 
-(defun lpe-ng--data-dir ()
+(defun lpe-ng-data-dir ()
   "Return absolute path to data dir."
   (f-expand lpe-ng-data-dir (lpe-ng-project-root)))
 
-(defun lpe-ng--doc-dir ()
+(defun lpe-ng-publish-dir ()
   "Return absolute path to doc dir."
-  (f-expand lpe-ng-doc-dir (lpe-ng-project-root)))
+  (f-expand lpe-ng-publish-dir (lpe-ng-project-root)))
 ;; 541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
 
 ;; [[file:lpe-ng.org::2f4d3eea-a43a-47f0-8897-118a249908fa][2f4d3eea-a43a-47f0-8897-118a249908fa]]
@@ -206,7 +206,7 @@ Usage example:
 #+begin_src julia :tangle (lpe-ng-tangle-to-test)
   # ...
 #+end_src"
-  (lpe-ng--subdir-mirror-path (lpe-ng--test-dir) (lpe-ng--src-block-create-filename-with-ext filename ext)))
+  (lpe-ng--subdir-mirror-path (lpe-ng-test-dir) (lpe-ng--src-block-create-filename-with-ext filename ext)))
 ;; lpe-ng-tangle-to-test ends here
 
 ;; [[file:lpe-ng.org::lpe-ng-to-generated][lpe-ng-to-generated]]
@@ -222,7 +222,7 @@ If there is no Babel block name, an error is raised."
     (unless babel-block-name
       (error "Babel src block does not have #+name"))
     (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext)))
-           (my-path-filename (lpe-ng--subdir-mirror-path (lpe-ng--generated-dir) my-filename))
+           (my-path-filename (lpe-ng--subdir-mirror-path (lpe-ng-generated-dir) my-filename))
            (my-path (f-parent my-path-filename)))
       (unless (f-dir-p my-path)
         (f-mkdir-full-path my-path))

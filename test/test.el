@@ -235,7 +235,7 @@
     "Test lpe-ng-to-generated generates the correct filename for generated files."
     (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
       (let* ((root (lpe-ng-project-root))
-             (generated-dir (lpe-ng--generated-dir))
+             (generated-dir (lpe-ng-generated-dir))
              (test-file (f-join root "test" "example.org"))
              (ext "png"))
         (with-temp-buffer
@@ -312,7 +312,7 @@
   "Test lpe-ng--subdir-mirror-path correctly mirrors paths."
   (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
     (let ((root (lpe-ng-project-root))
-          (test-dir (lpe-ng--test-dir)))
+          (test-dir (lpe-ng-test-dir)))
       ;; Test mirroring a file path into the test directory
       (let ((file-path (f-join root "src" "example.el"))
             (expected-path (f-join test-dir "src" "example.el")))
@@ -368,11 +368,11 @@
 
 ;; [[file:test.org::b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f][b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f]]
 (ert-deftest test-lpe-ng-dir-functions ()
-  "Test lpe-ng--generated-dir, lpe-ng--test-dir and lpe-ng--data-dir."
+  "Test lpe-ng-generated-dir, lpe-ng-test-dir and lpe-ng-data-dir."
   (let ((root (lpe-ng-project-root)))
-    (dolist (spec '((lpe-ng--generated-dir . "generated")
-		    (lpe-ng--test-dir . "test")
-		    (lpe-ng--data-dir . "data")))
+    (dolist (spec '((lpe-ng-generated-dir . "generated")
+		    (lpe-ng-test-dir . "test")
+		    (lpe-ng-data-dir . "data")))
       (let* ((fn (car spec))
 	     (expected-subdir (cdr spec))
 	     (dir (funcall fn)))

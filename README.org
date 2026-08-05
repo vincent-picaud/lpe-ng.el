@@ -71,7 +71,7 @@ Pour configurer un projet on peut utiliser
   				  :base-directory ,(lpe-ng-project-root)
   				  :base-extension "org"
   				  :recursive t
-  				  :publishing-directory ,(lpe-ng--doc-dir)
+  				  :publishing-directory ,(lpe-ng-publish-dir)
   				  :publishing-function org-html-publish-to-html
   				  ;;	 :sitemap-function my-org-publish-sitemap
   				  :htmlize-source t
@@ -82,7 +82,7 @@ Pour configurer un projet on peut utiliser
   				  ;; Creates index.org, calls my-org-publish-sitemap to fill it
   				  :auto-sitemap t
   				  ;; avant pour lpe  :sitemap-function lpe-ng-publish-sitemap
-  				  :sitemap-filename ,(f-join (lpe-ng--doc-dir) "index.org")
+  				  :sitemap-filename ,(f-join (lpe-ng-publish-dir) "index.org")
   				  ;; Not ideal, but create a link to home at the end of the page
   				  :sitemap-title ,(lpe-ng-project-name)
   				  )
@@ -91,7 +91,7 @@ Pour configurer un projet on peut utiliser
   				  :base-directory ,(lpe-ng-project-root)
   				  :base-extension "nb\\|?pp\\|png\\|svg\\|eps\\|pdf"
   				  :recursive t
-  				  :publishing-directory ,(lpe-ng--doc-dir)
+  				  :publishing-directory ,(lpe-ng-publish-dir)
   				  :publishing-function org-publish-attachment
   				  :exclude "\\(.*\\/\\)?lpe-ng-setup[^\\/]*"
   				  )
