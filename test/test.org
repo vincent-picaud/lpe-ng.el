@@ -35,67 +35,11 @@ Contient les tests
   (require 'lpe-ng)
 #+end_src
 
-** =lpe-ng-project-root=
+** Helpers
 :PROPERTIES:
-:CREATED:  2026-07-17 12:40:29
+:CREATED:  2026-08-05 11:09:02
 :END:
-
-#+name: 8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f
-#+begin_src emacs-lisp
-  (ert-deftest test-lpe-ng-project-root ()
-    "Test that lpe-ng-project-root returns a valid directory."
-    (let ((root (lpe-ng-project-root)))
-      (should (stringp root))
-      (should (file-directory-p root))))
-#+end_src
-
-** =lpe-ng-project-name=
-
-#+name: 9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f
-#+begin_src emacs-lisp
-  (ert-deftest test-lpe-ng-project-name ()
-    "Test that lpe-ng-project-name returns a non-empty string."
-    (let ((name (lpe-ng-project-name)))
-      (should (stringp name))
-      (should (not (string-empty-p name)))))
-#+end_src
-
-** =lpe-ng--normalize-path=
-
-This test verifies that =lpe-ng--normalize-path= correctly normalizes paths
-and filters them to the current project.
-
-#+name: 441c7a47-5a32-4837-a008-a815fd557043
-#+begin_src emacs-lisp
-  (ert-deftest test-lpe-ng--normalize-path ()
-    "Test lpe-ng--normalize-path normalizes and filters paths."
-    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
-      (let ((root (lpe-ng-project-root)))
-        ;; Test with valid project files
-        (let ((files (list "lpe-ng.org"
-                           (f-join root "test" "test.org")
-                           (f-join root "does_not_exist.org"))))
-          (should (equal
-  		 (lpe-ng--normalize-path files)
-  		 (list (f-join root "lpe-ng.org") (f-join root "test" "test.org")))))
-
-        ;; Test with files outside the project (should be filtered out)
-        (let ((files (list (f-join root "lpe-ng.org")
-                           "/tmp/outside.txt")))
-  	(should (equal
-  		 (lpe-ng--normalize-path files)
-  		 (list (f-join root "lpe-ng.org")))))
-        
-        (let ((original (symbol-function 'lpe-ng-project-root)))
-  	(unwind-protect
-              (progn
-  	      (fset 'lpe-ng-project-root (lambda () nil))
-  	      (should (null (lpe-ng--normalize-path (list "some/file.txt")))))
-  	  (fset 'lpe-ng-project-root original))))))
-	#+end_src
-
-
-** =lpe-ng--exclude-path=
+*** =lpe-ng--exclude-path=
 :PROPERTIES:
 :CREATED:  2026-07-17 16:45:00
 :END:
@@ -144,7 +88,7 @@ independently of the current project.
             (should (equal (length filtered) 3)))))))
 #+end_src
 
-** =lpe-ng--get-babel-block-lang=
+*** =lpe-ng--get-babel-block-lang=
 
 
 This test verifies that =lpe-ng--get-babel-block-lang= correctly retrieves
@@ -171,7 +115,7 @@ the language of the Babel block at point.
         (should (null (lpe-ng--get-babel-block-lang))))))
 #+end_src
 
-** =lpe-ng--get-babel-block-lang-ext=
+*** =lpe-ng--get-babel-block-lang-ext=
 
 
 This test verifies that =lpe-ng--get-babel-block-lang-ext= correctly retrieves
@@ -195,7 +139,7 @@ the file extension associated with the Babel block's language.
         (should (equal (lpe-ng--get-babel-block-lang-ext) "jl")))))
 #+end_src
 
-** =lpe-ng--src-block-create-filename-with-ext=
+*** =lpe-ng--src-block-create-filename-with-ext=
 
 
 This test verifies that =lpe-ng--src-block-create-filename-with-ext= correctly
@@ -212,7 +156,158 @@ creates a filename for tangling a source block.
       (should (equal (lpe-ng--src-block-create-filename-with-ext "myfile" "c") "myfile.c"))))
 #+end_src
 
-** =lpe-ng-tangle-here=
+*** =lpe-ng--subdir-mirror-path=
+
+*** =lpe-ng--normalize-path=
+
+This test verifies that =lpe-ng--normalize-path= correctly normalizes paths
+and filters them to the current project.
+
+#+name: 441c7a47-5a32-4837-a008-a815fd557043
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng--normalize-path ()
+    "Test lpe-ng--normalize-path normalizes and filters paths."
+    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
+      (let ((root (lpe-ng-project-root)))
+        ;; Test with valid project files
+        (let ((files (list "lpe-ng.org"
+                           (f-join root "test" "test.org")
+                           (f-join root "does_not_exist.org"))))
+          (should (equal
+  		 (lpe-ng--normalize-path files)
+  		 (list (f-join root "lpe-ng.org") (f-join root "test" "test.org")))))
+
+        ;; Test with files outside the project (should be filtered out)
+        (let ((files (list (f-join root "lpe-ng.org")
+                           "/tmp/outside.txt")))
+  	(should (equal
+  		 (lpe-ng--normalize-path files)
+  		 (list (f-join root "lpe-ng.org")))))
+        
+        (let ((original (symbol-function 'lpe-ng-project-root)))
+  	(unwind-protect
+              (progn
+  	      (fset 'lpe-ng-project-root (lambda () nil))
+  	      (should (null (lpe-ng--normalize-path (list "some/file.txt")))))
+  	  (fset 'lpe-ng-project-root original))))))
+	#+end_src
+
+*** =lpe-ng--get-babel-block-name=
+
+
+This function relies on =org-babel-get-src-block-info=, so it must be
+called with point located inside an Org source block. We build a
+temporary Org buffer to exercise it.
+
+#+name: d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng--get-babel-block-name ()
+    "Test lpe-ng--get-babel-block-name returns the block name at point."
+    (let ((org-src (concat "* Heading\n"
+                           "#+name: my-block\n"
+                           "#+begin_src emacs-lisp\n"
+                           "  (+ 1 1)\n"
+                           "#+end_src\n")))
+      (with-temp-buffer
+        (org-mode)
+        (insert org-src)
+        ;; Move point inside the source block body
+        (goto-char (point-min))
+        (search-forward "(+ 1 1)")
+        (should (equal (lpe-ng--get-babel-block-name) "my-block"))
+        ;; Outside any block there is no name
+        (goto-char (point-min))
+        (should (null (lpe-ng--get-babel-block-name)))))
+    ;; A block without #+name has no name
+    (let ((org-src (concat "* Heading\n"
+                           "#+begin_src emacs-lisp\n"
+                           "  (+ 1 1)\n"
+                           "#+end_src\n")))
+      (with-temp-buffer
+        (org-mode)
+        (insert org-src)
+        (goto-char (point-min))
+        (search-forward "(+ 1 1)")
+        (should (null (lpe-ng--get-babel-block-name))))))
+#+end_src
+
+*** =lpe-ng--get-language-ext-lang-from-string=
+:PROPERTIES:
+:CREATED:  2026-08-03 16:30:00
+:END:
+
+#+name: 358517e9-4be8-4d63-83b0-90d640c2a3e5
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng--get-language-ext-lang-from-string ()
+    "Test lpe-ng--get-language-ext-lang-from-string."
+    (let ((org-babel-tangle-lang-exts '(("C" . "c") ("julia" . "jl") ("julia-vterm" . "jl"))))
+      (should (equal (lpe-ng--get-language-ext-lang-from-string "C") "c"))
+      (should (equal (lpe-ng--get-language-ext-lang-from-string "julia") "jl"))
+      (should (equal (lpe-ng--get-language-ext-lang-from-string "julia-vterm") "jl"))))
+#+end_src
+
+*** =lpe-ng--org-entry-get=
+:PROPERTIES:
+:CREATED:  2026-08-03 17:21:20
+:END:
+
+#+name: 538d262e-5c64-4724-9985-1f2de8be195b
+#+begin_src emacs-lisp 
+  (ert-deftest test-lpe-ng--org-entry-get ()
+    "Test `lpe-ng--org-entry-get'."
+    (let ((header "
+  ,* Emacs-Lisp
+  :PROPERTIES:
+  :CREATED:  Wed Jun  7 18:26:52 2023
+  :header-args:emacs-lisp: :results silent :tangle ../lpe-setup/setup.el :exports code :tangle-mode (identity #o644) :mkdirp yes :eval no-export :comments link
+  :ID:       c9b3ad91-e442-48c0-b28f-5a6eec868ac2
+  :END:
+  ,** =lpe-ng--org-entry-get=
+  :PROPERTIES:
+  :CREATED:  Thu Jan 18 17:42:44 2024
+  :END:
+  "))
+      (with-temp-buffer
+        (org-mode)
+        (insert header)
+        (should
+         (equal (lpe-ng--org-entry-get "ID")
+                "c9b3ad91-e442-48c0-b28f-5a6eec868ac2"))
+        (should
+         (equal (lpe-ng--org-entry-get "blabla")
+                nil))
+        (should
+         (equal (lpe-ng--org-entry-get "header-args:emacs-lisp" :exports)
+                "code")))))
+#+end_src
+
+** Functions
+*** =lpe-ng-project-root=
+:PROPERTIES:
+:CREATED:  2026-07-17 12:40:29
+:END:
+
+#+name: 8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-project-root ()
+    "Test that lpe-ng-project-root returns a valid directory."
+    (let ((root (lpe-ng-project-root)))
+      (should (stringp root))
+      (should (file-directory-p root))))
+#+end_src
+
+*** =lpe-ng-project-name=
+
+#+name: 9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-project-name ()
+    "Test that lpe-ng-project-name returns a non-empty string."
+    (let ((name (lpe-ng-project-name)))
+      (should (stringp name))
+      (should (not (string-empty-p name)))))
+#+end_src
+
+*** =lpe-ng-tangle-here=
 
 
 This test verifies that =lpe-ng-tangle-here= correctly generates a filename
@@ -230,7 +325,7 @@ for tangling a Babel source block in the same directory as the current buffer.
 #+end_src
 
 
-** =lpe-ng-tangle-to-test=
+*** =lpe-ng-tangle-to-test=
 
 
 This test verifies that =lpe-ng-tangle-to-test= correctly generates a filename
@@ -247,10 +342,7 @@ for tangling a Babel source block into the test/ directory.
       (should (string-match-p "/test/myfile\.c$" (lpe-ng-tangle-to-test "myfile" "c")))))
 #+end_src
 
-** =lpe-ng--subdir-mirror-path=
-
-
-** =lpe-ng-to-generated=
+*** =lpe-ng-to-generated=
 
 
 This test verifies that =lpe-ng-to-generated= correctly generates a filename
@@ -296,7 +388,7 @@ for a file to be saved into the =generated/= directory.
               (fset 'lpe-ng--get-babel-block-name original-lpe-ng--get-babel-block-name)))))))
 #+end_src
 
-** =lpe-ng-to-generated-rel=
+*** =lpe-ng-to-generated-rel=
 
 
 This test verifies that =lpe-ng-to-generated-rel= correctly generates a relative
@@ -363,96 +455,7 @@ project/XXX/filename into project/DEST-DIR/XXX/filename.
           (should (equal (lpe-ng--subdir-mirror-path test-dir file-path) expected-path))))))
 #+end_src
 
-** =lpe-ng--get-language-ext-lang-from-string=
-:PROPERTIES:
-:CREATED:  2026-08-03 16:30:00
-:END:
-
-#+name: 358517e9-4be8-4d63-83b0-90d640c2a3e5
-#+begin_src emacs-lisp
-  (ert-deftest test-lpe-ng--get-language-ext-lang-from-string ()
-    "Test lpe-ng--get-language-ext-lang-from-string."
-    (let ((org-babel-tangle-lang-exts '(("C" . "c") ("julia" . "jl") ("julia-vterm" . "jl"))))
-      (should (equal (lpe-ng--get-language-ext-lang-from-string "C") "c"))
-      (should (equal (lpe-ng--get-language-ext-lang-from-string "julia") "jl"))
-      (should (equal (lpe-ng--get-language-ext-lang-from-string "julia-vterm") "jl"))))
-#+end_src
-
-** =lpe-ng--get-babel-block-name=
-
-
-This function relies on =org-babel-get-src-block-info=, so it must be
-called with point located inside an Org source block. We build a
-temporary Org buffer to exercise it.
-
-#+name: d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10
-#+begin_src emacs-lisp
-  (ert-deftest test-lpe-ng--get-babel-block-name ()
-    "Test lpe-ng--get-babel-block-name returns the block name at point."
-    (let ((org-src (concat "* Heading\n"
-                           "#+name: my-block\n"
-                           "#+begin_src emacs-lisp\n"
-                           "  (+ 1 1)\n"
-                           "#+end_src\n")))
-      (with-temp-buffer
-        (org-mode)
-        (insert org-src)
-        ;; Move point inside the source block body
-        (goto-char (point-min))
-        (search-forward "(+ 1 1)")
-        (should (equal (lpe-ng--get-babel-block-name) "my-block"))
-        ;; Outside any block there is no name
-        (goto-char (point-min))
-        (should (null (lpe-ng--get-babel-block-name)))))
-    ;; A block without #+name has no name
-    (let ((org-src (concat "* Heading\n"
-                           "#+begin_src emacs-lisp\n"
-                           "  (+ 1 1)\n"
-                           "#+end_src\n")))
-      (with-temp-buffer
-        (org-mode)
-        (insert org-src)
-        (goto-char (point-min))
-        (search-forward "(+ 1 1)")
-        (should (null (lpe-ng--get-babel-block-name))))))
-#+end_src
-
-** =lpe-ng--org-entry-get=
-:PROPERTIES:
-:CREATED:  2026-08-03 17:21:20
-:END:
-
-#+name: 538d262e-5c64-4724-9985-1f2de8be195b
-#+begin_src emacs-lisp 
-  (ert-deftest test-lpe-ng--org-entry-get ()
-    "Test `lpe-ng--org-entry-get'."
-    (let ((header "
-  ,* Emacs-Lisp
-  :PROPERTIES:
-  :CREATED:  Wed Jun  7 18:26:52 2023
-  :header-args:emacs-lisp: :results silent :tangle ../lpe-setup/setup.el :exports code :tangle-mode (identity #o644) :mkdirp yes :eval no-export :comments link
-  :ID:       c9b3ad91-e442-48c0-b28f-5a6eec868ac2
-  :END:
-  ,** =lpe-ng--org-entry-get=
-  :PROPERTIES:
-  :CREATED:  Thu Jan 18 17:42:44 2024
-  :END:
-  "))
-      (with-temp-buffer
-        (org-mode)
-        (insert header)
-        (should
-         (equal (lpe-ng--org-entry-get "ID")
-                "c9b3ad91-e442-48c0-b28f-5a6eec868ac2"))
-        (should
-         (equal (lpe-ng--org-entry-get "blabla")
-                nil))
-        (should
-         (equal (lpe-ng--org-entry-get "header-args:emacs-lisp" :exports)
-                "code")))))
-#+end_src
-
-** =lpe-ng-files-ext= and =lpe-ng-files-ext-exclude-path=
+*** =lpe-ng-files-ext= and =lpe-ng-files-ext-exclude-path=
 :PROPERTIES:
 :CREATED:  2026-07-17 16:46:00
 :END:
@@ -505,7 +508,7 @@ project root differs and the assertions would fail.
   	(should (equal default all))))))
 #+end_src
 
-** =lpe-ng-*-dir=
+*** =lpe-ng-*-dir=
 :PROPERTIES:
 :CREATED:  2026-07-17 12:41:15
 :END:
@@ -528,7 +531,7 @@ project root differs and the assertions would fail.
   		 (file-name-as-directory dir)))))))
 #+end_src
 
-** =lpe-ng-babel-execute-project-files=
+*** =lpe-ng-babel-execute-project-files=
 :PROPERTIES:
 :CREATED:  2026-08-03 16:05:00
 :END:
@@ -557,7 +560,7 @@ processes all Org files in the project and executes their Babel blocks.
         (fset 'lpe-ng-project-root original-lpe-ng-project-root))))
 #+end_src
 
-** =lpe-ng-run-test=
+*** =lpe-ng-run-test=
 
 
 #+name: 4f6d8cd3-395c-40e9-98f0-3bd890923417
@@ -602,7 +605,7 @@ processes all Org files in the project and executes their Babel blocks.
           (fset 'org-babel-execute-src-block original-org-babel-execute-src-block)))))
 #+end_src
 
-** =lpe-ng-run-test-project-files=
+*** =lpe-ng-run-test-project-files=
 
 
 #+name: 76fcddda-7d4c-4154-8f37-220bae2e5384
