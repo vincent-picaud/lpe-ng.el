@@ -1,6 +1,6 @@
 #+title: README
-#+property: header-args:C_header :tangle README.h :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
-#+INFOJS_OPT: view:info toc:nil
+#+property: header-args:emacs-lisp :tangle no :mkdirp yes  :exports both :eval no-export :comments link :results none
+
 
 * Literate Programmning with Emacs (lpe-ng)
 :PROPERTIES:
@@ -44,7 +44,7 @@ Pour configurer un projet on peut utiliser
   help:dir-locals-directory-cache avant, sinon on empile les
   déclarations dans la variable help:dir-locals-set-class-variables.
 
-#+name: 0208183e-e28f-4c92-9bb2-3cdb52e23848
+#+name: da5e6214-716d-4536-847e-18c3cfdbd002
 #+begin_src emacs-lisp
   (dir-locals-set-class-variables
    'lpe-ng-projects
@@ -57,8 +57,7 @@ Pour configurer un projet on peut utiliser
 
 #+end_src
 
-#+RESULTS: 0208183e-e28f-4c92-9bb2-3cdb52e23848
-| /home/picaud/GitHub/lpe-ng.el/ | lpe-ng-projects | nil |
+
 
 
 ** Minimal working example
@@ -67,10 +66,10 @@ Pour configurer un projet on peut utiliser
 :END:
   
 #+name: 0208183e-e28f-4c92-9bb2-3cdb52e23848
-#+begin_src emacs-lisp
+#+begin_src emacs-lisp :result none
   (dir-locals-set-class-variables
    'lpe-ng-projects
-   '((org-mode . (;; example of local setting
+   '((nil . (;; example of local setting
   		(eval . (setq-local lpe-ng-publish-dir "publish"))
   		;; if the dir does not exist error when attempting to create index.org
   		(eval . (unless (f-exists-p (lpe-ng-publish-dir))
@@ -104,7 +103,7 @@ Pour configurer un projet on peut utiliser
   				       :recursive t
   				       :publishing-directory ,(lpe-ng-publish-dir)
   				       :publishing-function org-publish-attachment
-  				       :exclude "\\(.*\\/\\)?lpe-ng-setup[^\\/]*"
+  				       :exclude ,(concat (regexp-quote (lpe-ng-publish-dir)) "\\|\\(.*\\/\\)")
   				       )
 
   				      (,(lpe-ng-project-name),
@@ -129,62 +128,50 @@ From https://webusers.i3s.unice.fr/~malapert/emacs_orgmode.html
 #+begin_src emacs-lisp :results none
   (dir-locals-set-class-variables
    'lpe-ng-projects
-   '((org-mode . (;; example of local setting
-      		(eval . (setq-local lpe-ng-publish-dir "publish"))
-      		;; if the dir does not exist error when attempting to create index.org
-      		(eval . (unless (f-exists-p (lpe-ng-publish-dir))
-      			  (f-mkdir (lpe-ng-publish-dir))))
-      		(eval . (setq-local org-html-use-infojs t))
-      		(eval . (setq-local org-infojs-options
-  				    '((path . "https://orgmode.org/org-info.js")
-  				      (view . "info")
-  				      (toc . "nil"))))
-  		
-      		(eval . (setq-local org-publish-project-alist
-      				    `(
-      				      (,(concat (lpe-ng-project-name) "-org"),
-      				       :base-directory ,(lpe-ng-project-root)
-      				       :base-extension "org"
-      				       :recursive t
-      				       :publishing-directory ,(lpe-ng-publish-dir)
-      				       :publishing-function org-html-publish-to-html
-      				       ;;	 :sitemap-function my-org-publish-sitemap
-      				       :htmlize-source t
-      				       :sitemap-sort-files anti-chronologically
-      				       :exclude "\\(.*\\/\\)"
-      				       ;; Generates theindex.org + inc files 
-      				       ;; (useless ? populate project root dir)
-      				       ;; :makeindex t
-      				       
-      				       ;; Creates index.org, calls my-org-publish-sitemap to fill it
-      				       :auto-sitemap t
-      				       :sitemap-filename ,(f-join (lpe-ng-publish-dir) "index.org")
-      				       :sitemap-title ,(lpe-ng-project-name)
-      				       :html-link-home "index.html"
-    				       :html-link-up "index.html"
-    				       :table-of-contents t        ; Set this to "t" if you want a table of contents, set to "nil" disables TOC.
-    				       :toc-levels 2               ; Just the default for this project.
-    				       :section-numbers t        ; Set this to "t" if you want headings to have numbers.
-    				       :html-head-include-default-style nil
-  				       :html-head-extra
-  				       "<link rel=\"stylesheet\"
-         type=\"text/css\"
-         href=\"https://orgmode.org/worg/style/worg.css\" />"
-        				       )
+   '((nil . (;; example of local setting
+      	   (eval . (setq-local lpe-ng-publish-dir "publish"))
+      	   ;; if the dir does not exist error when attempting to create index.org
+      	   (eval . (unless (f-exists-p (lpe-ng-publish-dir))
+      		     (f-mkdir (lpe-ng-publish-dir))))
+      	   (eval . (setq-local org-html-use-infojs t))
+      	   (eval . (setq-local org-infojs-options '((view . "plain"))))
+      	   (eval . (setq-local org-publish-project-alist
+      			       `(
+      				 (,(concat (lpe-ng-project-name) "-org"),
+      				  :base-directory ,(lpe-ng-project-root)
+      				  :base-extension "org"
+      				  :recursive t
+      				  :publishing-directory ,(lpe-ng-publish-dir)
+      				  :publishing-function org-html-publish-to-html
+      				  ;;	 :sitemap-function my-org-publish-sitemap
+      				  :htmlize-source t
+      				  :sitemap-sort-files anti-chronologically
+      				  :exclude ,(concat (regexp-quote (lpe-ng-publish-dir)) "\\|\\(.*\\/\\)")
+      				  ;; Creates index.org, calls my-org-publish-sitemap to fill it
+      				  :auto-sitemap t
+      				  :sitemap-filename ,(f-join (lpe-ng-publish-dir) "index.org")
+      				  :sitemap-title ,(lpe-ng-project-name)
+      				  :html-link-home "index.html"
+    				  :html-link-up "index.html"
+    				  :table-of-contents t      ; Set this to "t" if you want a table of contents, set to "nil" disables TOC.
+    				  :toc-levels 2             ; Just the default for this project.
+    				  :section-numbers t        ; Set this to "t" if you want headings to have numbers.
+    				  :html-head-include-default-style nil
+  				  :html-head-extra "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />")
 
-      				      (,(concat (lpe-ng-project-name) "-data"),
-      				       :base-directory ,(lpe-ng-project-root)
-      				       :base-extension "nb\\|?pp\\|png\\|svg\\|eps\\|pdf"
-      				       :recursive t
-      				       :publishing-directory ,(lpe-ng-publish-dir)
-      				       :publishing-function org-publish-attachment
-      				       :exclude "\\(.*\\/\\)?lpe-ng-setup[^\\/]*"
-      				       )
+      				 (,(concat (lpe-ng-project-name) "-data"),
+      				  :base-directory ,(lpe-ng-project-root)
+      				  :base-extension "nb\\|?pp\\|png\\|svg\\|eps\\|pdf"
+      				  :recursive t
+      				  :publishing-directory ,(lpe-ng-publish-dir)
+      				  :publishing-function org-publish-attachment
+      				  :exclude ,(concat (regexp-quote (lpe-ng-publish-dir)) "\\|\\(.*\\/\\)")
+      				  )
 
-      				      (,(lpe-ng-project-name),
-      				       :components (,(concat (lpe-ng-project-name) "-org") ,(concat (lpe-ng-project-name) "-data"))
-      				       )))
-      		      )))))
+      				 (,(lpe-ng-project-name),
+      				  :components (,(concat (lpe-ng-project-name) "-org") ,(concat (lpe-ng-project-name) "-data"))
+      				  )))
+      		 )))))
 
   ;; Remove old association (via internal function)
   (setq dir-locals-directory-cache nil)
