@@ -1,10 +1,4 @@
-:PROPERTIES:
-:ID:       8cbeae97-0d6c-4e4e-bab5-04a5cb388a78
-:header-args:emacs-lisp: :exports code :eval no-export :exports code :results silent :mkdirp t :tangle lpe-ng.el :comments link 
-:END:
 #+title: lpe-ng.org
-#+options: H:5 toc:t num:t \n:nil ::t |:t ^:{} -:t f:t *:t tex:t d:t
-
 
 * Introduction
 :PROPERTIES:
