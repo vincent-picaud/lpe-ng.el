@@ -152,13 +152,9 @@ Pour configurer un projet on peut utiliser
     				       :auto-sitemap t
     				       :sitemap-filename ,(f-join (lpe-ng-publish-dir) "index.org")
     				       :sitemap-title ,(lpe-ng-project-name)
-    				       :html-preamble
-  				       "<nav>
-    <a href=\"index.html\">Home</a>
-    <a href=\"about.html\">About</a>
-    <a href=\"projects.html\">Projects</a>
-  </nav>"
-    				       )
+    				       :html-link-home "index.html"
+  				       :html-link-up "index.html"
+      				       )
 
     				      (,(concat (lpe-ng-project-name) "-data"),
     				       :base-directory ,(lpe-ng-project-root)
