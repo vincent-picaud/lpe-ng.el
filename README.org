@@ -128,6 +128,7 @@ From https://webusers.i3s.unice.fr/~malapert/emacs_orgmode.html
   (setq dir-locals-directory-cache nil)
   ;; for my tests
   (dir-locals-set-directory-class (f-dirname (buffer-file-name)) 'lpe-ng-projects)
+  (dir-locals-set-directory-class "/home/picaud/GitHub/DeconvBandMatrix.jl" 'lpe-ng-projects)
 #+end_src
 
 *** Example
@@ -142,6 +143,13 @@ From https://webusers.i3s.unice.fr/~malapert/emacs_orgmode.html
 
 #+property: header-args:julia-vterm :tangle no :mkdirp yes :session README :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 
+#+name: 1cc57710-1580-4e85-9765-08c81a4ae83f
+#+begin_src julia-vterm
+   2+1
+#+end_src
+
+#+RESULTS: 1cc57710-1580-4e85-9765-08c81a4ae83f
+: 3
 
 #+name: 58ee1a15-ee11-493a-a335-238f5817b3f3
 #+begin_src julia-vterm :results graphics file :file (lpe-ng-to-generated-rel "png") :var file=(lpe-ng-to-generated "png") :exports results
