@@ -1,0 +1,14 @@
+# -*- mode: snippet -*-
+# key: <C
+# name: julia-vterm use local package 
+# --
+#+name: `(org-id-uuid)`
+#+begin_src julia-vterm :var dir=(file-name-directory buffer-file-name)
+   using Pkg
+   Pkg.activate(dir)
+   
+   using Revise
+   using `(f-no-ext (lpe-ng-project-name))`
+   
+   $0
+#+end_src

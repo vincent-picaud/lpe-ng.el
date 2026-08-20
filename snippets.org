@@ -154,6 +154,8 @@ Note: a possible configuration is
 :CREATED:  2026-08-04 17:10:03
 :END:
 
+Création d'un bloque de code.
+
 *** Emacs-lisp
 
 #+name: 5204bf89-ba7d-45e6-989b-fe7de29d6eab
@@ -196,6 +198,25 @@ Note: a possible configuration is
      $0
   ,#+end_src
 #+end_src
+
+#+name: 0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe
+#+begin_src yasnippet :tangle snippets/org-mode/<C_julia-vterm_loc_package :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: julia-vterm use local package 
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src julia-vterm :var dir=(file-name-directory buffer-file-name)
+     using Pkg
+     Pkg.activate(dir)
+     
+     using Revise
+     using `(f-no-ext (lpe-ng-project-name))`
+     
+     $0
+  ,#+end_src
+#+end_src
+
 
 *** C
 :PROPERTIES:
