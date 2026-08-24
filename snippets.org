@@ -41,7 +41,7 @@ For snippet expansion =`(progn ... "")`= avoid the =t= returned value to be inse
   ,#+print_bibliography:
 #+end_src
 
-
+- TODO : ajouter un template P_sandbox qui n'a pas les tests mais ajoute [[id:e2070d99-8a6e-4b21-8aa1-da80d4a2a14a::0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe][0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe.]]
 ** Define page =#+property=, =<p=
 :PROPERTIES:
 :CREATED:  2026-08-04 15:22:11
@@ -173,6 +173,7 @@ Création d'un bloque de code.
 *** Julia
 :PROPERTIES:
 :CREATED:  2026-08-04 17:10:24
+:ID:       e2070d99-8a6e-4b21-8aa1-da80d4a2a14a
 :END:
 
 #+name: 99f478a8-0fa3-4896-aea6-fe66e5b180cf
