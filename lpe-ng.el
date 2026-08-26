@@ -427,6 +427,65 @@ If the buffer does not exist returns nil"
 	(kill-buffer julia-vterm-buffer))))
 ;; b707b45b-477a-45a8-adfb-5f4bf012465b ends here
 
+;; [[file:lpe-ng.org::8e4e64c2-6b47-4534-bcac-281fa15531e7][8e4e64c2-6b47-4534-bcac-281fa15531e7]]
+(defun lpe-ng--require-org-roam ()
+  "Load Org-roam or signal an error if it is unavailable."
+  (unless (require 'org-roam nil t)
+    (user-error "Org-roam is not available")))
+;; 8e4e64c2-6b47-4534-bcac-281fa15531e7 ends here
+
+;; [[file:lpe-ng.org::502b3f5f-7fc2-485c-a61c-2c73e1b71a26][502b3f5f-7fc2-485c-a61c-2c73e1b71a26]]
+(declare-function org-roam-db-sync "org-roam")
+;; 502b3f5f-7fc2-485c-a61c-2c73e1b71a26 ends here
+
+;; [[file:lpe-ng.org::d7fcdf02-734a-4b48-97a3-2d9a58816834][d7fcdf02-734a-4b48-97a3-2d9a58816834]]
+(defun lpe-ng-set-roam-dir-project-root ()
+  "Configure Org-roam for the current project.
+
+Set `org-roam-directory` to the current project root, obtained from
+`lpe-ng-project-root`, and set `org-roam-db-location` to the
+`.org-roam.db` file located in that directory.
+
+Synchronize the Org-roam database with `org-roam-db-sync` when the
+project root changes or when the database does not yet exist.
+
+If the project root cannot be determined, signal a `user-error`.
+
+When called interactively, display the configured Org-roam directory
+and database location in the echo area.
+
+Return the value of `org-roam-directory`."
+  (interactive)
+  (lpe-ng--require-org-roam)
+  (let ((root-dir (lpe-ng-project-root)))
+    (if (not root-dir)
+        (user-error "Cannot determine the current project root")
+      (let* ((roam-dir (file-name-as-directory root-dir))
+             (db-location (f-join roam-dir ".org-roam.db"))
+             (directory-changed-p
+              (or (null org-roam-directory)
+                  (not (equal (file-truename org-roam-directory)
+                              (file-truename roam-dir)))))
+             (db-exists-p (file-exists-p db-location)))
+
+        ;; Configure Org-roam for the current project.
+        (setq org-roam-directory roam-dir
+              org-roam-db-location db-location)
+
+        ;; Synchronize only when the project changed or the database
+        ;; does not exist yet.
+        (when (or directory-changed-p
+                  (not db-exists-p))
+          (org-roam-db-sync))
+
+        (when (called-interactively-p 'interactive)
+          (message "Org-roam: %s (database: %s)"
+                   org-roam-directory
+                   org-roam-db-location))
+
+        org-roam-directory))))
+;; d7fcdf02-734a-4b48-97a3-2d9a58816834 ends here
+
 ;; [[file:lpe-ng.org::6520a7db-dd51-4c04-b7f8-5e12396c6e50][6520a7db-dd51-4c04-b7f8-5e12396c6e50]]
 ;; See https://chatgpt.com/share/6a6736b2-5d0c-83eb-9aa0-ec2a3d6c0458
 (declare-function yas-load-directory "yasnippet")

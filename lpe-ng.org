@@ -1,4 +1,8 @@
+:PROPERTIES:
+:ID:       eed5856a-2a1e-4c9c-8533-f8b885fba9ff
+:END:
 #+title: lpe-ng.org
+#+property: header-args:emacs-lisp :tangle lpe-ng.el :mkdirp yes :exports code :eval no-export :comments link :tangle-mode (identity #o444)
 
 * Introduction
 :PROPERTIES:
@@ -722,6 +726,91 @@ to the current julia-vterm session.
   	(kill-buffer julia-vterm-buffer))))
 #+end_src
 
+** Org-Roam (if available)
+:PROPERTIES:
+:ID:       18d718f7-3742-4452-bee0-68e9f33785dd
+:END:
+
+It is not necessary to have =org-roam= installed to use =lpe-ng=.
+
+*** =lpe-ng--require-org-roam=
+:PROPERTIES:
+:ID:       153cda9d-119e-4c67-8dc5-3b47c854eb34
+:END:
+
+Load Org-roam or signal an error if it is unavailable.
+
+#+name: 8e4e64c2-6b47-4534-bcac-281fa15531e7
+#+begin_src emacs-lisp
+  (defun lpe-ng--require-org-roam ()
+    "Load Org-roam or signal an error if it is unavailable."
+    (unless (require 'org-roam nil t)
+      (user-error "Org-roam is not available")))
+#+end_src
+
+*** =lpe-ng-set-roam-dir-project-root=
+:PROPERTIES:
+:ID:       e7cd9cfc-ddbd-427a-9527-2784bf69da35
+:END:
+
+Tells the Emacs byte-compiler that =org-roam-db-sync= is a function
+defined in org-roam, avoiding an “unknown function” warning without
+loading Org-roam.
+
+#+name: 502b3f5f-7fc2-485c-a61c-2c73e1b71a26
+#+begin_src emacs-lisp
+  (declare-function org-roam-db-sync "org-roam")
+#+end_src
+
+#+name: d7fcdf02-734a-4b48-97a3-2d9a58816834
+#+begin_src emacs-lisp
+  (defun lpe-ng-set-roam-dir-project-root ()
+    "Configure Org-roam for the current project.
+
+  Set `org-roam-directory` to the current project root, obtained from
+  `lpe-ng-project-root`, and set `org-roam-db-location` to the
+  `.org-roam.db` file located in that directory.
+
+  Synchronize the Org-roam database with `org-roam-db-sync` when the
+  project root changes or when the database does not yet exist.
+
+  If the project root cannot be determined, signal a `user-error`.
+
+  When called interactively, display the configured Org-roam directory
+  and database location in the echo area.
+
+  Return the value of `org-roam-directory`."
+    (interactive)
+    (lpe-ng--require-org-roam)
+    (let ((root-dir (lpe-ng-project-root)))
+      (if (not root-dir)
+          (user-error "Cannot determine the current project root")
+        (let* ((roam-dir (file-name-as-directory root-dir))
+               (db-location (f-join roam-dir ".org-roam.db"))
+               (directory-changed-p
+                (or (null org-roam-directory)
+                    (not (equal (file-truename org-roam-directory)
+                                (file-truename roam-dir)))))
+               (db-exists-p (file-exists-p db-location)))
+
+          ;; Configure Org-roam for the current project.
+          (setq org-roam-directory roam-dir
+                org-roam-db-location db-location)
+
+          ;; Synchronize only when the project changed or the database
+          ;; does not exist yet.
+          (when (or directory-changed-p
+                    (not db-exists-p))
+            (org-roam-db-sync))
+
+          (when (called-interactively-p 'interactive)
+            (message "Org-roam: %s (database: %s)"
+                     org-roam-directory
+                     org-roam-db-location))
+
+          org-roam-directory))))
+#+end_src
+
 ** Snippets
 
 
@@ -754,6 +843,7 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
   (with-eval-after-load 'yasnippet
     (lpe-ng--load-snippets))
 #+end_src
+
 
 *** Footer                                                            :noexport:
 #+name: ab243d7c-91f6-42ac-8e74-55b14104683e
