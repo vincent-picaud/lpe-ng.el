@@ -742,7 +742,7 @@ It is not necessary to have =org-roam= installed to use =lpe-ng=.
 Load Org-roam or signal an error if it is unavailable.
 
 #+name: 8e4e64c2-6b47-4534-bcac-281fa15531e7
-#+begin_src emacs-lisp :tangle no
+#+begin_src emacs-lisp 
   (defun lpe-ng--require-org-roam ()
     "Load Org-roam or signal an error if it is unavailable."
     (unless (require 'org-roam nil t)
@@ -762,14 +762,14 @@ defined in org-roam, avoiding an “unknown function” warning without
 loading Org-roam.
 
 #+name: 502b3f5f-7fc2-485c-a61c-2c73e1b71a26
-#+begin_src emacs-lisp :tangle no
+#+begin_src emacs-lisp 
   (declare-function org-roam-db-sync "org-roam")
 #+end_src
 
 #+RESULTS: 502b3f5f-7fc2-485c-a61c-2c73e1b71a26
 
 #+name: d7fcdf02-734a-4b48-97a3-2d9a58816834
-#+begin_src emacs-lisp :tangle no
+#+begin_src emacs-lisp 
   (defun lpe-ng-set-roam-dir-project-root ()
     "Configure Org-roam for the current project.
 
