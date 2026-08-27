@@ -41,6 +41,7 @@ New version of =lpe.el=, =lpe-ng.el=.
   ;;; Code:
   (require 'project)
   (require 'f)
+  (require 'org)
   (require 'ob-core)
   (require 'yasnippet)
 #+end_src
@@ -748,6 +749,9 @@ Load Org-roam or signal an error if it is unavailable.
       (user-error "Org-roam is not available")))
 #+end_src
 
+#+RESULTS: 8e4e64c2-6b47-4534-bcac-281fa15531e7
+: lpe-ng--require-org-roam
+
 *** =lpe-ng-set-roam-dir-project-root=
 :PROPERTIES:
 :ID:       e7cd9cfc-ddbd-427a-9527-2784bf69da35
@@ -761,6 +765,8 @@ loading Org-roam.
 #+begin_src emacs-lisp
   (declare-function org-roam-db-sync "org-roam")
 #+end_src
+
+#+RESULTS: 502b3f5f-7fc2-485c-a61c-2c73e1b71a26
 
 #+name: d7fcdf02-734a-4b48-97a3-2d9a58816834
 #+begin_src emacs-lisp
@@ -811,6 +817,9 @@ loading Org-roam.
           org-roam-directory))))
 #+end_src
 
+#+RESULTS: d7fcdf02-734a-4b48-97a3-2d9a58816834
+: lpe-ng-set-roam-dir-project-root
+
 ** Snippets
 
 
@@ -843,6 +852,8 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
   (with-eval-after-load 'yasnippet
     (lpe-ng--load-snippets))
 #+end_src
+
+#+RESULTS: 6520a7db-dd51-4c04-b7f8-5e12396c6e50
 
 
 *** Footer                                                            :noexport:

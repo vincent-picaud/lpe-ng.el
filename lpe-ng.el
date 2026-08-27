@@ -19,6 +19,7 @@
 ;;; Code:
 (require 'project)
 (require 'f)
+(require 'org)
 (require 'ob-core)
 (require 'yasnippet)
 
