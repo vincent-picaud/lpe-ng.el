@@ -5,16 +5,10 @@
 #+property: header-args:emacs-lisp :tangle lpe-ng.el :mkdirp yes :exports code :eval no-export :comments link :tangle-mode (identity #o444)
 
 * Introduction
-:PROPERTIES:
-:CREATED:: 2026-06-20 19:14:44
-:END:
 
 New version of =lpe.el=, =lpe-ng.el=.
 
 * Code
-:PROPERTIES:
-:CREATED:: 2026-06-20 19:14:44
-:END:
 
 ** Preamble                                                         :noexport:
 
@@ -47,9 +41,6 @@ New version of =lpe.el=, =lpe-ng.el=.
 #+end_src
 
 ** Customization                                               :customization:
-:PROPERTIES:
-:CREATED:  2026-07-17 13:49:04
-:END:
 
 This place contains variables that the user can customize.
 
@@ -61,9 +52,6 @@ This place contains variables that the user can customize.
 #+end_src
 
 *** Directories                                                  :customization:
-:PROPERTIES:
-:CREATED:  2026-07-17 13:50:20
-:END:
 
 Some directories often present in project with their default value.
 
@@ -92,7 +80,6 @@ Some directories often present in project with their default value.
 
 **** As functions 
 :PROPERTIES:
-:CREATED:  2026-08-04 13:10:38
 :ID:       851e0663-7fbd-42a8-a53e-a7661c2e99df
 :END:
 #+name: 541e4d04-9cd7-484e-8d09-ae1e2310b0f6
@@ -115,9 +102,6 @@ Some directories often present in project with their default value.
     #+end_src
 
 *** Ignored paths                                                :customization:
-:PROPERTIES:
-:CREATED:  2026-07-17 16:11:48
-:END:
 Here is the list of subdirectories we usually ignore. The user can
 add extra directories to ignore. The most common use case is when the project include git
 submodules.
@@ -131,14 +115,8 @@ submodules.
 #+end_src
 
 ** Helpers
-:PROPERTIES:
-:CREATED:  2026-08-05 10:58:15
-:END:
 
 *** =lpe-ng--get-babel-block-lang=                                      
-:PROPERTIES:
-:CREATED:  2026-08-03 18:00:00
-:END:
 
 This function retrieves the language of the current Babel block at point.
 It extracts the language identifier from the block's metadata, which is used
@@ -152,9 +130,6 @@ to determine the appropriate file extension for tangling.
 #+end_src
 
 *** =lpe-ng--get-language-ext-lang-from-string/Symbol=                  
-:PROPERTIES:
-:CREATED:  2026-08-03 16:28:00
-:END:
 
 Retrieve language ext from language
 
@@ -171,9 +146,6 @@ Retrieve language ext from language
 #+end_src
 
 *** =lpe-ng--get-babel-block-lang-ext=                                  
-:PROPERTIES:
-:CREATED:  2026-08-03 18:00:00
-:END:
 
 This function retrieves the file extension associated with the current Babel block's language.
 It uses =lpe-ng--get-babel-block-lang= to get the language and then looks up the
@@ -187,9 +159,6 @@ corresponding file extension in =org-babel-tangle-lang-exts=.
 #+end_src
 
 *** =lpe-ng--src-block-create-filename-with-ext=                        
-:PROPERTIES:
-:CREATED:  2026-08-03 18:00:00
-:END:
 
 This function creates a filename for tangling a source block. It constructs the filename
 by combining the base name of the current buffer (or a provided filename) with the
@@ -218,9 +187,6 @@ file has the correct extension for its language.
 #+end_src
 
 *** =lpe-ng--org-entry-get=                                             
-:PROPERTIES:
-:CREATED:  2026-08-03 17:21:20
-:END:
 
 Retrieve the value of a property for the current Org mode entry, optionally extracting a specific header argument.
 
@@ -244,9 +210,6 @@ Retrieve the value of a property for the current Org mode entry, optionally extr
 #+end_src
 
 *** =lpe-ng--subdir-mirror-path=
-:PROPERTIES:
-:CREATED:  2026-08-03 18:00:00
-:END:
 
 This function transforms a file path relative to the project root into a new path
 under a specified destination directory, while preserving the relative structure.
@@ -314,21 +277,12 @@ absolute file paths without modifying either input list.
 #+end_src
 
 ** Functions
-:PROPERTIES:
-:CREATED:  2026-08-05 10:41:52
-:END:
 
 *** Misc information
-:PROPERTIES:
-:CREATED:  2026-08-05 10:52:12
-:END:
 
 Also see [[id:851e0663-7fbd-42a8-a53e-a7661c2e99df][doc, data etc... access]]
 
 **** =lpe-ng-project-root=
-:PROPERTIES:
-:CREATED:  2026-07-17 12:34:47
-:END:
 
 Return the project root directory as an absolute path.
 
@@ -360,14 +314,8 @@ Return the project name.
 
 
 *** Exported filename
-:PROPERTIES:
-:CREATED:  2026-08-05 10:48:08
-:END:
 
 **** =lpe-ng-tangle-here=
-:PROPERTIES:
-:CREATED:  2026-08-03 18:00:00
-:END:
 
 This function generates a filename for tangling a Babel source block in the same directory
 as the current buffer. It uses the current buffer's filename (without extension) and appends
@@ -386,9 +334,6 @@ tangling source blocks to files with the correct naming and location.
 #+end_src
 
 **** =lpe-ng-tangle-to-test=
-:PROPERTIES:
-:CREATED:  2026-08-03 18:00:00
-:END:
 
 This function generates a filename for tangling a Babel source block into the test/ directory.
 It uses the current buffer's filename (without extension) and appends the appropriate file
@@ -442,9 +387,6 @@ some tools, like PlantUML, generate an error if the path does not exist.
 #+end_src
 
 *** Collect files
-:PROPERTIES:
-:CREATED:  2026-08-05 10:47:21
-:END:
 
 **** =lpe-ng-files-ext=
 
@@ -469,9 +411,6 @@ returns absolute paths.
 #+end_src
 
 **** =lpe-ng-files-ext-exclude-path=
-:PROPERTIES:
-:CREATED:  2026-07-17 16:31:00
-:END:
 
 Finally this is the function that returns the filtered list of
 files. Default arguments are =ext = "org"= and =excluded-paths =
@@ -488,14 +427,8 @@ lpe-ng-excluded-paths=. This function is often used to process all
 #+end_src
 
 ** Interactive functions
-:PROPERTIES:
-:CREATED:  2026-07-17 16:42:37
-:END:
 
 *** =lpe-ng-tangle-project-files=
-:PROPERTIES:
-:CREATED:  2026-07-17 16:42:49
-:END:
 
 This function tangles all file of a project.
 
@@ -514,9 +447,6 @@ This function tangles all file of a project.
 #+end_src
 
 *** =lpe-ng-babel-execute-project-files=
-:PROPERTIES:
-:CREATED:  2026-08-03 16:00:00
-:END:
 
 This function executes all Org Babel code blocks in the current project.
 
@@ -563,9 +493,6 @@ This function executes all Org Babel code blocks in the current project.
 #+end_src
 
 *** =lpe-ng-run-test=
-:PROPERTIES:
-:CREATED:  2026-08-03 16:00:00
-:END:
 
 It is a good habit to define a test block by org mode document. Simply
 name it =test= and you can use this function, that locates the src
@@ -581,9 +508,6 @@ block and run it.
 #+end_src
 
 *** =lpe-ng-run-test-project-files=
-:PROPERTIES:
-:CREATED:  2026-08-03 16:00:00
-:END:
 
 A slight variation of the previous function where we run all test
 blocks of a project.
@@ -606,9 +530,6 @@ blocks of a project.
 #+end_src
 
 *** =lpe-ng-find-file-at-point-with-line=
-:PROPERTIES:
-:CREATED:  2026-08-03 15:51:20
-:END:
 
 #+name: 4cdd699a-cbcf-48ad-b39c-c2b95c0cc936
 #+begin_src emacs-lisp
@@ -625,9 +546,6 @@ blocks of a project.
 #+end_src
 
 *** =lpe-ng-org-babel-tangle-jump-to-src=
-:PROPERTIES:
-:CREATED:  2026-08-03 18:59:55
-:END:
 
 Jump from an Org Babel source block to the corresponding location in
 its tangled file, preserving the current line position within the
@@ -680,9 +598,6 @@ block.
 #+end_src
 
 ** Language specific
-:PROPERTIES:
-:CREATED:  2026-08-05 10:51:36
-:END:
 
 *** Julia
 
@@ -863,9 +778,6 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
 #+end_src
 
 * Tests                                                            :noexport:
-:PROPERTIES:
-:CREATED:  2026-07-17 13:06:15
-:END:
 
 #+name: 3a98b760-f02e-4f9e-b883-d29e95b86063
 #+begin_src makefile :tangle Makefile :eval no
@@ -897,9 +809,6 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
 #+end_src
 
 * References
-:PROPERTIES:
-:CREATED:: 2026-06-20 19:14:44
-:END:
 
 #+cite_export: csl
 #+print_bibliography:

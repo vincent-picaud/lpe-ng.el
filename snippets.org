@@ -43,14 +43,8 @@ For snippet expansion =`(progn ... "")`= avoid the =t= returned value to be inse
 
 - TODO : ajouter un template P_sandbox qui n'a pas les tests mais ajoute [[id:e2070d99-8a6e-4b21-8aa1-da80d4a2a14a::0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe][0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe.]]
 ** Define page =#+property=, =<p=
-:PROPERTIES:
-:CREATED:  2026-08-04 15:22:11
-:END:
 
 *** Julia
-:PROPERTIES:
-:CREATED:  2026-08-04 16:35:36
-:END:
 #+name: 0a9325fd-f44c-4576-b649-202b062fb8c3
 #+begin_src yasnippet :tangle snippets/org-mode/<p_julia-vterm :mkdirp t :comments no
   # -*- mode: snippet -*-
@@ -70,14 +64,8 @@ For snippet expansion =`(progn ... "")`= avoid the =t= returned value to be inse
 #+end_src
 
 *** C / C++
-:PROPERTIES:
-:CREATED:  2026-08-04 16:35:41
-:END:
 
 **** TODO Configuration 
-:PROPERTIES:
-:CREATED:  2026-08-04 16:48:30
-:END:
 
 - [ ] configuration code must be added to =lpe-ng.el= package
 - [ ] C++ code
@@ -136,9 +124,6 @@ Note: a possible configuration is
 #+end_src
 
 *** Emacs-lisp
-:PROPERTIES:
-:CREATED:  2026-08-04 17:08:20
-:END:
 
 #+name: f1ab654a-824a-4cd3-95fa-14ac9eb4db99
 #+begin_src yasnippet :tangle snippets/org-mode/<p_el :mkdirp t :comments no
@@ -150,9 +135,6 @@ Note: a possible configuration is
 #+end_src
 
 ** Babel =<C=
-:PROPERTIES:
-:CREATED:  2026-08-04 17:10:03
-:END:
 
 Création d'un bloque de code.
 
@@ -172,7 +154,6 @@ Création d'un bloque de code.
 
 *** Julia
 :PROPERTIES:
-:CREATED:  2026-08-04 17:10:24
 :ID:       e2070d99-8a6e-4b21-8aa1-da80d4a2a14a
 :END:
 
@@ -220,9 +201,6 @@ Création d'un bloque de code.
 
 
 *** C
-:PROPERTIES:
-:CREATED:  2026-08-04 17:17:04
-:END:
 
 #+name: 70351205-68a0-4c1a-b557-418760c837f2
 #+begin_src yasnippet :tangle snippets/org-mode/<C_C_src :mkdirp t :comments no
@@ -251,9 +229,6 @@ Création d'un bloque de code.
 #+end_src
 
 ** Babel, graphical output =<CG=
-:PROPERTIES:
-:CREATED:  2026-08-04 17:24:56
-:END:
 
 Graphical output specializations
 
