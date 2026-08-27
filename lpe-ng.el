@@ -428,6 +428,25 @@ If the buffer does not exist returns nil"
 	(kill-buffer julia-vterm-buffer))))
 ;; b707b45b-477a-45a8-adfb-5f4bf012465b ends here
 
+;; [[file:lpe-ng.org::6520a7db-dd51-4c04-b7f8-5e12396c6e50][6520a7db-dd51-4c04-b7f8-5e12396c6e50]]
+;; See https://chatgpt.com/share/6a6736b2-5d0c-83eb-9aa0-ec2a3d6c0458
+(declare-function yas-load-directory "yasnippet")
+
+  ;;;###autoload
+(defun lpe-ng--load-snippets ()
+  "Load the bundled YASnippet snippets directory."
+  (let ((dir (f-join (f-dirname (f-this-file)) "snippets")))
+    (unless (featurep 'yasnippet)
+      (error "Expect yasnippet to be loaded"))
+    (unless (f-directory-p dir)
+      (error "Missing snippets directory: %s" dir))
+    (yas-load-directory dir t)))
+
+  ;;;###autoload
+(with-eval-after-load 'yasnippet
+  (lpe-ng--load-snippets))
+;; 6520a7db-dd51-4c04-b7f8-5e12396c6e50 ends here
+
 ;; [[file:lpe-ng.org::ab243d7c-91f6-42ac-8e74-55b14104683e][ab243d7c-91f6-42ac-8e74-55b14104683e]]
 (provide 'lpe-ng)
 ;; ab243d7c-91f6-42ac-8e74-55b14104683e ends here

@@ -834,10 +834,11 @@ The snippet definitions themselves live in =snippets.org= and are
 tangled into =snippets/...= by =make snippets= (see the Makefile).
 
 #+name: 6520a7db-dd51-4c04-b7f8-5e12396c6e50
-#+begin_src emacs-lisp :tangle no
+#+begin_src emacs-lisp 
   ;; See https://chatgpt.com/share/6a6736b2-5d0c-83eb-9aa0-ec2a3d6c0458
   (declare-function yas-load-directory "yasnippet")
 
+    ;;;###autoload
   (defun lpe-ng--load-snippets ()
     "Load the bundled YASnippet snippets directory."
     (let ((dir (f-join (f-dirname (f-this-file)) "snippets")))
@@ -847,6 +848,7 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
         (error "Missing snippets directory: %s" dir))
       (yas-load-directory dir t)))
 
+    ;;;###autoload
   (with-eval-after-load 'yasnippet
     (lpe-ng--load-snippets))
 #+end_src
