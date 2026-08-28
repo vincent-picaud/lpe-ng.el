@@ -51,7 +51,9 @@ Pour configurer un projet on peut utiliser
 
 
 
-** Minimal working example
+** Minimal working example                                               :Bad:
+
+A priori not the right solution
 
 From https://webusers.i3s.unice.fr/~malapert/emacs_orgmode.html
 
@@ -208,3 +210,16 @@ org-export-html-use-infojs
 #+end_src
 (org-publish-get-project-from-filename
  (expand-file-name "~/GitHub/lpe-ng.el/test/test.org"))
+
+* TODO [/]
+- [ ] Functionalities for DIR with associated functions =tangle-dir=
+  etc... The objective is to allow thing like
+  #+begin_src org
+    ,#+begin_src julia-vterm :var dir=(org-entry-get nil "DIR" t)
+      using Pkg
+      Pkg.activate(dir)
+
+      using ...
+    ,#+end_src
+  #+end_src
+  to create local environment.
