@@ -735,8 +735,11 @@ loading Org-roam.
 #+RESULTS: d7fcdf02-734a-4b48-97a3-2d9a58816834
 : lpe-ng-set-roam-dir-project-root
 
-** Snippets
+** Snippets [0/1]
 
+- [ ] Note taken on [2026-08-28 Fri 15:52] \\
+  Ne marche toujours pas : les snippets ne sont pas chargées quand
+  on utilise le paquet
 
 YASnippet support: load the bundled =snippets/= directory (one file
 per snippet, inside a major-mode subdirectory) when =yasnippet= is
