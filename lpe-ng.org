@@ -431,6 +431,12 @@ lpe-ng-excluded-paths=. This function is often used to process all
 
 *** =lpe-ng-create-DIR-property=
 
+This function creates a directory based on the current buffer's
+filename (without extension) and adds a =DIR= property at the file
+level in Org mode. The directory path is relative to the project
+root. This is useful for organizing project files and ensuring proper
+directory structure for tangling or other operations.
+
 #+name: 95ad4623-9173-46d0-b9c9-ee09eb5b516b
 #+begin_src emacs-lisp
   (defun lpe-ng-create-DIR-property ()
