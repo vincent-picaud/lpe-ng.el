@@ -314,7 +314,7 @@ Return the project name.
 #+end_src
 
 
-*** Exported filename
+*** Computed filename
 
 **** =lpe-ng-tangle-here=
 
