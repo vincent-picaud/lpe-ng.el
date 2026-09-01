@@ -118,6 +118,16 @@ submodules.
 
 ** Helpers
 
+*** =lpe-ng--is-simple-name-p=
+
+#+name: f291372a-6a18-4992-aebf-fd3fa10583f2
+#+begin_src emacs-lisp
+  (defun lpe-ng--is-simple-name-p (path)
+    "Return t if PATH is a single component name (e.g., \"toto\").
+  Return nil if it contains directory structures (e.g., \"titi/toto\")."
+    (string= path (f-filename path)))
+#+end_src
+
 *** =lpe-ng--get-babel-block-lang=                                      
 
 This function retrieves the language of the current Babel block at point.
@@ -162,16 +172,20 @@ corresponding file extension in =org-babel-tangle-lang-exts=.
 
 *** =lpe-ng--src-block-create-filename-with-ext=                        
 
-This function creates a filename for tangling a source block. It constructs the filename
-by combining the base name of the current buffer (or a provided filename) with the
-file extension derived from the Babel block's language. This ensures that the tangled
-file has the correct extension for its language.
+This function creates a filename for tangling a source block. It
+constructs the filename by combining the base name of the current
+buffer (or a provided filename) with the file extension derived from
+the Babel block's language (if ext is =nil=). This ensures that the
+tangled file has the correct extension for its language.
 
-#+name: lpe-ng--src-block-create-filename-with-ext
+- CAVEAT :: if =filename= is not present, this function returns an
+  absolute path.
+  
+#+name: 1609827c-354f-4470-9b1b-ffeb134f484f
 #+begin_src emacs-lisp
   (defun lpe-ng--src-block-create-filename-with-ext (&optional filename ext)
-    "Create tangled filename.
-  If FILENAME is nil, use buffer-file-name.
+    "Create tangled filename (as absolute path).
+  If FILENAME is nil, use buffer-file-name (absolute path).
   If EXT is nil, use the one deduced by language."
     (let ((filename (or filename (f-no-ext (buffer-file-name))))
           (ext (or ext (lpe-ng--get-babel-block-lang-ext))))
@@ -180,6 +194,8 @@ file has the correct extension for its language.
 
 *** =lpe-ng--get-babel-block-name=                                      
 
+Returns babel block's name
+
 #+name: d28621dd-df48-45fb-8dc0-e87d3c30fd21
 #+begin_src emacs-lisp
   (defun lpe-ng--get-babel-block-name ()
@@ -187,6 +203,20 @@ file has the correct extension for its language.
     (let ((info (org-babel-get-src-block-info t)))
       (nth 4 info)))
 #+end_src
+
+As before but trigger an error if name is not defined
+
+#+name: a7a8f8ec-e590-45dd-9e04-31be5135d33a
+#+begin_src emacs-lisp
+  (defun lpe-ng--get-babel-block-name-err ()
+    (let ((babel-block-name (lpe-ng--get-babel-block-name)))
+      (unless babel-block-name
+        (error "Babel src block does not have #+name"))
+      babel-block-name))
+#+end_src
+
+#+RESULTS: a7a8f8ec-e590-45dd-9e04-31be5135d33a
+: lpe-ng--get-babel-block-name-err
 
 *** =lpe-ng--org-entry-get=                                             
 
@@ -325,7 +355,7 @@ the appropriate file extension based on the Babel block's language. This is usef
 tangling source blocks to files with the correct naming and location.
 
 #+name: lpe-ng-tangle-here
-#+begin_src emacs-lisp
+#+begin_src emacs-lisp 
   (defun lpe-ng-tangle-here (&optional filename ext)
     "Tangle Babel source block here, taking into account language extension.
   Usage example:
@@ -401,34 +431,14 @@ project-specific directories.
    "Generate a filename with EXT as extension (to be stored in DIR/).
   DIR is retrieved from the current Org entry's DIR property.
   The filename is built from the current buffer's filename and the Babel block name.
-  Raises an error if DIR property is missing or if the Babel block has no name.
-
-  Usage example:
-  ,#+name: XXX
-  ,#+begin_src julia :tangle (lpe-ng-tangle-to-DIR) :var file=(lpe-ng-to-DIR \"png\")
-    ,# ...
-  ,#+end_src"
-    (let ((babel-block-name (lpe-ng--get-babel-block-name)))
-      (unless babel-block-name
-        (error "Babel src block does not have #+name"))
-      (let* ((dir (org-entry-get nil "DIR" t))
-             (my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext))))
-        (unless (and dir (stringp dir) (not (string-empty-p dir)))
-          (error "DIR property is missing or empty for the current Org entry"))
-        (let* ((my-path-filename (f-join dir my-filename))
-               (my-path (f-parent my-path-filename)))
-          (unless (f-dir-p my-path)
-            (f-mkdir-full-path my-path))
-          my-path-filename))))
-
-  (defun lpe-ng-to-DIR-rel (ext)
-    "Return a relative path for `lpe-ng-to-DIR`.
-  Useful for Org mode export and publishing."
-    (f-relative (lpe-ng-to-DIR ext) (f-parent (f-this-file))))
+  Raises an error if DIR property is missing or if the Babel block has no name."
+ (let ((dir (org-entry-get nil "DIR" t))
+  	(babel-block-name (lpe-ng--get-babel-block-name-err)))
+      (unless (and dir (stringp dir) (not (string-empty-p dir)))
+        (error "DIR property is missing or empty for the current Org entry"))
+      
+      (f-join dir (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext))))
 #+end_src
-
-#+RESULTS: 3c70b73f-aeb0-405b-a610-b87f95c5a32a
-: lpe-ng-to-DIR-rel
 
 
 *** Collect files
