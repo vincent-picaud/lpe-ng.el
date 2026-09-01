@@ -45,6 +45,9 @@
 ## TODO
 - Replace `f.el` functions with Emacs native functions where possible
 
+## Testing
+- Run tests using the Makefile: `make`
+
 ## Reference
 - **Old package**: `lpe.el` (see `lpe.org`)
 - **New package**: `lpe-ng.el` (see `lpe-ng.org`)
