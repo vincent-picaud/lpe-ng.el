@@ -429,7 +429,7 @@ lpe-ng-excluded-paths=. This function is often used to process all
 
 ** Interactive functions
 
-*** 
+*** =lpe-ng-create-DIR-property=
 
 #+name: 95ad4623-9173-46d0-b9c9-ee09eb5b516b
 #+begin_src emacs-lisp
@@ -438,8 +438,8 @@ lpe-ng-excluded-paths=. This function is often used to process all
   The created DIR is a *relative* filename."
     (interactive)
     (when (buffer-file-name)
-      (let ((dir-name (file-relative-name (file-name-sans-extension (buffer-file-name)))))
-        (unless (file-directory-p dir-name) (make-directory dir-name))
+      (let ((dir-name (f-relative (f-no-ext (buffer-file-name)))))
+        (unless (f-dir-p dir-name) (f-mkdir dir-name))
         (save-excursion
           (goto-char (point-min))
           (org-set-property "DIR" dir-name)))))

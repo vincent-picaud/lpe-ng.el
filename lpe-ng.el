@@ -259,6 +259,19 @@ In all cases, ignore hidden files (too dangerous, .git, etc...)"
     (lpe-ng--exclude-path (lpe-ng-files-ext ext) excluded-paths)))
 ;; 771a42c6-0a7f-4c0d-afde-27ce56315d81 ends here
 
+;; [[file:lpe-ng.org::95ad4623-9173-46d0-b9c9-ee09eb5b516b][95ad4623-9173-46d0-b9c9-ee09eb5b516b]]
+(defun lpe-ng-create-DIR-property ()
+  "Create a directory from buffer-filename and add DIR property at file level.
+The created DIR is a *relative* filename."
+  (interactive)
+  (when (buffer-file-name)
+    (let ((dir-name (f-relative (f-no-ext (buffer-file-name)))))
+      (unless (f-dir-p dir-name) (f-mkdir dir-name))
+      (save-excursion
+        (goto-char (point-min))
+        (org-set-property "DIR" dir-name)))))
+;; 95ad4623-9173-46d0-b9c9-ee09eb5b516b ends here
+
 ;; [[file:lpe-ng.org::86b56b85-4a36-4040-8a49-4ba55b572b60][86b56b85-4a36-4040-8a49-4ba55b572b60]]
 (defun lpe-ng-tangle-project-files ()
  "Tangle all files of the current project.
