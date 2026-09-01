@@ -390,8 +390,13 @@ some tools, like PlantUML, generate an error if the path does not exist.
 
 **** =lpe-ng-to-DIR=
 
+This function generates a filename for tangling a Babel source block into a
+custom directory specified by the =DIR= property of the current Org entry.
+It is particularly useful when you want to organize generated files in
+project-specific directories.
+
 #+name: 3c70b73f-aeb0-405b-a610-b87f95c5a32a
-#+begin_src emacs-lisp (lpe-ng-to-DIR "png")  (lpe-ng-to-generated "png")
+#+begin_src emacs-lisp (lpe-ng-to-DIR "hj")
   (defun lpe-ng-to-DIR (ext)
    "Generate a filename with EXT as extension (to be stored in DIR/).
   DIR is retrieved from the current Org entry's DIR property.
@@ -403,23 +408,23 @@ some tools, like PlantUML, generate an error if the path does not exist.
   ,#+begin_src julia :tangle (lpe-ng-tangle-to-DIR) :var file=(lpe-ng-to-DIR \"png\")
     ,# ...
   ,#+end_src"
-   (let ((babel-block-name (lpe-ng--get-babel-block-name)))
-        (unless babel-block-name
-         (error "Babel src block does not have #+name"))
-        (let* ((dir (org-entry-get nil "DIR" t))
-               (my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext)))
-               (my-path-filename (f-join dir my-filename))
+    (let ((babel-block-name (lpe-ng--get-babel-block-name)))
+      (unless babel-block-name
+        (error "Babel src block does not have #+name"))
+      (let* ((dir (org-entry-get nil "DIR" t))
+             (my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext))))
+        (unless (and dir (stringp dir) (not (string-empty-p dir)))
+          (error "DIR property is missing or empty for the current Org entry"))
+        (let* ((my-path-filename (f-join dir my-filename))
                (my-path (f-parent my-path-filename)))
-             (unless dir
-              (error "DIR property is missing for the current Org entry"))
-             (unless (f-dir-p my-path)
-              (f-mkdir-full-path my-path))
-              my-path-filename)))
+          (unless (f-dir-p my-path)
+            (f-mkdir-full-path my-path))
+          my-path-filename))))
 
   (defun lpe-ng-to-DIR-rel (ext)
-   "Return a relative path for `lpe-ng-to-DIR`.
+    "Return a relative path for `lpe-ng-to-DIR`.
   Useful for Org mode export and publishing."
-   (f-relative (lpe-ng-to-DIR ext) (f-parent (f-this-file))))
+    (f-relative (lpe-ng-to-DIR ext) (f-parent (f-this-file))))
 #+end_src
 
 #+RESULTS: 3c70b73f-aeb0-405b-a610-b87f95c5a32a
