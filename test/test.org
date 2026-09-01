@@ -283,6 +283,29 @@ temporary Org buffer to exercise it.
       (should (not (string-empty-p name)))))
 #+end_src
 
+*** =lpe-ng-create-DIR-property=
+
+This test verifies that =lpe-ng-create-DIR-property= creates a directory
+and sets the DIR property correctly.
+
+#+name: test-lpe-ng-create-DIR-property
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-create-DIR-property ()
+    "Test lpe-ng-create-DIR-property creates a directory and sets DIR property."
+    (let ((temp-dir (make-temp-file "lpe-ng-test-" t))
+          (original-buffer-file-name buffer-file-name))
+      (with-temp-buffer
+        (org-mode)
+        (insert "* Test\n")
+        (setq buffer-file-name temp-dir)
+        (lpe-ng-create-DIR-property)
+        (goto-char (point-min))
+        (search-forward ":DIR:")
+        (forward-line 0)
+        (should (string-match-p ":DIR:.*lpe-ng-test-" (buffer-substring (point) (line-end-position))))
+        (should (file-directory-p (f-no-ext temp-dir))))))
+#+end_src
+
 *** =lpe-ng-tangle-here=
 
 

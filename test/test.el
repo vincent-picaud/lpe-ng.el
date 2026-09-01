@@ -210,6 +210,23 @@
     (should (not (string-empty-p name)))))
 ;; 9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f ends here
 
+;; [[file:test.org::test-lpe-ng-create-DIR-property][test-lpe-ng-create-DIR-property]]
+(ert-deftest test-lpe-ng-create-DIR-property ()
+  "Test lpe-ng-create-DIR-property creates a directory and sets DIR property."
+  (let ((temp-dir (make-temp-file "lpe-ng-test-" t))
+        (original-buffer-file-name buffer-file-name))
+    (with-temp-buffer
+      (org-mode)
+      (insert "* Test\n")
+      (setq buffer-file-name temp-dir)
+      (lpe-ng-create-DIR-property)
+      (goto-char (point-min))
+      (search-forward ":DIR:")
+      (forward-line 0)
+      (should (string-match-p ":DIR:.*lpe-ng-test-" (buffer-substring (point) (line-end-position))))
+      (should (file-directory-p (f-no-ext temp-dir))))))
+;; test-lpe-ng-create-DIR-property ends here
+
 ;; [[file:test.org::test-lpe-ng-tangle-here][test-lpe-ng-tangle-here]]
 (ert-deftest test-lpe-ng-tangle-here ()
   "Test lpe-ng-tangle-here generates the correct filename for tangling."
