@@ -32,6 +32,10 @@
 4. Follow naming conventions strictly
 5. Use `f` package functions for all file operations
 6. Each functionality must have an associated test in `test/test.org`
+7. **Language**: All content in `lpe-ng` must be written in English
+8. **Validation**: Always run `org-lint` after modifying any Org-mode file
+9. **Naming for interactive functions**: No interactive function should be named `lpe-ng--...`; they must be public and named `lpe-ng-...`
+10. **Babel block names**: All Babel code block names must be generated using `(org-id-uuid)`
 
 ## Current Status
 - **Version**: 0.0.0 (WIP)
