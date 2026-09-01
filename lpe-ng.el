@@ -236,6 +236,37 @@ In particular, this is required when publishing."
   (f-relative (lpe-ng-to-generated ext) (f-parent (f-this-file))))
 ;; lpe-ng-to-generated ends here
 
+;; [[file:lpe-ng.org::3c70b73f-aeb0-405b-a610-b87f95c5a32a][3c70b73f-aeb0-405b-a610-b87f95c5a32a]]
+(defun lpe-ng-to-DIR (ext)
+ "Generate a filename with EXT as extension (to be stored in DIR/).
+DIR is retrieved from the current Org entry's DIR property.
+The filename is built from the current buffer's filename and the Babel block name.
+Raises an error if DIR property is missing or if the Babel block has no name.
+
+Usage example:
+#+name: XXX
+#+begin_src julia :tangle (lpe-ng-tangle-to-DIR) :var file=(lpe-ng-to-DIR \"png\")
+  ,# ...
+#+end_src"
+ (let ((babel-block-name (lpe-ng--get-babel-block-name)))
+      (unless babel-block-name
+       (error "Babel src block does not have #+name"))
+      (let* ((dir (org-entry-get nil "DIR" t))
+             (my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext)))
+             (my-path-filename (f-join dir my-filename))
+             (my-path (f-parent my-path-filename)))
+           (unless dir
+            (error "DIR property is missing for the current Org entry"))
+           (unless (f-dir-p my-path)
+            (f-mkdir-full-path my-path))
+            my-path-filename)))
+
+(defun lpe-ng-to-DIR-rel (ext)
+ "Return a relative path for `lpe-ng-to-DIR`.
+Useful for Org mode export and publishing."
+ (f-relative (lpe-ng-to-DIR ext) (f-parent (f-this-file))))
+;; 3c70b73f-aeb0-405b-a610-b87f95c5a32a ends here
+
 ;; [[file:lpe-ng.org::c9937d29-ef70-421b-885c-21c3f460a4bd][c9937d29-ef70-421b-885c-21c3f460a4bd]]
 (defun lpe-ng-files-ext (&optional ext)
   "Find all project files given their EXT as a string.
