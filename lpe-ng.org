@@ -3,6 +3,7 @@
 :END:
 #+title: lpe-ng.org
 #+property: header-args:emacs-lisp :tangle lpe-ng.el :mkdirp yes :exports code :eval no-export :comments link :tangle-mode (identity #o444)
+#+options: toc:5 H:5
 
 * Introduction
 
