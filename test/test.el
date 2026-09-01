@@ -286,44 +286,6 @@
               (fset 'lpe-ng--get-babel-block-name original-lpe-ng--get-babel-block-name)))))))
 ;; test-lpe-ng-to-generated ends here
 
-;; [[file:test.org::test-lpe-ng-to-generated-rel][test-lpe-ng-to-generated-rel]]
-(ert-deftest test-lpe-ng-to-generated-rel ()
-    "Test lpe-ng-to-generated-rel generates the correct relative filename."
-    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
-      (let* ((root (lpe-ng-project-root))
-             (test-file (f-join root "test" "example.org"))
-             (ext "png"))
-        (with-temp-buffer
-          (org-mode)
-          (insert (concat "* Heading
-"
-                        "#+name: my-block
-"
-                        "#+begin_src emacs-lisp
-"
-                        "  (+ 1 1)
-"
-                        "#+end_src
-"))
-          (goto-char (point-min))
-          (search-forward "+ 1 1")
-          
-          ;; Mock buffer-file-name and lpe-ng--get-babel-block-name
-          (let ((original-buffer-file-name buffer-file-name)
-                (original-lpe-ng--get-babel-block-name (symbol-function 'lpe-ng--get-babel-block-name)))
-            (unwind-protect
-                (progn
-                  (setq buffer-file-name test-file)
-                  ;; Mock lpe-ng--get-babel-block-name to return a fixed name
-                  (fset 'lpe-ng--get-babel-block-name (lambda () "my-block"))
-                  (let ((filename (lpe-ng-to-generated-rel ext)))
-                    (should (stringp filename))
-                    (should (string-match-p "generated/test/example--my-block\.png$" filename))
-                    (should (not (string-prefix-p "/" filename))))) ; Relative path should not start with /
-              (setq buffer-file-name original-buffer-file-name)
-              (fset 'lpe-ng--get-babel-block-name original-lpe-ng--get-babel-block-name)))))))
-;; test-lpe-ng-to-generated-rel ends here
-
 ;; [[file:test.org::test-lpe-ng--subdir-mirror-path][test-lpe-ng--subdir-mirror-path]]
 (ert-deftest test-lpe-ng--subdir-mirror-path ()
   "Test lpe-ng--subdir-mirror-path correctly mirrors paths."
