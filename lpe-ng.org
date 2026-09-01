@@ -204,19 +204,18 @@ Returns babel block's name
       (nth 4 info)))
 #+end_src
 
-As before but trigger an error if name is not defined
+As before but trigger an error if the block name is not defined.
 
 #+name: a7a8f8ec-e590-45dd-9e04-31be5135d33a
-#+begin_src emacs-lisp
+#+begin_src emacs-lisp (lpe-ng--get-babel-block-name-err)
   (defun lpe-ng--get-babel-block-name-err ()
     (let ((babel-block-name (lpe-ng--get-babel-block-name)))
       (unless babel-block-name
-        (error "Babel src block does not have #+name"))
+        (error "Babel src block does not have #+name %s:%d)"
+               (or (buffer-file-name) (buffer-name))
+               (line-number-at-pos (point))))
       babel-block-name))
 #+end_src
-
-#+RESULTS: a7a8f8ec-e590-45dd-9e04-31be5135d33a
-: lpe-ng--get-babel-block-name-err
 
 *** =lpe-ng--org-entry-get=                                             
 
@@ -401,9 +400,7 @@ some tools, like PlantUML, generate an error if the path does not exist.
     ,# ...
   ,#+end_src
   If there is no Babel block name, an error is raised."
-    (let ((babel-block-name (lpe-ng--get-babel-block-name)))
-      (unless babel-block-name
-        (error "Babel src block does not have #+name"))
+    (let ((babel-block-name (lpe-ng--get-babel-block-name-err)))
       (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext)))
              (my-path-filename (lpe-ng--subdir-mirror-path (lpe-ng-generated-dir) my-filename))
              (my-path (f-parent my-path-filename)))
@@ -417,6 +414,9 @@ some tools, like PlantUML, generate an error if the path does not exist.
   In particular, this is required when publishing."
     (f-relative (lpe-ng-to-generated ext) (f-parent (f-this-file))))
 #+end_src
+
+#+RESULTS: lpe-ng-to-generated
+: lpe-ng-to-generated-rel
 
 **** =lpe-ng-to-DIR=
 

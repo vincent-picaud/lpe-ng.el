@@ -127,7 +127,9 @@ If EXT is nil, use the one deduced by language."
 (defun lpe-ng--get-babel-block-name-err ()
   (let ((babel-block-name (lpe-ng--get-babel-block-name)))
     (unless babel-block-name
-      (error "Babel src block does not have #+name"))
+      (error "Babel src block does not have #+name %s:%d)"
+             (or (buffer-file-name) (buffer-name))
+             (line-number-at-pos (point))))
     babel-block-name))
 ;; a7a8f8ec-e590-45dd-9e04-31be5135d33a ends here
 
