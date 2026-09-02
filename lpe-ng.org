@@ -426,7 +426,7 @@ It is particularly useful when you want to organize generated files in
 project-specific directories.
 
 #+name: 3c70b73f-aeb0-405b-a610-b87f95c5a32a
-#+begin_src emacs-lisp (lpe-ng-to-DIR "hj")
+#+begin_src emacs-lisp 
   (defun lpe-ng-to-DIR (ext)
    "Generate a filename with EXT as extension (to be stored in DIR/).
   DIR is retrieved from the current Org entry's DIR property.
@@ -504,6 +504,9 @@ directory structure for tangling or other operations.
           (goto-char (point-min))
           (org-set-property "DIR" dir-name)))))
 #+end_src
+
+#+RESULTS: 95ad4623-9173-46d0-b9c9-ee09eb5b516b
+: lpe-ng-create-DIR-property
 
 *** =lpe-ng-tangle-project-files=
 

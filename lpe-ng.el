@@ -236,9 +236,7 @@ Usage example:
   ,# ...
 #+end_src
 If there is no Babel block name, an error is raised."
-  (let ((babel-block-name (lpe-ng--get-babel-block-name)))
-    (unless babel-block-name
-      (error "Babel src block does not have #+name"))
+  (let ((babel-block-name (lpe-ng--get-babel-block-name-err)))
     (let* ((my-filename (f-join (f-parent (buffer-file-name)) (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext)))
            (my-path-filename (lpe-ng--subdir-mirror-path (lpe-ng-generated-dir) my-filename))
            (my-path (f-parent my-path-filename)))
