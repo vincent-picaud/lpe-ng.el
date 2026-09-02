@@ -3,7 +3,7 @@
 # name: dot figure, DIR output
 # --
 #+name: `(org-id-uuid)`
-#+begin_src dot :results file :file (lpe-ng-to-DIR-rel "${1:`(yas-choose-value '("png" "svg"))`}" :eval no-export :tangle no
+#+begin_src dot :results file :file (lpe-ng-to-DIR-rel "${1:`(yas-choose-value '("png" "svg"))`}") :eval no-export :tangle no
 digraph {
 a->b
 b [style=filled]
