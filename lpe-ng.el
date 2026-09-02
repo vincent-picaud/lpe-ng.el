@@ -257,12 +257,16 @@ In particular, this is required when publishing."
  DIR is retrieved from the current Org entry's DIR property.
  The filename is built from the current buffer's filename and the Babel block name.
  Raises an error if DIR property is missing or if the Babel block has no name."
-(let ((dir (org-entry-get nil "DIR" t))
+  (let ((dir (org-entry-get nil "DIR" t))
  	(babel-block-name (lpe-ng--get-babel-block-name-err)))
-     (unless (and dir (stringp dir) (not (string-empty-p dir)))
-       (error "DIR property is missing or empty for the current Org entry"))
-     
-     (f-join dir (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext))))
+    (unless (and dir (stringp dir) (not (string-empty-p dir)))
+      (error "DIR property is missing or empty for the current Org entry"))
+    
+    (f-join dir (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext))))
+
+(defun lpe-ng-to-DIR-rel (ext)
+  "Return a relative path for =lpe-ng-to-DIR=."
+  (f-relative (lpe-ng-to-DIR ext) (f-parent (f-this-file))))
 ;; 3c70b73f-aeb0-405b-a610-b87f95c5a32a ends here
 
 ;; [[file:lpe-ng.org::c9937d29-ef70-421b-885c-21c3f460a4bd][c9937d29-ef70-421b-885c-21c3f460a4bd]]

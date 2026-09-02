@@ -249,16 +249,13 @@ save(file,fig; backend = CairoMakie)
 ,#+end_src
 #+end_src
 
-*** TODO Babel, figure output =<CF= [0/1]
+*** Planum
 
-- [ ] TODO [0/2] :
-  - [ ] pas la peine de spécialiser à outrance, mettre les  =CF= dans =CG=
-  - [ ] ne pas oublier 2 option DIR ou generated
     
 #+name: 995a5df3-46d1-4cff-81ce-7ba366d358f9
-#+begin_src snippet  :tangle snippets/org-mode/<CF_plantuml :comments no
+#+begin_src snippet :tangle snippets/org-mode/<CG_plantuml :comments no
 # -*- mode: snippet -*-
-# key: <CF
+# key: <CG
 # name: plantuml figure
 # --
 ,#+name: `(org-id-uuid)`
@@ -266,6 +263,57 @@ save(file,fig; backend = CairoMakie)
 $0
 ,#+end_src
 #+end_src
+
+Can not use nested =yas-choose-value=, hence redefined a specialized version for =DIR=.
+
+#+name: f5d971b1-f15c-4cb9-acdf-dc53e5f1840b
+#+begin_src snippet :tangle snippets/org-mode/<CG_plantuml_DIR :comments no
+# -*- mode: snippet -*-
+# key: <CG
+# name: plantuml figure, DIR output
+# --
+,#+name: `(org-id-uuid)`
+,#+begin_src plantuml :results file :file (lpe-ng-to-DIR-rel "${1:`(yas-choose-value '("png" "svg"))`}" :eval no-export :tangle no
+$0
+,#+end_src
+#+end_src
+
+*** Dot
+
+#+name: 201f3619-57c4-4dc3-9010-c9c3925c5dc3
+#+begin_src snippet :tangle snippets/org-mode/<CG_dot :comments no
+  # -*- mode: snippet -*-
+  # key: <CG
+  # name: dot figure
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src dot :results file :file (lpe-ng-to-generated-rel "${1:`(yas-choose-value '("png" "svg"))`}" :eval no-export :tangle no
+  digraph {
+  a->b
+  b [style=filled]
+  $0
+  }
+  ,#+end_src
+  #+end_src
+
+Can not use nested =yas-choose-value=, hence redefined a specialized version for =DIR=.
+
+#+name: 9a4063c7-e303-471a-a3ab-9185ead4434f
+#+begin_src snippet :tangle snippets/org-mode/<CG_dot_DIR :comments no
+  # -*- mode: snippet -*-
+  # key: <CG
+  # name: dot figure, DIR output
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src dot :results file :file (lpe-ng-to-DIR-rel "${1:`(yas-choose-value '("png" "svg"))`}" :eval no-export :tangle no
+  digraph {
+  a->b
+  b [style=filled]
+  $0
+  }
+  ,#+end_src
+#+end_src
+
 
 ** Babel, test =<CT=
 

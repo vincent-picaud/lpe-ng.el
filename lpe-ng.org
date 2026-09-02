@@ -415,9 +415,6 @@ some tools, like PlantUML, generate an error if the path does not exist.
     (f-relative (lpe-ng-to-generated ext) (f-parent (f-this-file))))
 #+end_src
 
-#+RESULTS: lpe-ng-to-generated
-: lpe-ng-to-generated-rel
-
 **** =lpe-ng-to-DIR=
 
 This function generates a filename for tangling a Babel source block into a
@@ -428,16 +425,20 @@ project-specific directories.
 #+name: 3c70b73f-aeb0-405b-a610-b87f95c5a32a
 #+begin_src emacs-lisp 
   (defun lpe-ng-to-DIR (ext)
-   "Generate a filename with EXT as extension (to be stored in DIR/).
-  DIR is retrieved from the current Org entry's DIR property.
-  The filename is built from the current buffer's filename and the Babel block name.
-  Raises an error if DIR property is missing or if the Babel block has no name."
- (let ((dir (org-entry-get nil "DIR" t))
-  	(babel-block-name (lpe-ng--get-babel-block-name-err)))
+    "Generate a filename with EXT as extension (to be stored in DIR/).
+   DIR is retrieved from the current Org entry's DIR property.
+   The filename is built from the current buffer's filename and the Babel block name.
+   Raises an error if DIR property is missing or if the Babel block has no name."
+    (let ((dir (org-entry-get nil "DIR" t))
+   	(babel-block-name (lpe-ng--get-babel-block-name-err)))
       (unless (and dir (stringp dir) (not (string-empty-p dir)))
         (error "DIR property is missing or empty for the current Org entry"))
       
       (f-join dir (concat (f-base (buffer-file-name)) "--" babel-block-name "." ext))))
+
+  (defun lpe-ng-to-DIR-rel (ext)
+    "Return a relative path for =lpe-ng-to-DIR=."
+    (f-relative (lpe-ng-to-DIR ext) (f-parent (f-this-file))))
 #+end_src
 
 
@@ -504,9 +505,6 @@ directory structure for tangling or other operations.
           (goto-char (point-min))
           (org-set-property "DIR" dir-name)))))
 #+end_src
-
-#+RESULTS: 95ad4623-9173-46d0-b9c9-ee09eb5b516b
-: lpe-ng-create-DIR-property
 
 *** =lpe-ng-tangle-project-files=
 
@@ -744,9 +742,6 @@ Load Org-roam or signal an error if it is unavailable.
       (user-error "Org-roam is not available")))
 #+end_src
 
-#+RESULTS: 8e4e64c2-6b47-4534-bcac-281fa15531e7
-: lpe-ng--require-org-roam
-
 *** =lpe-ng-set-roam-dir-project-root=
 :PROPERTIES:
 :ID:       e7cd9cfc-ddbd-427a-9527-2784bf69da35
@@ -760,8 +755,6 @@ loading Org-roam.
 #+begin_src emacs-lisp 
   (declare-function org-roam-db-sync "org-roam")
 #+end_src
-
-#+RESULTS: 502b3f5f-7fc2-485c-a61c-2c73e1b71a26
 
 #+name: d7fcdf02-734a-4b48-97a3-2d9a58816834
 #+begin_src emacs-lisp 
@@ -812,9 +805,6 @@ loading Org-roam.
           org-roam-directory))))
 #+end_src
 
-#+RESULTS: d7fcdf02-734a-4b48-97a3-2d9a58816834
-: lpe-ng-set-roam-dir-project-root
-
 ** Snippets [0/1]
 
 - [ ] Note taken on [2026-08-28 Fri 15:52] \\
@@ -850,8 +840,6 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
   (with-eval-after-load 'yasnippet
     (lpe-ng--load-snippets))
 #+end_src
-
-#+RESULTS: 6520a7db-dd51-4c04-b7f8-5e12396c6e50
 
 
 *** Footer                                                            :noexport:
