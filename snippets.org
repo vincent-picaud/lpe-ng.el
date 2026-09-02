@@ -249,8 +249,12 @@ save(file,fig; backend = CairoMakie)
 ,#+end_src
 #+end_src
 
-*** Babel, figure output =<CF=
+*** TODO Babel, figure output =<CF= [0/1]
 
+- [ ] TODO [0/2] :
+  - [ ] pas la peine de spécialiser à outrance, mettre les  =CF= dans =CG=
+  - [ ] ne pas oublier 2 option DIR ou generated
+    
 #+name: 995a5df3-46d1-4cff-81ce-7ba366d358f9
 #+begin_src snippet  :tangle snippets/org-mode/<CF_plantuml :comments no
 # -*- mode: snippet -*-
