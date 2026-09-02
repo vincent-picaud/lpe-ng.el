@@ -1,0 +1,12 @@
+# -*- mode: snippet -*-
+# key: <CG
+# name: dot figure
+# --
+#+name: `(org-id-uuid)`
+#+begin_src dot :results file :file (lpe-ng-to-generated-rel "${1:`(yas-choose-value '("png" "svg"))`}" :eval no-export :tangle no
+digraph {
+a->b
+b [style=filled]
+$0
+}
+#+end_src
