@@ -251,13 +251,19 @@ In particular, this is required when publishing."
   (f-relative (lpe-ng-to-generated ext) (f-parent (f-this-file))))
 ;; lpe-ng-to-generated ends here
 
+;; [[file:lpe-ng.org::e7e9f275-e526-4f36-b328-2e5edd73bf5a][e7e9f275-e526-4f36-b328-2e5edd73bf5a]]
+(defun lpe-ng-get-DIR ()
+  "Return DIR directoy, nil if it does not exist."
+  (org-entry-get nil "DIR" t))
+;; e7e9f275-e526-4f36-b328-2e5edd73bf5a ends here
+
 ;; [[file:lpe-ng.org::3c70b73f-aeb0-405b-a610-b87f95c5a32a][3c70b73f-aeb0-405b-a610-b87f95c5a32a]]
 (defun lpe-ng-to-DIR (ext)
   "Generate a filename with EXT as extension (to be stored in DIR/).
  DIR is retrieved from the current Org entry's DIR property.
  The filename is built from the current buffer's filename and the Babel block name.
  Raises an error if DIR property is missing or if the Babel block has no name."
-  (let ((dir (org-entry-get nil "DIR" t))
+  (let ((dir (lpe-ng-get-DIR)
  	(babel-block-name (lpe-ng--get-babel-block-name-err)))
     (unless (and dir (stringp dir) (not (string-empty-p dir)))
       (error "DIR property is missing or empty for the current Org entry"))

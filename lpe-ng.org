@@ -422,6 +422,14 @@ custom directory specified by the =DIR= property of the current Org entry.
 It is particularly useful when you want to organize generated files in
 project-specific directories.
 
+Let's start with a small but useful function
+#+name: e7e9f275-e526-4f36-b328-2e5edd73bf5a
+#+begin_src emacs-lisp
+  (defun lpe-ng-get-DIR ()
+    "Return DIR directoy, nil if it does not exist."
+    (org-entry-get nil "DIR" t))
+#+end_src
+
 #+name: 3c70b73f-aeb0-405b-a610-b87f95c5a32a
 #+begin_src emacs-lisp 
   (defun lpe-ng-to-DIR (ext)
@@ -429,7 +437,7 @@ project-specific directories.
    DIR is retrieved from the current Org entry's DIR property.
    The filename is built from the current buffer's filename and the Babel block name.
    Raises an error if DIR property is missing or if the Babel block has no name."
-    (let ((dir (org-entry-get nil "DIR" t))
+    (let ((dir (lpe-ng-get-DIR)
    	(babel-block-name (lpe-ng--get-babel-block-name-err)))
       (unless (and dir (stringp dir) (not (string-empty-p dir)))
         (error "DIR property is missing or empty for the current Org entry"))
@@ -440,7 +448,6 @@ project-specific directories.
     "Return a relative path for =lpe-ng-to-DIR=."
     (f-relative (lpe-ng-to-DIR ext) (f-parent (f-this-file))))
 #+end_src
-
 
 *** Collect files
 
