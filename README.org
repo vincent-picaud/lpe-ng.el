@@ -41,6 +41,9 @@ Update my old =lpe.el= package using AI
 
 * Configuration
 
+J'ai l'impression que cette approche fonction : a creuser et mettre au
+propre
+
 Pour configurer un projet on peut utiliser
 
 - CAVEAT :: si on fait plusieurs essai, bien effacer
@@ -133,6 +136,37 @@ From https://webusers.i3s.unice.fr/~malapert/emacs_orgmode.html
   (dir-locals-set-directory-class "/home/picaud/GitHub/DeconvBandMatrix.jl" 'lpe-ng-projects)
 #+end_src
 
+** hook pour modifier à la volé
+
+Grace au hook help:org-export-before-processing-functions permet d'inclure
+
+#+begin_src org
+  ,#+OPTIONS: H:6 toc:t num:t \\n:nil ::t |:t ^:{} -:t f:t *:t tex:t d:t tags:not-in-toc
+#+end_src
+
+lors de l'exportation des fichier org-mode
+
+- CAVEAT :: il ne faut plus utilise
+  help:org-export-before-processing-hook, qui est maintenant
+  *obsolete*.
+
+#+name: acd6392b-5e85-4c8b-992a-2eb0d588aa35
+#+begin_src emacs-lisp
+   (defun lpe-ng--org-export-before-processing (_backend)
+  "Enforce standard options on the temporary Org export buffer."
+  (save-excursion
+    (goto-char (point-min))
+    (let ((options
+           "#+OPTIONS: H:6 toc:t num:t \\n:nil ::t |:t ^:{} -:t f:t *:t tex:t d:t tags:not-in-toc"))
+      (if (re-search-forward "^#+OPTIONS:.*$" nil t)
+          (replace-match options t t)
+        (goto-char (point-min))
+        (insert options "\n")))))
+
+(add-hook 'org-export-before-processing-functions
+          #'lpe-ng--org-export-before-processing)
+#+end_src
+
 *** Example
 
 \begin{equation*}
@@ -168,14 +202,6 @@ From https://webusers.i3s.unice.fr/~malapert/emacs_orgmode.html
 # Local Variables:
 # jinx-languages: "en_US"
 # End:
-
-(f-dirname (buffer-file-name))
-
-(lpe-ng-publish-dir)
-
-org-export-html-use-infojs
-
-
 
 *** as glob var
 
