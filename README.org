@@ -261,3 +261,15 @@ lors de l'exportation des fichier org-mode
     ,#+end_src
   #+end_src
   to create local environment.
+- [ ] il manque (pour que le fichier soit bien exporté avec ".jl"
+  #+begin_src elisp
+  ;; 1️⃣  Charger le support Julia (si vous ne l’avez pas déjà fait)
+  (require 'ob-julia)          ; fournie avec Org ≥ 9.5
+  
+  ;; 2️⃣  Ajouter l’extension à la table
+  ;;    – méthode « add‑to‑list » (ajoute en tête)
+  (add-to-list 'org-babel-tangle-lang-exts '("julia" . "jl"))
+  (add-to-list 'org-babel-tangle-lang-exts '("julia-vterm" . "jl"))
+  #+end_src
+
+- la macro yasnippet <CT semble avec un pb !
