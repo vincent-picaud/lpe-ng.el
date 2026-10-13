@@ -1,16 +1,15 @@
-;;; lpe-ng.el --- -*- lexical-binding: t; buffer-read-only: t -*-
+;;; lpe-ng.el --- Literate programming with Org mode -*- lexical-binding: t; buffer-read-only: t -*-
 
 ;; Copyright (C) 2026  Vincent Picaud
 
 ;; Author: Vincent Picaud <picaud.vincent@gmail.com>
 ;; Version: 0.0.0
-;; Package-Requires:
-;; 
-;; Keywords: bibtex
+;; Package-Requires: ((emacs "28.1") (org "9.5") (f "0.20.0") (yasnippet "0.14.0"))
+;; Keywords: convenience tools
 ;; URL: https://github.com/vincent-picaud/lpe-ng.el
 
 ;;; Commentary:
-;; read-only, tangled from lpe.org
+;; Read-only file, tangled from lpe-ng.org.
 
 ;;; Change Log:
 ;; Version 0.0.0 
@@ -20,7 +19,9 @@
 (require 'project)
 (require 'f)
 (require 'org)
+(require 'cl-lib)
 (require 'ob-core)
+(require 'ob-tangle)
 (require 'yasnippet)
 
 ;; [[file:lpe-ng.org::39827be5-d191-44ed-9001-e27788f9fa63][39827be5-d191-44ed-9001-e27788f9fa63]]
@@ -75,13 +76,6 @@
   :type '(repeat string)
   :group 'lpe-ng)
 ;; 2f4d3eea-a43a-47f0-8897-118a249908fa ends here
-
-;; [[file:lpe-ng.org::f291372a-6a18-4992-aebf-fd3fa10583f2][f291372a-6a18-4992-aebf-fd3fa10583f2]]
-(defun lpe-ng--is-simple-name-p (path)
-  "Return t if PATH is a single component name (e.g., \"toto\").
-Return nil if it contains directory structures (e.g., \"titi/toto\")."
-  (string= path (f-filename path)))
-;; f291372a-6a18-4992-aebf-fd3fa10583f2 ends here
 
 ;; [[file:lpe-ng.org::lpe-ng--get-babel-block-lang][lpe-ng--get-babel-block-lang]]
 (defun lpe-ng--get-babel-block-lang ()
@@ -162,11 +156,12 @@ More in detail, project-root relative PATH is computed and appended to DEST-DIR.
 ;; [[file:lpe-ng.org::55829d05-afad-4f62-a693-4268bdcd3cbf][55829d05-afad-4f62-a693-4268bdcd3cbf]]
 (defun lpe-ng--normalize-path (paths)
   "Normalize PATHS to absolute paths and filter to current project.
+Relative paths are resolved from the project root.
 Only existing files under the current project root are returned."
   (let ((project-root (lpe-ng-project-root)))
     (when project-root
       (cl-loop for path in paths
-               for abs-path = (f-full path)
+               for abs-path = (f-full (expand-file-name path project-root))
                when (and (file-exists-p abs-path)
                          (f-ancestor-of-p project-root abs-path))
                collect abs-path))))
@@ -232,7 +227,7 @@ Usage example:
   "Generate a filename with EXT as extension (to be stored in generated/ dir).
 Usage example:
 #+name: XXX
-#+begin_src julia :tangle (lpe-ng-tangle-to-generator) :var file=(lpe-ng-to-generated \"png\")
+#+begin_src julia :tangle no :var file=(lpe-ng-to-generated \"png\")
   ,# ...
 #+end_src
 If there is no Babel block name, an error is raised."
@@ -282,7 +277,9 @@ Raises an error if DIR property is missing or if the Babel block has no name."
 (defun lpe-ng-files-ext (&optional ext)
   "Find all project files given their EXT as a string.
 If ext is nil return files having any extension
-In all cases, ignore hidden files (too dangerous, .git, etc...)"
+In all cases, ignore hidden files (too dangerous, .git, etc...).
+Hidden means hidden *relative to the project root*: a project located
+below a hidden directory (e.g. ~/.emacs.d/) is still fully scanned."
   (let ((my-project-root (lpe-ng-project-root)))
     (when my-project-root
       ;; f-files return absolute paths
@@ -290,7 +287,7 @@ In all cases, ignore hidden files (too dangerous, .git, etc...)"
 	       (lambda (file)
 		 (and
 		  (f-ext-p file ext)
-		  (not (f-hidden-p file 'any)))) t))))
+		  (not (f-hidden-p (f-relative file my-project-root) 'any)))) t))))
 ;; c9937d29-ef70-421b-885c-21c3f460a4bd ends here
 
 ;; [[file:lpe-ng.org::771a42c6-0a7f-4c0d-afde-27ce56315d81][771a42c6-0a7f-4c0d-afde-27ce56315d81]]
@@ -370,10 +367,12 @@ Return t if all blocks were executed without errors, nil otherwise."
 
 ;; [[file:lpe-ng.org::4f6d8cd3-395c-40e9-98f0-3bd890923417][4f6d8cd3-395c-40e9-98f0-3bd890923417]]
 (defun lpe-ng-run-test ()
-  "Execute the src block named \"test\"."
+  "Execute the src block named \"test\", if the buffer has one."
   (interactive)
-  (unless (org-babel-goto-named-src-block "test")
-      (org-babel-execute-src-block)))
+  (let ((pos (org-babel-find-named-block "test")))
+    (when pos
+      (goto-char pos)
+      (org-babel-execute-src-block))))
 ;; 4f6d8cd3-395c-40e9-98f0-3bd890923417 ends here
 
 ;; [[file:lpe-ng.org::76fcddda-7d4c-4154-8f37-220bae2e5384][76fcddda-7d4c-4154-8f37-220bae2e5384]]
@@ -449,6 +448,10 @@ Return t if all blocks were executed without errors, nil otherwise."
            "Tangled file does not exist. Run `org-babel-tangle` to generate it.")))
     (message "Not in an Org source block, cannot jump to tangled file.")))
 ;; b0f5ee4f-0a09-410e-b8f2-45e07803cfb6 ends here
+
+;; [[file:lpe-ng.org::293838da-04c9-4c49-9dd6-618d7ae387c7][293838da-04c9-4c49-9dd6-618d7ae387c7]]
+(add-to-list 'org-babel-tangle-lang-exts '("julia-vterm" . "jl"))
+;; 293838da-04c9-4c49-9dd6-618d7ae387c7 ends here
 
 ;; [[file:lpe-ng.org::39d6b1a6-03a0-4b02-863d-4050f850b4e9][39d6b1a6-03a0-4b02-863d-4050f850b4e9]]
 (defun lpe-ng--find-julia-vterm-buffer ()
@@ -542,24 +545,25 @@ Return the value of `org-roam-directory`."
         org-roam-directory))))
 ;; d7fcdf02-734a-4b48-97a3-2d9a58816834 ends here
 
-;; [[file:lpe-ng.org::6520a7db-dd51-4c04-b7f8-5e12396c6e50][6520a7db-dd51-4c04-b7f8-5e12396c6e50]]
-;; See https://chatgpt.com/share/6a6736b2-5d0c-83eb-9aa0-ec2a3d6c0458
-(declare-function yas-load-directory "yasnippet")
+;; [[file:lpe-ng.org::e988f8ab-6314-4bcb-ab78-db74d3b13b0b][e988f8ab-6314-4bcb-ab78-db74d3b13b0b]]
+(defconst lpe-ng--snippets-dir
+  (expand-file-name "snippets"
+                    (file-name-directory (or load-file-name buffer-file-name)))
+  "Directory containing the bundled YASnippet snippets.")
 
-  ;;;###autoload
-(defun lpe-ng--load-snippets ()
-  "Load the bundled YASnippet snippets directory."
-  (let ((dir (f-join (f-dirname (f-this-file)) "snippets")))
-    (unless (featurep 'yasnippet)
-      (error "Expect yasnippet to be loaded"))
-    (unless (f-directory-p dir)
-      (error "Missing snippets directory: %s" dir))
-    (yas-load-directory dir t)))
+;;;###autoload
+(defun lpe-ng-load-snippets ()
+  "Register and load the bundled YASnippet snippets."
+  (interactive)
+  (unless (file-directory-p lpe-ng--snippets-dir)
+    (user-error "Missing snippets directory: %s" lpe-ng--snippets-dir))
+  (add-to-list 'yas-snippet-dirs lpe-ng--snippets-dir t)
+  (yas-load-directory lpe-ng--snippets-dir t))
 
-  ;;;###autoload
+;;;###autoload
 (with-eval-after-load 'yasnippet
-  (lpe-ng--load-snippets))
-;; 6520a7db-dd51-4c04-b7f8-5e12396c6e50 ends here
+  (lpe-ng-load-snippets))
+;; e988f8ab-6314-4bcb-ab78-db74d3b13b0b ends here
 
 ;; [[file:lpe-ng.org::ab243d7c-91f6-42ac-8e74-55b14104683e][ab243d7c-91f6-42ac-8e74-55b14104683e]]
 (provide 'lpe-ng)

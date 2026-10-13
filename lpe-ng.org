@@ -15,20 +15,19 @@ New version of =lpe.el=, =lpe-ng.el=.
 ** Preamble                                                         :noexport:
 
 #+name: 6d856cd9-e561-4034-ad0e-a6a226a05de5
-#+begin_src emacs-lisp :comments no :noweb yes
-  ;;; lpe-ng.el --- -*- lexical-binding: t; buffer-read-only: t -*-
+#+begin_src emacs-lisp :comments no
+  ;;; lpe-ng.el --- Literate programming with Org mode -*- lexical-binding: t; buffer-read-only: t -*-
 
   ;; Copyright (C) 2026  Vincent Picaud
 
   ;; Author: Vincent Picaud <picaud.vincent@gmail.com>
   ;; Version: 0.0.0
-  ;; Package-Requires:
-  ;; <<requiredpackage>>
-  ;; Keywords: bibtex
+  ;; Package-Requires: ((emacs "28.1") (org "9.5") (f "0.20.0") (yasnippet "0.14.0"))
+  ;; Keywords: convenience tools
   ;; URL: https://github.com/vincent-picaud/lpe-ng.el
 
   ;;; Commentary:
-  ;; read-only, tangled from lpe.org
+  ;; Read-only file, tangled from lpe-ng.org.
 
   ;;; Change Log:
   ;; Version 0.0.0 
@@ -38,7 +37,9 @@ New version of =lpe.el=, =lpe-ng.el=.
   (require 'project)
   (require 'f)
   (require 'org)
+  (require 'cl-lib)
   (require 'ob-core)
+  (require 'ob-tangle)
   (require 'yasnippet)
 #+end_src
 
@@ -117,16 +118,6 @@ submodules.
 #+end_src
 
 ** Helpers
-
-*** =lpe-ng--is-simple-name-p=
-
-#+name: f291372a-6a18-4992-aebf-fd3fa10583f2
-#+begin_src emacs-lisp
-  (defun lpe-ng--is-simple-name-p (path)
-    "Return t if PATH is a single component name (e.g., \"toto\").
-  Return nil if it contains directory structures (e.g., \"titi/toto\")."
-    (string= path (f-filename path)))
-#+end_src
 
 *** =lpe-ng--get-babel-block-lang=                                      
 
@@ -207,7 +198,7 @@ Returns babel block's name
 As before but trigger an error if the block name is not defined.
 
 #+name: a7a8f8ec-e590-45dd-9e04-31be5135d33a
-#+begin_src emacs-lisp (lpe-ng--get-babel-block-name-err)
+#+begin_src emacs-lisp
   (defun lpe-ng--get-babel-block-name-err ()
     (let ((babel-block-name (lpe-ng--get-babel-block-name)))
       (unless babel-block-name
@@ -259,7 +250,8 @@ will return =/path/to/project/test/src/module/file.el=.
 
 *** =lpe-ng--normalize-path=
 
-This function normalizes a list of file paths to absolute paths and ensures
+This function normalizes a list of file paths to absolute paths (relative
+paths are resolved from the project root, *not* from =default-directory=) and ensures
 they are all within the current project root. This is a safety measure to:
 - Convert all relative paths to absolute paths for consistency.
 - Filter out any files that are not under the current project root, ensuring
@@ -271,11 +263,12 @@ they are all within the current project root. This is a safety measure to:
 #+begin_src emacs-lisp
   (defun lpe-ng--normalize-path (paths)
     "Normalize PATHS to absolute paths and filter to current project.
+  Relative paths are resolved from the project root.
   Only existing files under the current project root are returned."
     (let ((project-root (lpe-ng-project-root)))
       (when project-root
         (cl-loop for path in paths
-                 for abs-path = (f-full path)
+                 for abs-path = (f-full (expand-file-name path project-root))
                  when (and (file-exists-p abs-path)
                            (f-ancestor-of-p project-root abs-path))
                  collect abs-path))))
@@ -396,7 +389,7 @@ some tools, like PlantUML, generate an error if the path does not exist.
     "Generate a filename with EXT as extension (to be stored in generated/ dir).
   Usage example:
   ,#+name: XXX
-  ,#+begin_src julia :tangle (lpe-ng-tangle-to-generator) :var file=(lpe-ng-to-generated \"png\")
+  ,#+begin_src julia :tangle no :var file=(lpe-ng-to-generated \"png\")
     ,# ...
   ,#+end_src
   If there is no Babel block name, an error is raised."
@@ -465,7 +458,9 @@ returns absolute paths.
   (defun lpe-ng-files-ext (&optional ext)
     "Find all project files given their EXT as a string.
   If ext is nil return files having any extension
-  In all cases, ignore hidden files (too dangerous, .git, etc...)"
+  In all cases, ignore hidden files (too dangerous, .git, etc...).
+  Hidden means hidden *relative to the project root*: a project located
+  below a hidden directory (e.g. ~/.emacs.d/) is still fully scanned."
     (let ((my-project-root (lpe-ng-project-root)))
       (when my-project-root
         ;; f-files return absolute paths
@@ -473,7 +468,7 @@ returns absolute paths.
   	       (lambda (file)
   		 (and
   		  (f-ext-p file ext)
-  		  (not (f-hidden-p file 'any)))) t))))
+  		  (not (f-hidden-p (f-relative file my-project-root) 'any)))) t))))
 #+end_src
 
 **** =lpe-ng-files-ext-exclude-path=
@@ -589,10 +584,12 @@ block and run it.
 #+name: 4f6d8cd3-395c-40e9-98f0-3bd890923417
 #+begin_src emacs-lisp
   (defun lpe-ng-run-test ()
-    "Execute the src block named \"test\"."
+    "Execute the src block named \"test\", if the buffer has one."
     (interactive)
-    (unless (org-babel-goto-named-src-block "test")
-        (org-babel-execute-src-block)))
+    (let ((pos (org-babel-find-named-block "test")))
+      (when pos
+        (goto-char pos)
+        (org-babel-execute-src-block))))
 #+end_src
 
 *** =lpe-ng-run-test-project-files=
@@ -688,6 +685,15 @@ block.
 ** Language specific
 
 *** Julia
+
+**** Tangling extension
+
+=julia-vterm= blocks are tangled to =.jl= files, like =julia= blocks.
+
+#+name: 293838da-04c9-4c49-9dd6-618d7ae387c7
+#+begin_src emacs-lisp
+  (add-to-list 'org-babel-tangle-lang-exts '("julia-vterm" . "jl"))
+#+end_src
 
 **** =lpe-ng-popup-julia-vterm= & =lpe-ng-kill-julia-vterm=
 
@@ -815,42 +821,47 @@ loading Org-roam.
           org-roam-directory))))
 #+end_src
 
-** Snippets [0/1]
+** Snippets
 
-- [ ] Note taken on [2026-08-28 Fri 15:52] \\
-  Ne marche toujours pas : les snippets ne sont pas chargées quand
-  on utilise le paquet
+YASnippet support: the bundled =snippets/= directory (one file per
+snippet, inside a major-mode subdirectory such as =org-mode/=) is
+added to =yas-snippet-dirs= and loaded as soon as =yasnippet= is
+available, with no user configuration.
 
-YASnippet support: load the bundled =snippets/= directory (one file
-per snippet, inside a major-mode subdirectory) when =yasnippet= is
-available. Because this is registered with =;;;###autoload= and run
-via =with-eval-after-load 'yasnippet=, snippets are loaded
-automatically the first time =yasnippet= is activated — no user
-configuration required.
+The snippet definitions live in =snippets.org= and are tangled into
+=snippets/...= by =make snippets=. The generated =snippets/= directory
+must be committed, otherwise it is not installed with the package.
 
-The snippet definitions themselves live in =snippets.org= and are
-tangled into =snippets/...= by =make snippets= (see the Makefile).
+- CAVEAT :: a =;;;###autoload= cookie is only recognized when it starts
+  at column 0 of the tangled file. Keep it aligned with the other lines
+  of the block, otherwise =update-directory-autoloads= silently ignores it.
+- CAVEAT :: the directory is computed *when the file is loaded*
+  (=load-file-name=), not when the function runs, because by then
+  =load-file-name= is =nil=.
+- The directory is registered in =yas-snippet-dirs= (and not only
+  loaded with =yas-load-directory=) so that it survives a later
+  =yas-reload-all=, which =yas-global-mode= triggers.
 
-#+name: 6520a7db-dd51-4c04-b7f8-5e12396c6e50
-#+begin_src emacs-lisp 
-  ;; See https://chatgpt.com/share/6a6736b2-5d0c-83eb-9aa0-ec2a3d6c0458
-  (declare-function yas-load-directory "yasnippet")
+#+name: e988f8ab-6314-4bcb-ab78-db74d3b13b0b
+#+begin_src emacs-lisp
+  (defconst lpe-ng--snippets-dir
+    (expand-file-name "snippets"
+                      (file-name-directory (or load-file-name buffer-file-name)))
+    "Directory containing the bundled YASnippet snippets.")
 
-    ;;;###autoload
-  (defun lpe-ng--load-snippets ()
-    "Load the bundled YASnippet snippets directory."
-    (let ((dir (f-join (f-dirname (f-this-file)) "snippets")))
-      (unless (featurep 'yasnippet)
-        (error "Expect yasnippet to be loaded"))
-      (unless (f-directory-p dir)
-        (error "Missing snippets directory: %s" dir))
-      (yas-load-directory dir t)))
+  ;;;###autoload
+  (defun lpe-ng-load-snippets ()
+    "Register and load the bundled YASnippet snippets."
+    (interactive)
+    (unless (file-directory-p lpe-ng--snippets-dir)
+      (user-error "Missing snippets directory: %s" lpe-ng--snippets-dir))
+    (add-to-list 'yas-snippet-dirs lpe-ng--snippets-dir t)
+    (yas-load-directory lpe-ng--snippets-dir t))
 
-    ;;;###autoload
+  ;;;###autoload
   (with-eval-after-load 'yasnippet
-    (lpe-ng--load-snippets))
+    (lpe-ng-load-snippets))
 #+end_src
-
 
 *** Footer                                                            :noexport:
 #+name: ab243d7c-91f6-42ac-8e74-55b14104683e
@@ -862,30 +873,24 @@ tangled into =snippets/...= by =make snippets= (see the Makefile).
 
 #+name: 3a98b760-f02e-4f9e-b883-d29e95b86063
 #+begin_src makefile :tangle Makefile :eval no
-  EMACS := emacs
+  EMACS ?= emacs
   TEST  := test/test.el
 
-  .PHONY: test snippets all
+  .PHONY: all tangle snippets test
 
   all: snippets test
 
-  test:
-  	$(EMACS) -q --batch \
-  	  -l org \
-  	  --eval '(org-babel-tangle-file "lpe-ng.org")' && \
-          $(EMACS) -q --batch \
-  	  -l org \
-  	  --eval '(org-babel-tangle-file "test/test.org")' && \
-  	$(EMACS) -q --batch \
-  	  -L . \
-  	  -L test \
-  	  -l $(TEST) \
-  	  -f ert-run-tests-batch-and-exit
+  tangle:
+  	$(EMACS) -q --batch -l org \
+  	  --eval '(dolist (f (list "lpe-ng.org" "test/test.org")) (org-babel-tangle-file f))'
 
   snippets:
-  	$(EMACS) -q --batch \
-  	  -l org \
+  	$(EMACS) -q --batch -l org \
   	  --eval '(org-babel-tangle-file "snippets.org")'
+
+  test: tangle
+  	$(EMACS) -q --batch -L . -L test -l $(TEST) \
+  	  -f ert-run-tests-batch-and-exit
 
 #+end_src
 

@@ -1,24 +1,18 @@
-EMACS := emacs
+EMACS ?= emacs
 TEST  := test/test.el
 
-.PHONY: test snippets all
+.PHONY: all tangle snippets test
 
 all: snippets test
 
-test:
-	$(EMACS) -q --batch \
-	  -l org \
-	  --eval '(org-babel-tangle-file "lpe-ng.org")' && \
-        $(EMACS) -q --batch \
-	  -l org \
-	  --eval '(org-babel-tangle-file "test/test.org")' && \
-	$(EMACS) -q --batch \
-	  -L . \
-	  -L test \
-	  -l $(TEST) \
-	  -f ert-run-tests-batch-and-exit
+tangle:
+	$(EMACS) -q --batch -l org \
+	  --eval '(dolist (f (list "lpe-ng.org" "test/test.org")) (org-babel-tangle-file f))'
 
 snippets:
-	$(EMACS) -q --batch \
-	  -l org \
+	$(EMACS) -q --batch -l org \
 	  --eval '(org-babel-tangle-file "snippets.org")'
+
+test: tangle
+	$(EMACS) -q --batch -L . -L test -l $(TEST) \
+	  -f ert-run-tests-batch-and-exit

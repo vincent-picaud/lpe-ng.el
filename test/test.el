@@ -1,464 +1,363 @@
-;; [[file:test.org::13db24e6-175a-4037-89b3-22744a8c94f2][13db24e6-175a-4037-89b3-22744a8c94f2]]
+;;; test.el --- Tests for lpe-ng -*- lexical-binding: t -*-
+
 (add-to-list 'load-path
-	       (file-name-directory
-		(directory-file-name
-		 (file-name-directory load-file-name))))
+             (file-name-directory
+              (directory-file-name
+               (file-name-directory (or load-file-name buffer-file-name)))))
 
 (require 'ert)
-(require 'project)
-(require 'f)
-(require 'ob-core)
 (require 'cl-lib)
+(require 'f)
 (require 'lpe-ng)
-;; 13db24e6-175a-4037-89b3-22744a8c94f2 ends here
 
-;; [[file:test.org::0caa6429-1426-40fc-b838-0a3f4d661a60][0caa6429-1426-40fc-b838-0a3f4d661a60]]
+;; [[file:test.org::d11192fc-91ac-4323-b7c5-fc4ad1f28a32][d11192fc-91ac-4323-b7c5-fc4ad1f28a32]]
+(defvar lpe-ng-test--counter 0
+  "Counter bumped by mocks, to check what has been executed.")
+
+(defun lpe-ng-test--kill-buffers-under (dir)
+  "Kill the buffers visiting files below DIR, discarding their changes."
+  (dolist (buf (buffer-list))
+    (let ((file (buffer-file-name buf)))
+      (when (and file (f-ancestor-of-p dir file))
+        (with-current-buffer buf (set-buffer-modified-p nil))
+        (kill-buffer buf)))))
+
+(defmacro lpe-ng-test-with-project (root &rest body)
+  "Run BODY with ROOT bound to a temporary project directory."
+  (declare (indent 1))
+  (let ((parent (make-symbol "parent")))
+    `(let* ((,parent (make-temp-file "lpe-ng-test-" t))
+            (,root (f-slash (f-join ,parent "myproject")))
+            (default-directory ,root))
+       (make-directory ,root)
+       (unwind-protect
+           (cl-letf (((symbol-function 'project-current)
+                      (lambda (&rest _) (cons 'transient ,root)))
+                     ((symbol-function 'project-root)
+                      (lambda (_project) ,root)))
+             ,@body)
+         (lpe-ng-test--kill-buffers-under ,parent)
+         (delete-directory ,parent t)))))
+
+(defmacro lpe-ng-test-without-project (&rest body)
+  "Run BODY as if the current buffer was not in a project."
+  (declare (indent 0))
+  `(cl-letf (((symbol-function 'project-current) (lambda (&rest _) nil)))
+     ,@body))
+
+(defmacro lpe-ng-test-with-org-buffer (content needle &rest body)
+  "Run BODY in an Org buffer holding CONTENT, point just after NEEDLE."
+  (declare (indent 2))
+  `(with-temp-buffer
+     (org-mode)
+     (insert ,content)
+     (goto-char (point-min))
+     (search-forward ,needle)
+     ,@body))
+
+(defun lpe-ng-test--write (root relpath &optional content)
+  "Create RELPATH under ROOT (with CONTENT) and return its absolute path."
+  (let ((file (f-join root relpath)))
+    (f-mkdir-full-path (f-parent file))
+    (f-write-text (or content "") 'utf-8 file)
+    file))
+
+(defun lpe-ng-test--abs (root relpaths)
+  "Return RELPATHS as absolute paths under ROOT."
+  (mapcar (lambda (rel) (f-join root rel)) relpaths))
+
+(defun lpe-ng-test--sorted (files)
+  "Return a sorted copy of FILES, to compare lists without order."
+  (sort (copy-sequence files) #'string<))
+
+(defconst lpe-ng-test--julia-block
+  (concat "* Heading\n"
+          "#+name: my-block\n"
+          "#+begin_src julia\n"
+          "  println(1)\n"
+          "#+end_src\n")
+  "Org text with a named Julia block.")
+
+(defconst lpe-ng-test--unnamed-block
+  (concat "* Heading\n"
+          "#+begin_src emacs-lisp\n"
+          "  (+ 1 1)\n"
+          "#+end_src\n")
+  "Org text with an unnamed Emacs Lisp block.")
+
+(defconst lpe-ng-test--test-block
+  (concat "* Heading\n"
+          "#+name: test\n"
+          "#+begin_src emacs-lisp\n"
+          "  (+ 1 1)\n"
+          "#+end_src\n")
+  "Org text with a block named \"test\".")
+;; d11192fc-91ac-4323-b7c5-fc4ad1f28a32 ends here
+
+;; [[file:test.org::971ca65e-b9fd-4b04-8919-10c619d3f0c3][971ca65e-b9fd-4b04-8919-10c619d3f0c3]]
 (ert-deftest test-lpe-ng--exclude-path ()
-  "Test lpe-ng--exclude-path filters files under excluded directories."
-  (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
-    (let ((root (lpe-ng-project-root)))
-      ;; Test 1: Exclude files under "test/" directory
-      (let ((files (list (f-join root "test" "test.org")
-                         (f-join root "README.org")
-                         (f-join root "lpe-ng.org")))
-            (excluded '("test")))
-        (let ((filtered (lpe-ng--exclude-path files excluded)))
-          ;; test/test.org should be excluded
-          (should (not (member (f-join root "test" "test.org") filtered)))
-          ;; README.org and lpe-ng.org should remain
-          (should (member (f-join root "README.org") filtered))
-          (should (member (f-join root "lpe-ng.org") filtered))))
+  "Files below excluded directories are removed."
+  (lpe-ng-test-with-project root
+    (let ((all '("README.org" "lpe-ng.org" "test/test.org" "data/d.org")))
+      (dolist (file all) (lpe-ng-test--write root file))
+      (dolist (case '((("test")        "README.org" "lpe-ng.org" "data/d.org")
+                      (("test" "data") "README.org" "lpe-ng.org")
+                      (nil             "README.org" "lpe-ng.org" "test/test.org" "data/d.org")))
+        (should (equal (lpe-ng-test--sorted
+                        (lpe-ng--exclude-path (lpe-ng-test--abs root all) (car case)))
+                       (lpe-ng-test--sorted
+                        (lpe-ng-test--abs root (cdr case))))))
+      ;; relative paths do not depend on default-directory
+      (let ((default-directory (f-join root "data")))
+        (should (equal (lpe-ng-test--sorted
+                        (lpe-ng--exclude-path (lpe-ng-test--abs root all) '("test")))
+                       (lpe-ng-test--sorted
+                        (lpe-ng-test--abs root '("README.org" "lpe-ng.org" "data/d.org")))))))))
+;; 971ca65e-b9fd-4b04-8919-10c619d3f0c3 ends here
 
-      ;; Test 2: Exclude files under multiple directories
-      (let ((files (list (f-join root "test" "test.org")
-                         (f-join root "README.org")
-                         (f-join root "lpe-ng.org")))
-            (excluded '("test" "data")))
-        (let ((filtered (lpe-ng--exclude-path files excluded)))
-          ;; test/test.org should be excluded
-          (should (not (member (f-join root "test" "test.org") filtered)))
-          ;; README.org and lpe-ng.org should remain
-          (should (member (f-join root "README.org") filtered))
-          (should (member (f-join root "lpe-ng.org") filtered))))
-
-      ;; Test 3: Empty excluded-paths keeps everything
-      (let ((files (list (f-join root "test" "test.org")
-                         (f-join root "README.org")
-                         (f-join root "lpe-ng.org")))
-            (excluded '()))
-        (let ((filtered (lpe-ng--exclude-path files excluded)))
-          (should (equal (length filtered) 3)))))))
-;; 0caa6429-1426-40fc-b838-0a3f4d661a60 ends here
-
-;; [[file:test.org::test-lpe-ng--get-babel-block-lang][test-lpe-ng--get-babel-block-lang]]
-(ert-deftest test-lpe-ng--get-babel-block-lang ()
-  "Test lpe-ng--get-babel-block-lang returns the block language at point."
-  (let ((org-src (concat "* Heading\n"
-                         "#+name: my-block\n"
-                         "#+begin_src julia\n"
-                         "  println(\"Hello\")\n"
-                         "#+end_src\n")))
-    (with-temp-buffer
-      (org-mode)
-      (insert org-src)
-      ;; Move point inside the source block body
-      (goto-char (point-min))
-      (search-forward "println")
-      (should (equal (lpe-ng--get-babel-block-lang) "julia"))
-      ;; Outside any block there is no language
-      (goto-char (point-min))
-      (should (null (lpe-ng--get-babel-block-lang))))))
-;; test-lpe-ng--get-babel-block-lang ends here
-
-;; [[file:test.org::test-lpe-ng--get-babel-block-lang-ext][test-lpe-ng--get-babel-block-lang-ext]]
-(ert-deftest test-lpe-ng--get-babel-block-lang-ext ()
-  "Test lpe-ng--get-babel-block-lang-ext returns the file extension for the block language."
-  (let ((org-babel-tangle-lang-exts '(("julia" . "jl") ("emacs-lisp" . "el") ("C" . "c")))
-        (org-src (concat "* Heading\n"
-                         "#+begin_src julia\n"
-                         "  println(\"Hello\")\n"
-                         "#+end_src\n")))
-    (with-temp-buffer
-      (org-mode)
-      (insert org-src)
-      ;; Move point inside the source block body
-      (goto-char (point-min))
-      (search-forward "println")
-      (should (equal (lpe-ng--get-babel-block-lang-ext) "jl")))))
-;; test-lpe-ng--get-babel-block-lang-ext ends here
-
-;; [[file:test.org::test-lpe-ng--src-block-create-filename-with-ext][test-lpe-ng--src-block-create-filename-with-ext]]
-(ert-deftest test-lpe-ng--src-block-create-filename-with-ext ()
-  "Test lpe-ng--src-block-create-filename-with-ext creates the correct filename."
-  (let ((org-babel-tangle-lang-exts '(("julia" . "jl") ("emacs-lisp" . "el") ("C" . "c"))))
-    ;; Test with explicit filename and extension
-    (should (equal (lpe-ng--src-block-create-filename-with-ext "myfile" "el") "myfile.el"))
-    (should (equal (lpe-ng--src-block-create-filename-with-ext "myfile" "jl") "myfile.jl"))
-    (should (equal (lpe-ng--src-block-create-filename-with-ext "myfile" "c") "myfile.c"))))
-;; test-lpe-ng--src-block-create-filename-with-ext ends here
-
-;; [[file:test.org::441c7a47-5a32-4837-a008-a815fd557043][441c7a47-5a32-4837-a008-a815fd557043]]
+;; [[file:test.org::0ad9a0e4-c16f-47bc-9ed4-f5f8a9ae1e0e][0ad9a0e4-c16f-47bc-9ed4-f5f8a9ae1e0e]]
 (ert-deftest test-lpe-ng--normalize-path ()
-  "Test lpe-ng--normalize-path normalizes and filters paths."
-  (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
-    (let ((root (lpe-ng-project-root)))
-      ;; Test with valid project files
-      (let ((files (list "lpe-ng.org"
-                         (f-join root "test" "test.org")
-                         (f-join root "does_not_exist.org"))))
-        (should (equal
-		 (lpe-ng--normalize-path files)
-		 (list (f-join root "lpe-ng.org") (f-join root "test" "test.org")))))
+  "Paths become absolute; missing files and files outside the project are dropped."
+  (let ((outside (make-temp-file "lpe-ng-outside-")))
+    (unwind-protect
+        (lpe-ng-test-with-project root
+          (lpe-ng-test--write root "lpe-ng.org")
+          (lpe-ng-test--write root "test/test.org")
+          (should (equal (lpe-ng--normalize-path
+                          (list "lpe-ng.org"
+                                (f-join root "test" "test.org")
+                                (f-join root "does_not_exist.org")
+                                outside))
+                         (lpe-ng-test--abs root '("lpe-ng.org" "test/test.org"))))
+          ;; relative paths are resolved from the project root
+          (let ((default-directory (f-join root "test")))
+            (should (equal (lpe-ng--normalize-path (list "lpe-ng.org"))
+                           (list (f-join root "lpe-ng.org"))))))
+      (delete-file outside))
+    (lpe-ng-test-without-project
+      (should-not (lpe-ng--normalize-path (list "some/file.txt"))))))
+;; 0ad9a0e4-c16f-47bc-9ed4-f5f8a9ae1e0e ends here
 
-      ;; Test with files outside the project (should be filtered out)
-      (let ((files (list (f-join root "lpe-ng.org")
-                         "/tmp/outside.txt")))
-	(should (equal
-		 (lpe-ng--normalize-path files)
-		 (list (f-join root "lpe-ng.org")))))
-      
-      (let ((original (symbol-function 'lpe-ng-project-root)))
-	(unwind-protect
-            (progn
-	      (fset 'lpe-ng-project-root (lambda () nil))
-	      (should (null (lpe-ng--normalize-path (list "some/file.txt")))))
-	  (fset 'lpe-ng-project-root original))))))
-;; 441c7a47-5a32-4837-a008-a815fd557043 ends here
-
-;; [[file:test.org::d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10][d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10]]
-(ert-deftest test-lpe-ng--get-babel-block-name ()
-  "Test lpe-ng--get-babel-block-name returns the block name at point."
-  (let ((org-src (concat "* Heading\n"
-                         "#+name: my-block\n"
-                         "#+begin_src emacs-lisp\n"
-                         "  (+ 1 1)\n"
-                         "#+end_src\n")))
-    (with-temp-buffer
-      (org-mode)
-      (insert org-src)
-      ;; Move point inside the source block body
-      (goto-char (point-min))
-      (search-forward "(+ 1 1)")
+;; [[file:test.org::7dd5a8d4-e396-45c7-8abe-4ab23a1a7428][7dd5a8d4-e396-45c7-8abe-4ab23a1a7428]]
+(ert-deftest test-lpe-ng--babel-block-accessors ()
+  "Language, extension and name of the block at point."
+  (let ((org-babel-tangle-lang-exts '(("julia" . "jl") ("emacs-lisp" . "el"))))
+    (lpe-ng-test-with-org-buffer lpe-ng-test--julia-block "println"
+      (should (equal (lpe-ng--get-babel-block-lang) "julia"))
+      (should (equal (lpe-ng--get-babel-block-lang-ext) "jl"))
       (should (equal (lpe-ng--get-babel-block-name) "my-block"))
-      ;; Outside any block there is no name
+      ;; Outside any block there is nothing.
       (goto-char (point-min))
-      (should (null (lpe-ng--get-babel-block-name)))))
-  ;; A block without #+name has no name
-  (let ((org-src (concat "* Heading\n"
-                         "#+begin_src emacs-lisp\n"
-                         "  (+ 1 1)\n"
-                         "#+end_src\n")))
-    (with-temp-buffer
-      (org-mode)
-      (insert org-src)
-      (goto-char (point-min))
-      (search-forward "(+ 1 1)")
-      (should (null (lpe-ng--get-babel-block-name))))))
-;; d28621dd-1a1b-4c3a-9b7e-2e8a1f4d6c10 ends here
+      (should-not (lpe-ng--get-babel-block-lang))
+      (should-not (lpe-ng--get-babel-block-name)))
+    (lpe-ng-test-with-org-buffer lpe-ng-test--unnamed-block "(+ 1 1)"
+      (should-not (lpe-ng--get-babel-block-name)))))
+;; 7dd5a8d4-e396-45c7-8abe-4ab23a1a7428 ends here
 
-;; [[file:test.org::358517e9-4be8-4d63-83b0-90d640c2a3e5][358517e9-4be8-4d63-83b0-90d640c2a3e5]]
-(ert-deftest test-lpe-ng--get-language-ext-lang-from-string ()
-  "Test lpe-ng--get-language-ext-lang-from-string."
-  (let ((org-babel-tangle-lang-exts '(("C" . "c") ("julia" . "jl") ("julia-vterm" . "jl"))))
+;; [[file:test.org::592e6e57-53c7-4d13-b510-62602302aae3][592e6e57-53c7-4d13-b510-62602302aae3]]
+(ert-deftest test-lpe-ng--get-language-ext ()
+  "Extension lookup from a string or a symbol."
+  (let ((org-babel-tangle-lang-exts '(("C" . "c") ("julia" . "jl"))))
     (should (equal (lpe-ng--get-language-ext-lang-from-string "C") "c"))
-    (should (equal (lpe-ng--get-language-ext-lang-from-string "julia") "jl"))
-    (should (equal (lpe-ng--get-language-ext-lang-from-string "julia-vterm") "jl"))))
-;; 358517e9-4be8-4d63-83b0-90d640c2a3e5 ends here
+    (should (equal (lpe-ng--get-language-ext-lang-from-symbol 'julia) "jl"))
+    (should-not (lpe-ng--get-language-ext-lang-from-string "unknown"))))
 
-;; [[file:test.org::538d262e-5c64-4724-9985-1f2de8be195b][538d262e-5c64-4724-9985-1f2de8be195b]]
+(ert-deftest test-lpe-ng-julia-vterm-extension ()
+  "The package registers the .jl extension for julia-vterm blocks."
+  (should (equal (lpe-ng--get-language-ext-lang-from-string "julia-vterm") "jl")))
+;; 592e6e57-53c7-4d13-b510-62602302aae3 ends here
+
+;; [[file:test.org::d34ccf2b-5aa2-4425-8df0-b57d260a279e][d34ccf2b-5aa2-4425-8df0-b57d260a279e]]
 (ert-deftest test-lpe-ng--org-entry-get ()
-  "Test `lpe-ng--org-entry-get'."
-  (let ((header "
-* Emacs-Lisp
-:PROPERTIES:
-:CREATED:  Wed Jun  7 18:26:52 2023
-:header-args:emacs-lisp: :results silent :tangle ../lpe-setup/setup.el :exports code :tangle-mode (identity #o644) :mkdirp yes :eval no-export :comments link
-:ID:       c9b3ad91-e442-48c0-b28f-5a6eec868ac2
-:END:
-** =lpe-ng--org-entry-get=
-:PROPERTIES:
-:CREATED:  Thu Jan 18 17:42:44 2024
-:END:
-"))
-    (with-temp-buffer
-      (org-mode)
-      (insert header)
-      (should
-       (equal (lpe-ng--org-entry-get "ID")
-              "c9b3ad91-e442-48c0-b28f-5a6eec868ac2"))
-      (should
-       (equal (lpe-ng--org-entry-get "blabla")
-              nil))
-      (should
-       (equal (lpe-ng--org-entry-get "header-args:emacs-lisp" :exports)
-              "code")))))
-;; 538d262e-5c64-4724-9985-1f2de8be195b ends here
+  "Properties are inherited; header arguments can be extracted."
+  (with-temp-buffer
+    (org-mode)
+    (insert (concat "* Parent\n"
+                    ":PROPERTIES:\n"
+                    ":ID: c9b3ad91\n"
+                    ":header-args:emacs-lisp: :results silent :exports code\n"
+                    ":END:\n"
+                    "** Child\n"))
+    (should (equal (lpe-ng--org-entry-get "ID") "c9b3ad91"))
+    (should-not (lpe-ng--org-entry-get "missing"))
+    (should (equal (lpe-ng--org-entry-get "header-args:emacs-lisp" :exports)
+                   "code"))))
+;; d34ccf2b-5aa2-4425-8df0-b57d260a279e ends here
 
-;; [[file:test.org::8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f][8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f]]
-(ert-deftest test-lpe-ng-project-root ()
-  "Test that lpe-ng-project-root returns a valid directory."
-  (let ((root (lpe-ng-project-root)))
-    (should (stringp root))
-    (should (file-directory-p root))))
-;; 8d2a4b1a-5e6f-4c3d-9e8f-1a2b3c4d5e6f ends here
+;; [[file:test.org::16207f98-db8f-4a61-acb8-bee6f9bbcab1][16207f98-db8f-4a61-acb8-bee6f9bbcab1]]
+(ert-deftest test-lpe-ng-project-root-and-name ()
+  "Root and name of the project, nil outside a project."
+  (lpe-ng-test-with-project root
+    (should (f-same-p (lpe-ng-project-root) root))
+    (should (equal (lpe-ng-project-name) "myproject")))
+  (lpe-ng-test-without-project
+    (should-not (lpe-ng-project-root))
+    (should-not (lpe-ng-project-name))))
 
-;; [[file:test.org::9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f][9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f]]
-(ert-deftest test-lpe-ng-project-name ()
-  "Test that lpe-ng-project-name returns a non-empty string."
-  (let ((name (lpe-ng-project-name)))
-    (should (stringp name))
-    (should (not (string-empty-p name)))))
-;; 9c1e2f3a-4b5c-4d6e-8f70-2a3b4c5d6e7f ends here
+(ert-deftest test-lpe-ng-dir-functions ()
+  "Default directories are located below the project root."
+  (lpe-ng-test-with-project root
+    (dolist (spec '((lpe-ng-generated-dir . "generated")
+                    (lpe-ng-test-dir . "test")
+                    (lpe-ng-data-dir . "data")
+                    (lpe-ng-publish-dir . "doc")))
+      (should (equal (f-relative (funcall (car spec)) root) (cdr spec))))))
+;; 16207f98-db8f-4a61-acb8-bee6f9bbcab1 ends here
 
-;; [[file:test.org::test-lpe-ng-create-DIR-property][test-lpe-ng-create-DIR-property]]
+;; [[file:test.org::3b3e0f20-e898-48a1-b0c2-2aea17ef24db][3b3e0f20-e898-48a1-b0c2-2aea17ef24db]]
+(ert-deftest test-lpe-ng-tangle-filenames ()
+  "Tangle filenames, next to the buffer or in test/."
+  (lpe-ng-test-with-project root
+    (dolist (ext '("el" "jl" "c"))
+      (let ((name (concat "myfile." ext)))
+        (should (equal (lpe-ng--src-block-create-filename-with-ext "myfile" ext)
+                       name))
+        (should (equal (lpe-ng-tangle-here "myfile" ext) name))
+        (should (equal (f-relative (lpe-ng-tangle-to-test "myfile" ext) root)
+                       (f-join "test" name)))))))
+
+(ert-deftest test-lpe-ng--subdir-mirror-path ()
+  "project/XXX/file becomes project/DEST/XXX/file."
+  (lpe-ng-test-with-project root
+    (dolist (case '(("src/example.el" . "test/src/example.el")
+                    ("file.el" . "test/file.el")))
+      (should (equal (f-relative
+                      (lpe-ng--subdir-mirror-path (lpe-ng-test-dir)
+                                                  (f-join root (car case)))
+                      root)
+                     (cdr case))))))
+
+(ert-deftest test-lpe-ng-to-generated ()
+  "Generated files mirror the Org file location; the block needs a name."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test-with-org-buffer lpe-ng-test--julia-block "println"
+      (let ((buffer-file-name (f-join root "test" "example.org")))
+        (should (equal (f-relative (lpe-ng-to-generated "png") root)
+                       "generated/test/example--my-block.png"))
+        ;; the target directory is created
+        (should (f-dir-p (f-join root "generated" "test")))))
+    (lpe-ng-test-with-org-buffer lpe-ng-test--unnamed-block "(+ 1 1)"
+      (let ((buffer-file-name (f-join root "example.org")))
+        (should-error (lpe-ng-to-generated "png"))))))
+;; 3b3e0f20-e898-48a1-b0c2-2aea17ef24db ends here
+
+;; [[file:test.org::3d97c8d5-459c-40c9-b7a6-893f8174d5cb][3d97c8d5-459c-40c9-b7a6-893f8174d5cb]]
+(ert-deftest test-lpe-ng-files-ext ()
+  "Collect project files by extension, with and without exclusions."
+  (lpe-ng-test-with-project root
+    (dolist (file '("a.org" "sub/b.org" ".hidden/c.org" "lpe-setup/d.org" "notes.txt"))
+      (lpe-ng-test--write root file))
+    (cl-flet ((org-files (&rest args)
+                (lpe-ng-test--sorted (apply #'lpe-ng-files-ext-exclude-path args)))
+              (abs (&rest rels)
+                (lpe-ng-test--sorted (lpe-ng-test--abs root rels))))
+      ;; no exclusion, hidden files are still ignored
+      (should (equal (lpe-ng-test--sorted (lpe-ng-files-ext "org"))
+                     (abs "a.org" "sub/b.org" "lpe-setup/d.org")))
+      ;; default exclusions (and default extension)
+      (should (equal (org-files "org") (abs "a.org" "sub/b.org")))
+      (should (equal (org-files) (org-files "org")))
+      ;; explicit exclusions replace the default ones
+      (should (equal (org-files "org" '("sub")) (abs "a.org" "lpe-setup/d.org")))
+      ;; nil falls back to the default exclusions
+      (should (equal (org-files "org" nil) (org-files "org"))))))
+;; 3d97c8d5-459c-40c9-b7a6-893f8174d5cb ends here
+
+;; [[file:test.org::7f0c2f6e-3b0e-4a57-9d52-5d1b6a0e4c11][7f0c2f6e-3b0e-4a57-9d52-5d1b6a0e4c11]]
+(ert-deftest test-lpe-ng-files-ext-below-hidden-directory ()
+  "Only directories hidden *inside* the project hide files."
+  (let* ((parent (make-temp-file "lpe-ng-test-" t))
+         (root (f-slash (f-join parent ".hidden" "myproject"))))
+    (unwind-protect
+        (let ((default-directory root))
+          (lpe-ng-test--write root "a.org")
+          (lpe-ng-test--write root ".git/b.org")
+          (cl-letf (((symbol-function 'project-current)
+                     (lambda (&rest _) (cons 'transient root)))
+                    ((symbol-function 'project-root) (lambda (_project) root)))
+            (should (equal (lpe-ng-files-ext "org")
+                           (list (f-join root "a.org"))))))
+      (delete-directory parent t))))
+;; 7f0c2f6e-3b0e-4a57-9d52-5d1b6a0e4c11 ends here
+
+;; [[file:test.org::e66b6207-7998-4f14-9155-9e7f451ac5b2][e66b6207-7998-4f14-9155-9e7f451ac5b2]]
 (ert-deftest test-lpe-ng-create-DIR-property ()
-  "Test lpe-ng-create-DIR-property creates a directory and sets DIR property."
-  (let ((temp-dir (make-temp-file "lpe-ng-test-" t))
-        (original-buffer-file-name buffer-file-name))
+  "A directory named after the file is created and set as DIR property."
+  (lpe-ng-test-with-project root
     (with-temp-buffer
       (org-mode)
       (insert "* Test\n")
-      (setq buffer-file-name temp-dir)
-      (lpe-ng-create-DIR-property)
+      (let ((buffer-file-name (f-join root "page.org")))
+        (lpe-ng-create-DIR-property))
       (goto-char (point-min))
-      (search-forward ":DIR:")
-      (forward-line 0)
-      (should (string-match-p ":DIR:.*lpe-ng-test-" (buffer-substring (point) (line-end-position))))
-      (should (file-directory-p (f-no-ext temp-dir))))))
-;; test-lpe-ng-create-DIR-property ends here
+      (should (re-search-forward "^:DIR: +page$" nil t))
+      (should (f-dir-p (f-join root "page"))))))
+;; e66b6207-7998-4f14-9155-9e7f451ac5b2 ends here
 
-;; [[file:test.org::test-lpe-ng-tangle-here][test-lpe-ng-tangle-here]]
-(ert-deftest test-lpe-ng-tangle-here ()
-  "Test lpe-ng-tangle-here generates the correct filename for tangling."
-  (let ((org-babel-tangle-lang-exts '(("julia" . "jl") ("emacs-lisp" . "el") ("C" . "c"))))
-    ;; Test with explicit filename and extension
-    (should (equal (lpe-ng-tangle-here "myfile" "el") "myfile.el"))
-    (should (equal (lpe-ng-tangle-here "myfile" "jl") "myfile.jl"))
-    (should (equal (lpe-ng-tangle-here "myfile" "c") "myfile.c"))))
-;; test-lpe-ng-tangle-here ends here
+;; [[file:test.org::133b7e2c-1e07-4057-b1c2-2fd639d7a783][133b7e2c-1e07-4057-b1c2-2fd639d7a783]]
+(ert-deftest test-lpe-ng-tangle-project-files ()
+  "Every Org file of the project is tangled."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "a.org"
+                        (concat "#+begin_src emacs-lisp :tangle out.el :comments no\n"
+                                "  (+ 1 1)\n"
+                                "#+end_src\n"))
+    (should (= (lpe-ng-tangle-project-files) 1))
+    (should (f-exists-p (f-join root "out.el")))))
 
-;; [[file:test.org::test-lpe-ng-tangle-to-test][test-lpe-ng-tangle-to-test]]
-(ert-deftest test-lpe-ng-tangle-to-test ()
-  "Test lpe-ng-tangle-to-test generates the correct filename for tangling into test/."
-  (let ((org-babel-tangle-lang-exts '(("julia" . "jl") ("emacs-lisp" . "el") ("C" . "c"))))
-    ;; Test with explicit filename and extension
-    (should (string-match-p "/test/myfile\.el$" (lpe-ng-tangle-to-test "myfile" "el")))
-    (should (string-match-p "/test/myfile\.jl$" (lpe-ng-tangle-to-test "myfile" "jl")))
-    (should (string-match-p "/test/myfile\.c$" (lpe-ng-tangle-to-test "myfile" "c")))))
-;; test-lpe-ng-tangle-to-test ends here
-
-;; [[file:test.org::test-lpe-ng-to-generated][test-lpe-ng-to-generated]]
-(ert-deftest test-lpe-ng-to-generated ()
-    "Test lpe-ng-to-generated generates the correct filename for generated files."
-    (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
-      (let* ((root (lpe-ng-project-root))
-             (generated-dir (lpe-ng-generated-dir))
-             (test-file (f-join root "test" "example.org"))
-             (ext "png"))
-        (with-temp-buffer
-          (org-mode)
-          (insert (concat "* Heading
-"
-                        "#+name: my-block
-"
-                        "#+begin_src emacs-lisp
-"
-                        "  (+ 1 1)
-"
-                        "#+end_src
-"))
-          (goto-char (point-min))
-          (search-forward "+ 1 1")
-          
-          ;; Mock buffer-file-name and lpe-ng--get-babel-block-name
-          (let ((original-buffer-file-name buffer-file-name)
-                (original-lpe-ng--get-babel-block-name (symbol-function 'lpe-ng--get-babel-block-name)))
-            (unwind-protect
-                (progn
-                  (setq buffer-file-name test-file)
-                  ;; Mock lpe-ng--get-babel-block-name to return a fixed name
-                  (fset 'lpe-ng--get-babel-block-name (lambda () "my-block"))
-                  (let ((filename (lpe-ng-to-generated ext)))
-                    (should (stringp filename))
-                    (should (string-match-p "generated/test/example--my-block\.png" filename))
-                    (should (string-prefix-p generated-dir filename))))
-              (setq buffer-file-name original-buffer-file-name)
-              (fset 'lpe-ng--get-babel-block-name original-lpe-ng--get-babel-block-name)))))))
-;; test-lpe-ng-to-generated ends here
-
-;; [[file:test.org::test-lpe-ng--subdir-mirror-path][test-lpe-ng--subdir-mirror-path]]
-(ert-deftest test-lpe-ng--subdir-mirror-path ()
-  "Test lpe-ng--subdir-mirror-path correctly mirrors paths."
-  (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
-    (let ((root (lpe-ng-project-root))
-          (test-dir (lpe-ng-test-dir)))
-      ;; Test mirroring a file path into the test directory
-      (let ((file-path (f-join root "src" "example.el"))
-            (expected-path (f-join test-dir "src" "example.el")))
-        (should (equal (lpe-ng--subdir-mirror-path test-dir file-path) expected-path)))
-      
-      ;; Test mirroring a file in the root directory
-      (let ((file-path (f-join root "file.el"))
-            (expected-path (f-join test-dir "file.el")))
-        (should (equal (lpe-ng--subdir-mirror-path test-dir file-path) expected-path))))))
-;; test-lpe-ng--subdir-mirror-path ends here
-
-;; [[file:test.org::6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9][6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9]]
-(when (string-equal (lpe-ng-project-name) "lpe-ng.el")
-  (ert-deftest test-lpe-ng-files-ext ()
-    "Test lpe-ng-files-ext returns existing org files."
-    (let ((files (lpe-ng-files-ext "org")))
-      (should (listp files))
-      (should (not (null files)))
-      (dolist (f files)
-	(should (file-exists-p f))
-	(should (string-equal (f-ext f) "org"))
-	(should (not (f-hidden-p f 'any))))))
-
-  (ert-deftest test-lpe-ng-files-ext-exclude-path ()
-    "Test lpe-ng-files-ext-exclude-path excludes lpe-setup/lpe-setup-local."
-    (let ((org-files (lpe-ng-files-ext-exclude-path "org"))
-	  (root (lpe-ng-project-root)))
-      (should (listp org-files))
-      (should (not (null org-files)))
-      (dolist (f org-files)
-	(should (file-exists-p f))
-	(let ((rel (f-relative f root)))
-	  ;; excluded prefixes must never appear as an ancestor
-	  (should-not (cl-some (lambda (ex)
-				 (or (f-equal-p ex (f-parent rel))
-				     (f-ancestor-of-p ex (f-parent rel))))
-			       lpe-ng-excluded-paths))))
-      ;; Must not contain our own setup dirs
-      (should-not (cl-some (lambda (f)
-			     (string-match-p "/lpe-setup-local/" f))
-			   org-files))))
-
-  (ert-deftest test-lpe-ng-files-ext-exclude-path-custom-exclude ()
-    "Test lpe-ng-files-ext-exclude-path honors a custom excluded-paths arg."
-    (let ((all (lpe-ng-files-ext-exclude-path "org")))
-      ;; Excluding everything but the project root keeps only root-level org files
-      (let ((root-level (lpe-ng-files-ext-exclude-path "org" '("subdir" "test" "data"))))
-	(should (listp root-level)))
-      ;; Passing nil excluded-paths falls back to lpe-ng-excluded-paths
-      (let ((default (lpe-ng-files-ext-exclude-path "org" nil)))
-	(should (equal default all))))))
-;; 6a1b2c3d-7e8f-4901-a2b3-c4d5e6f7a8b9 ends here
-
-;; [[file:test.org::b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f][b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f]]
-(ert-deftest test-lpe-ng-dir-functions ()
-  "Test lpe-ng-generated-dir, lpe-ng-test-dir and lpe-ng-data-dir."
-  (let ((root (lpe-ng-project-root)))
-    (dolist (spec '((lpe-ng-generated-dir . "generated")
-		    (lpe-ng-test-dir . "test")
-		    (lpe-ng-data-dir . "data")))
-      (let* ((fn (car spec))
-	     (expected-subdir (cdr spec))
-	     (dir (funcall fn)))
-	(should (stringp dir))
-	(should (string-prefix-p (file-name-as-directory root) dir))
-	(should (string-suffix-p
-		 (file-name-as-directory expected-subdir)
-		 (file-name-as-directory dir)))))))
-;; b1c2d3e4-5a6b-4c7d-8e9f-0a1b2c3d4e5f ends here
-
-;; [[file:test.org::7a809af0-d716-428d-b2b5-6dc2e06e34d9][7a809af0-d716-428d-b2b5-6dc2e06e34d9]]
 (ert-deftest test-lpe-ng-babel-execute-project-files ()
-  "Test lpe-ng-babel-execute-project-files returns t on success."
-  (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
-    (should (lpe-ng-babel-execute-project-files))))
+  "All blocks are executed, errors are counted but do not stop the run."
+  (lpe-ng-test-with-project root
+    (let ((src (concat "#+begin_src emacs-lisp\n" "  1\n" "#+end_src\n"))
+          (lpe-ng-test--counter 0))
+      (lpe-ng-test--write root "good.org" src)
+      (lpe-ng-test--write root "bad.org" src)
+      (cl-letf (((symbol-function 'org-babel-execute-src-block)
+                 (lambda (&rest _)
+                   (cl-incf lpe-ng-test--counter)
+                   (when (equal (f-filename (buffer-file-name)) "bad.org")
+                     (error "Boom")))))
+        (should-not (lpe-ng-babel-execute-project-files))
+        (should (= lpe-ng-test--counter 2))
+        ;; without the failing file, everything succeeds
+        (delete-file (f-join root "bad.org"))
+        (setq lpe-ng-test--counter 0)
+        (should (lpe-ng-babel-execute-project-files))
+        (should (= lpe-ng-test--counter 1))))))
 
-(ert-deftest test-lpe-ng-babel-execute-project-files-no-project ()
-  "Test lpe-ng-babel-execute-project-files errors when not in a project."
-  (let ((original-lpe-ng-project-root (symbol-function 'lpe-ng-project-root)))
-    (unwind-protect
-        (progn
-          ;; Mock lpe-ng-project-root to return nil (not in a project)
-          (fset 'lpe-ng-project-root (lambda () nil))
-          
-          ;; Verify the function signals an error
-          (should-error (lpe-ng-babel-execute-project-files)))
-      ;; Restore the original function
-      (fset 'lpe-ng-project-root original-lpe-ng-project-root))))
-;; 7a809af0-d716-428d-b2b5-6dc2e06e34d9 ends here
-
-;; [[file:test.org::4f6d8cd3-395c-40e9-98f0-3bd890923417][4f6d8cd3-395c-40e9-98f0-3bd890923417]]
 (ert-deftest test-lpe-ng-run-test ()
-  "Test lpe-ng-run-test executes the src block named 'test'."
-  (with-temp-buffer
-    (org-mode)
-    (insert (concat "* Heading\n"
-		    "#+name: test\n"
-		    "#+begin_src emacs-lisp\n"
-		    "  (+ 1 1)\n"
-		    "#+end_src\n"))
-    (goto-char (point-min))
-    (search-forward "+ 1 1")
-    
-    ;; Mock org-babel-execute-src-block to record execution
-    (let ((executed-p nil)
-          (original-org-babel-execute-src-block (symbol-function 'org-babel-execute-src-block)))
-      (unwind-protect
-          (progn
-            (fset 'org-babel-execute-src-block (lambda (&optional _arg) (setq executed-p t)))
-            (lpe-ng-run-test)
-            (should executed-p))
-        (fset 'org-babel-execute-src-block original-org-babel-execute-src-block)))))
+  "Only the block named \"test\" is executed, if any."
+  (let ((lpe-ng-test--counter 0))
+    (cl-letf (((symbol-function 'org-babel-execute-src-block)
+               (lambda (&rest _) (cl-incf lpe-ng-test--counter))))
+      (with-temp-buffer
+        (org-mode)
+        (insert lpe-ng-test--test-block)
+        (goto-char (point-min))
+        (lpe-ng-run-test))
+      (should (= lpe-ng-test--counter 1))
+      (with-temp-buffer
+        (org-mode)
+        (insert "* Heading\nNo test block here.\n")
+        (lpe-ng-run-test))
+      (should (= lpe-ng-test--counter 1)))))
 
-(ert-deftest test-lpe-ng-run-test-no-block ()
-  "Test lpe-ng-run-test does nothing when no 'test' block exists."
-  (with-temp-buffer
-    (org-mode)
-    (insert "* Heading\nSome text without a test block.")
-    (goto-char (point-min))
-    
-    ;; Mock org-babel-execute-src-block to ensure it's not called
-    (let ((executed-p nil)
-          (original-org-babel-execute-src-block (symbol-function 'org-babel-execute-src-block)))
-      (unwind-protect
-          (progn
-            (fset 'org-babel-execute-src-block (lambda (&optional _arg) (setq executed-p t)))
-            (lpe-ng-run-test)
-            (should-not executed-p))
-        (fset 'org-babel-execute-src-block original-org-babel-execute-src-block)))))
-;; 4f6d8cd3-395c-40e9-98f0-3bd890923417 ends here
-
-;; [[file:test.org::76fcddda-7d4c-4154-8f37-220bae2e5384][76fcddda-7d4c-4154-8f37-220bae2e5384]]
 (ert-deftest test-lpe-ng-run-test-project-files ()
-  "Test lpe-ng-run-test-project-files runs all test blocks in the project."
-  (when (string-equal (lpe-ng-project-name) "lpe-ng.el")
-    (let ((org-files (lpe-ng-files-ext-exclude-path "org")))
-      (should (listp org-files))
-      (should (not (null org-files)))
-      
-      ;; Mock lpe-ng-run-test to record executed files
-      (let ((executed-files '())
-            (original-lpe-ng-run-test (symbol-function 'lpe-ng-run-test)))
-        (unwind-protect
-            (progn
-              (fset 'lpe-ng-run-test
-                    (lambda ()
-                      (push (buffer-file-name) executed-files)))
-              (lpe-ng-run-test-project-files)
-              
-              ;; Verify all Org files were processed
-              (should (equal (length executed-files) (length org-files)))
-              
-              ;; Verify all processed files are in the Org files list
-              (dolist (f executed-files)
-                (should (member f org-files))))
-          (fset 'lpe-ng-run-test original-lpe-ng-run-test))))))
+  "The test block of every Org file of the project is run."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "a.org" lpe-ng-test--test-block)
+    (lpe-ng-test--write root "sub/b.org" lpe-ng-test--test-block)
+    (lpe-ng-test--write root "c.org" "* No test block\n")
+    (let ((lpe-ng-test--counter 0))
+      (cl-letf (((symbol-function 'org-babel-execute-src-block)
+                 (lambda (&rest _) (cl-incf lpe-ng-test--counter))))
+        (lpe-ng-run-test-project-files))
+      (should (= lpe-ng-test--counter 2)))))
 
-(ert-deftest test-lpe-ng-run-test-project-files-no-project ()
-  "Test lpe-ng-run-test-project-files errors when not in a project."
-  (let ((original-lpe-ng-project-root (symbol-function 'lpe-ng-project-root)))
-    (unwind-protect
-        (progn
-          ;; Mock lpe-ng-project-root to return nil (not in a project)
-          (fset 'lpe-ng-project-root (lambda () nil))
-          
-          ;; Verify the function signals an error
-          (should-error (lpe-ng-run-test-project-files)))
-      ;; Restore the original function
-      (fset 'lpe-ng-project-root original-lpe-ng-project-root))))
-;; 76fcddda-7d4c-4154-8f37-220bae2e5384 ends here
+(ert-deftest test-lpe-ng-project-commands-need-a-project ()
+  "Project-wide commands signal an error outside a project."
+  (lpe-ng-test-without-project
+    (dolist (fn '(lpe-ng-babel-execute-project-files
+                  lpe-ng-run-test-project-files))
+      (should-error (funcall fn)))))
+;; 133b7e2c-1e07-4057-b1c2-2fd639d7a783 ends here
