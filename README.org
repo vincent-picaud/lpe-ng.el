@@ -1,6 +1,6 @@
 #+title: README
 #+property: header-args:emacs-lisp :tangle no :mkdirp yes  :exports both :eval no-export :comments link :results none
-
+#+startup: showall
 
 * Literate Programmning with Emacs (lpe-ng)
 
@@ -246,6 +246,61 @@ lors de l'exportation des fichier org-mode
         	 :components (,(concat (lpe-ng-project-name) "-org") ,(concat (lpe-ng-project-name) "-data"))
         	 )))
 #+end_src
+
+Un essai pour une initialization differé
+
+#+begin_src emacs-lisp
+(defun my-org-publish-initialize ()
+  "Initialize Org Publish projects for the project in the current directory."
+  (interactive)
+  (let* ((default-directory (expand-file-name default-directory))
+         (project-name (lpe-ng-project-name))
+         (project-root (lpe-ng-project-root))
+         (publish-dir (lpe-ng-publish-dir))
+         (org-project (concat project-name "-org"))
+         (data-project (concat project-name "-data")))
+
+    (unless (and project-name project-root publish-dir)
+      (user-error "Cannot determine the current lpe-ng project"))
+
+    (setq org-publish-project-alist
+          `((,org-project
+             :base-directory ,project-root
+             :base-extension "org"
+             :recursive t
+             :publishing-directory ,publish-dir
+             :publishing-function org-html-publish-to-html
+             :htmlize-source t
+             :sitemap-sort-files anti-chronologically
+             :exclude ,(regexp-quote publish-dir)
+             :auto-sitemap t
+             :sitemap-filename "index.org"
+             :sitemap-title ,project-name
+             :html-link-home ,(f-join publish-dir "index.html")
+             :html-link-up ,(f-join publish-dir "index.html")
+             :table-of-contents t
+             :toc-levels 2
+             :section-numbers t
+             :html-head-include-default-style nil
+             :html-head-extra
+             "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />
+")
+
+            (,data-project
+             :base-directory ,project-root
+             :base-extension "nb\\|?pp\\|png\\|svg\\|eps\\|pdf"
+             :recursive t
+             :publishing-directory ,publish-dir
+             :publishing-function org-publish-attachment
+             :exclude ,(regexp-quote publish-dir))
+
+            (,project-name
+             :components (,org-project ,data-project))))
+
+    (message "Org Publish initialized for %s (%s)"
+             project-name project-root)))
+#+end_src
+
 (org-publish-get-project-from-filename
  (expand-file-name "~/GitHub/lpe-ng.el/test/test.org"))
 
