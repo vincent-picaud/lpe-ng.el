@@ -1,7 +1,7 @@
 #+TITLE: lpe-ng.el
 
-- [[file:README.org][README]]
 - [[file:lpe-ng.org][lpe-ng.org]]
 - [[file:snippets.org][lpe-ng snippets]]
+- [[file:README.org][README]]
 - test
   - [[file:test/test.org][test.el]]
