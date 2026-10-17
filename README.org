@@ -77,57 +77,57 @@ From https://webusers.i3s.unice.fr/~malapert/emacs_orgmode.html
   (dir-locals-set-class-variables
    'lpe-ng-projects
    '((org-mode . (;; showing how to modify custum variable
-          	(eval . (setq-local lpe-ng-publish-dir "publish"))
-    	        ;; publish
-          	(eval . (setq-local org-html-use-infojs t))
-          	(eval . (setq-local org-publish-project-alist
-    				    `(
-          			      (,(concat (lpe-ng-project-name) "-org"),
-          			       :base-directory ,(lpe-ng-project-root)
-          			       :base-extension "org"
-          			       :recursive t
-          			       :publishing-directory ,(lpe-ng-publish-dir)
-          			       :publishing-function org-html-publish-to-html
-          			       ;;	 :sitemap-function my-org-publish-sitemap
-          			       :htmlize-source t
-          			       :sitemap-sort-files anti-chronologically
-    				       ;; CAVEAT : exclude dir relative to :base-directory
-          			       :exclude ,(regexp-quote lpe-ng-publish-dir)
-          			       ;; Creates index.org, calls my-org-publish-sitemap to fill it
-          			       :auto-sitemap t
-          			       :sitemap-filename "index.org"
-          			       :sitemap-title ,(lpe-ng-project-name)
-          			       :html-link-home  ,(f-join (lpe-ng-publish-dir) "index.html")
-        				       :html-link-up ,(f-join (lpe-ng-publish-dir) "index.html")
-        				       :table-of-contents t      ; Set this to "t" if you want a table of contents, set to "nil" disables TOC.
-        				       :toc-levels 2             ; Just the default for this project.
-        				       :section-numbers t        ; Set this to "t" if you want headings to have numbers.
-        				       :html-head-include-default-style nil
-    				       :html-head-extra "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />
-    				       <style>
-                                       #content {
-                                           max-width: none !important;
-                                           width: 95% !important;
-                                           margin: 0 auto !important;
-                                         }
-                                       </style>"
-    				       )
+            	(eval . (setq-local lpe-ng-publish-dir "publish"))
+      	        ;; publish
+            	(eval . (setq-local org-html-use-infojs t))
+            	(eval . (setq-local org-publish-project-alist
+      				    `(
+            			      (,(concat (lpe-ng-project-name) "-org"),
+            			       :base-directory ,(lpe-ng-project-root)
+            			       :base-extension "org"
+            			       :recursive t
+            			       :publishing-directory ,(lpe-ng-publish-dir)
+            			       :publishing-function org-html-publish-to-html
+            			       ;;	 :sitemap-function my-org-publish-sitemap
+            			       :htmlize-source t
+            			       :sitemap-sort-files anti-chronologically
+      				       ;; CAVEAT : exclude dir relative to :base-directory
+            			       :exclude ,(regexp-quote lpe-ng-publish-dir)
+            			       ;; Creates index.org, calls my-org-publish-sitemap to fill it
+            			       :auto-sitemap t
+            			       :sitemap-filename "index.org"
+            			       :sitemap-title ,(lpe-ng-project-name)
+            			       :html-link-home  ,(f-join (lpe-ng-publish-dir) "index.html")
+          			       :html-link-up ,(f-join (lpe-ng-publish-dir) "index.html")
+          			       :table-of-contents t      ; Set this to "t" if you want a table of contents, set to "nil" disables TOC.
+          			       :toc-levels 2             ; Just the default for this project.
+          			       :section-numbers t        ; Set this to "t" if you want headings to have numbers.
+          			       :html-head-include-default-style nil
+      				       :html-head-extra "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />
+      				       <style>
+                                         #content {
+                                             max-width: none !important;
+                                             width: 95% !important;
+                                             margin: 0 auto !important;
+                                           }
+                                         </style>"
+      				       )
 
-          			      (,(concat (lpe-ng-project-name) "-data"),
-          			       :base-directory ,(lpe-ng-project-root)
-          			       :base-extension "nb\\|?pp\\|png\\|svg\\|eps\\|pdf"
-          			       :recursive t
-          			       :publishing-directory ,(lpe-ng-publish-dir)
-          			       :publishing-function org-publish-attachment
-    				       ;; CAVEAT : exclude dir relative to :base-directory
-          			       :exclude ,(regexp-quote lpe-ng-publish-dir)
-          			       )
+            			      (,(concat (lpe-ng-project-name) "-data"),
+            			       :base-directory ,(lpe-ng-project-root)
+            			       :base-extension "nb\\|?pp\\|png\\|svg\\|eps\\|pdf"
+            			       :recursive t
+            			       :publishing-directory ,(lpe-ng-publish-dir)
+            			       :publishing-function org-publish-attachment
+      				       ;; CAVEAT : exclude dir relative to :base-directory
+            			       :exclude ,(regexp-quote lpe-ng-publish-dir)
+            			       )
 
-          			      (,(lpe-ng-project-name),
-          			       :components (,(concat (lpe-ng-project-name) "-org") ,(concat (lpe-ng-project-name) "-data"))
-          			       )))
-    		      
-          	      )))))
+            			      (,(lpe-ng-project-name),
+            			       :components (,(concat (lpe-ng-project-name) "-org") ,(concat (lpe-ng-project-name) "-data"))
+            			       )))
+      		      
+            	      )))))
 
   ;; Remove old association (via internal function)
   (setq dir-locals-directory-cache nil)
@@ -203,106 +203,71 @@ lors de l'exportation des fichier org-mode
 # jinx-languages: "en_US"
 # End:
 
-*** as glob var
+*** An attempt at deferred initialization  
 
-#+name: 474fcdd1-61b4-4f5d-bf96-52ce42d10aa2
-#+begin_src emacs-lisp
-  (setq org-publish-project-alist
-        `(
-        	(,(concat (lpe-ng-project-name) "-org"),
-        	 :base-directory ,(lpe-ng-project-root)
-        	 :base-extension "org"
-        	 :recursive t
-        	 :publishing-directory ,(lpe-ng-publish-dir)
-        	 :publishing-function org-html-publish-to-html
-        	 ;;	 :sitemap-function my-org-publish-sitemap
-        	 :htmlize-source t
-        	 :sitemap-sort-files anti-chronologically
-  	 ;; CAVEAT : exclude dir relative to :base-directory
-        	 :exclude ,(regexp-quote lpe-ng-publish-dir)
-        	 ;; Creates index.org, calls my-org-publish-sitemap to fill it
-        	 :auto-sitemap t
-        	 :sitemap-filename "index.org"
-        	 :sitemap-title ,(lpe-ng-project-name)
-        	 :html-link-home  ,(f-join (lpe-ng-publish-dir) "index.html")
-      	 :html-link-up ,(f-join (lpe-ng-publish-dir) "index.html")
-      	 :table-of-contents t      ; Set this to "t" if you want a table of contents, set to "nil" disables TOC.
-      	 :toc-levels 2             ; Just the default for this project.
-      	 :section-numbers t        ; Set this to "t" if you want headings to have numbers.
-      	 :html-head-include-default-style nil
-           :html-head-extra "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />")
-
-        	(,(concat (lpe-ng-project-name) "-data"),
-        	 :base-directory ,(lpe-ng-project-root)
-        	 :base-extension "nb\\|?pp\\|png\\|svg\\|eps\\|pdf"
-        	 :recursive t
-        	 :publishing-directory ,(lpe-ng-publish-dir)
-        	 :publishing-function org-publish-attachment
-  	 ;; CAVEAT : exclude dir relative to :base-directory
-        	 :exclude ,(regexp-quote lpe-ng-publish-dir)
-        	 )
-
-        	(,(lpe-ng-project-name),
-        	 :components (,(concat (lpe-ng-project-name) "-org") ,(concat (lpe-ng-project-name) "-data"))
-        	 )))
-#+end_src
-
-Un essai pour une initialization differé
+For now this seems to be the most reliable approach. The issue is that
+it overwrites existing values, so we should consider implementing a
+backup or restoration mechanism.
 
 #+begin_src emacs-lisp
-(defun my-org-publish-initialize ()
-  "Initialize Org Publish projects for the project in the current directory."
-  (interactive)
-  (let* ((default-directory (expand-file-name default-directory))
-         (project-name (lpe-ng-project-name))
-         (project-root (lpe-ng-project-root))
-         (publish-dir (lpe-ng-publish-dir))
-         (org-project (concat project-name "-org"))
-         (data-project (concat project-name "-data")))
+  (defun my-org-publish-initialize ()
+    "Initialize Org Publish projects for the project in the current directory."
+    (interactive)
+    (let* ((default-directory (expand-file-name default-directory))
+           (project-name (lpe-ng-project-name))
+           (project-root (lpe-ng-project-root))
+           (publish-dir (lpe-ng-publish-dir))
+           (org-project (concat project-name "-org"))
+           (data-project (concat project-name "-data")))
 
-    (unless (and project-name project-root publish-dir)
-      (user-error "Cannot determine the current lpe-ng project"))
+      (unless (and project-name project-root publish-dir)
+        (user-error "Cannot determine the current lpe-ng project"))
+      ;; permet d'activer infojs : touche ? etc du html exporté
+      (setq org-html-use-infojs t)
+      (setq org-html-infojs-options 
+  	  '((path . "https://orgmode.org/org-info.js") (view . "all")
+  	    (toc . :with-toc) (ftoc . "0") (tdepth . "max") (sdepth . "max")
+  	    (mouse . "underline") (buttons . "0") (ltoc . "1")
+  	    (up . :html-link-up) (home . :html-link-home)))
 
-    (setq org-publish-project-alist
-          `((,org-project
-             :base-directory ,project-root
-             :base-extension "org"
-             :recursive t
-             :publishing-directory ,publish-dir
-             :publishing-function org-html-publish-to-html
-             :htmlize-source t
-             :sitemap-sort-files anti-chronologically
-             :exclude ,(regexp-quote publish-dir)
-             :auto-sitemap t
-             :sitemap-filename "index.org"
-             :sitemap-title ,project-name
-             :html-link-home ,(f-join publish-dir "index.html")
-             :html-link-up ,(f-join publish-dir "index.html")
-             :table-of-contents t
-             :toc-levels 2
-             :section-numbers t
-             :html-head-include-default-style nil
-             :html-head-extra
-             "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />
-")
+      (setq org-publish-project-alist
+            `((,org-project
+               :base-directory ,project-root
+               :base-extension "org"
+               :recursive t
+               :publishing-directory ,publish-dir
+               :publishing-function org-html-publish-to-html
+               :htmlize-source t
+               :sitemap-sort-files anti-chronologically
+               :exclude ,(regexp-quote publish-dir)
+               :auto-sitemap t
+               :sitemap-filename "index.org"
+               :sitemap-title ,project-name
+               :html-link-home ,(f-join publish-dir "index.html")
+               :html-link-up ,(f-join publish-dir "index.html")
+               :table-of-contents t
+               :toc-levels 2
+               :section-numbers t
+               :html-head-include-default-style nil
+               :html-head-extra
+               "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />
+  ")
 
-            (,data-project
-             :base-directory ,project-root
-             :base-extension "nb\\|?pp\\|png\\|svg\\|eps\\|pdf"
-             :recursive t
-             :publishing-directory ,publish-dir
-             :publishing-function org-publish-attachment
-             :exclude ,(regexp-quote publish-dir))
+              (,data-project
+               :base-directory ,project-root
+               :base-extension "nb\\|?pp\\|png\\|svg\\|eps\\|pdf"
+               :recursive t
+               :publishing-directory ,publish-dir
+               :publishing-function org-publish-attachment
+               :exclude ,(regexp-quote publish-dir))
 
-            (,project-name
-             :components (,org-project ,data-project))))
+              (,project-name
+               :components (,org-project ,data-project))))
 
-    (message "Org Publish initialized for %s (%s)"
-             project-name project-root)))
+      (message "Org Publish initialized for %s (%s)"
+               project-name project-root)))
 #+end_src
 
-(org-publish-get-project-from-filename
- (expand-file-name "~/GitHub/lpe-ng.el/test/test.org"))
 
 * TODO [/]
 - [ ] Functionalities for DIR with associated functions =tangle-dir=
