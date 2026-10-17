@@ -190,18 +190,6 @@ associated lisp variable adding the =org-export-= prefeix, by example
 | =tags:not-in-toc= | =:with-tags 'not-in-toc=             | Show tags except in the table of contents                  |
 
 
-#+begin_example
-org-export-preserve-breaks nil
-org-export-with-fixed-width t
-org-export-with-tables t
-org-export-with-sub-superscripts '{} 
-org-export-with-special-strings t
-org-export-with-emphasize t
-org-export-with-latex t
-org-export-with-drawers t
-org-export-with-tags 'not-in-toc
-      #+end_example
-
 *** Example
 
 \begin{equation*}
@@ -260,33 +248,49 @@ backup or restoration mechanism.
       ;; permet d'activer infojs : touche ? etc du html exporté
       (setq org-html-use-infojs t)
       (setq org-html-infojs-options 
-  	  '((path . "https://orgmode.org/org-info.js") (view . "all")
-  	    (toc . :with-toc) (ftoc . "0") (tdepth . "max") (sdepth . "max")
-  	    (mouse . "underline") (buttons . "0") (ltoc . "1")
-  	    (up . :html-link-up) (home . :html-link-home)))
+      	  '((path . "https://orgmode.org/org-info.js") (view . "all")
+      	    (toc . :with-toc) (ftoc . "0") (tdepth . "max") (sdepth . "max")
+      	    (mouse . "underline") (buttons . "0") (ltoc . "1")
+      	    (up . :html-link-up) (home . :html-link-home)))
 
       (setq org-publish-project-alist
             `((,org-project
-               :base-directory ,project-root
-               :base-extension "org"
-               :recursive t
-               :publishing-directory ,publish-dir
-               :publishing-function org-html-publish-to-html
-               :htmlize-source t
-               :sitemap-sort-files anti-chronologically
-               :exclude ,(regexp-quote publish-dir)
-               :auto-sitemap t
-               :sitemap-filename "index.org"
-               :sitemap-title ,project-name
-               :html-link-home ,(f-join publish-dir "index.html")
-               :html-link-up ,(f-join publish-dir "index.html")
-               :table-of-contents t
-               :toc-levels 2
-               :section-numbers t
-               :html-head-include-default-style nil
-               :html-head-extra
-               "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />
-  ")
+  	     :auto-sitemap t
+  	     :base-directory ,project-root
+  	     :base-extension "org"
+  	     :exclude ,(regexp-quote publish-dir)
+  	     :html-head-include-default-style nil
+  	     :html-head-extra "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />
+                  <style> #content {
+		  max-width: none !important; 
+		  width: 65% !important;
+		  margin: 0 auto !important; }
+		  </style>"
+  	     :html-link-home ,(f-join publish-dir "index.html")
+  	     :html-link-up ,(f-join publish-dir "index.html")
+  	     :htmlize-source t
+  	     :headline-levels 6
+  	     :publishing-directory ,publish-dir
+  	     :publishing-function org-html-publish-to-html
+  	     :preserve-breaks nil
+  	     :recursive t
+  	     :sitemap-filename "index.org"
+  	     :sitemap-sort-files anti-chronologically
+  	     :sitemap-title ,project-name
+  	     :section-numbers t
+  	     :section-numbers t
+  	     :table-of-contents t
+  	     :toc-levels 2
+  	     :with-drawers t
+  	     :with-emphasize t
+  	     :with-footnotes t
+  	     :with-fixed-width t
+  	     :with-latex t
+  	     :with-special-strings t
+  	     :with-sub-superscript '{}'
+  	     :with-tags 'not-in-toc
+  	     :with-tables t
+  	     :with-toc t)
 
               (,data-project
                :base-directory ,project-root
@@ -300,9 +304,22 @@ backup or restoration mechanism.
                :components (,org-project ,data-project))))
 
       (message "Org Publish initialized for %s (%s)"
-               project-name project-root)))
+  	     project-name project-root)))
 #+end_src
 
+Pour avoir du =HTML= occupant toute la page on peut modifier
+#+begin_example
+:html-head-extra "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />"
+#+end_example
+par
+#+begin_example
+:html-head-extra "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />
+                  <style> #content {
+		  max-width: none !important; 
+		  width: 95% !important;
+		  margin: 0 auto !important; }
+		  </style>"
+#+end_example
 
 * TODO [/]
 - [ ] Functionalities for DIR with associated functions =tangle-dir=
