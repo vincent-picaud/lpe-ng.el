@@ -214,9 +214,8 @@ My initial version & comment is [[id:dfab4c2c-2012-415d-8b5b-ebfbdc15f8fc][An at
 
 #+name: eaff1e4a-4628-4d16-970e-120fa1e787ca
 #+begin_src emacs-lisp
-  (defun my-org-publish-initialize ()
+  (defun lpe-ng--org-publish-initialize ()
     "Initialize Org Publish projects for the lpe-ng project in `default-directory'."
-    (interactive)
     (let ((project-name (lpe-ng-project-name))
   	(project-root (lpe-ng-project-root))
   	(publish-dir  (lpe-ng-publish-dir)))
@@ -315,10 +314,10 @@ Ne doit pas présenter d'effet de bord.
 
 #+name: 1a1a7eb6-fb05-466a-be4a-3b5dd793b2ac
 #+begin_src emacs-lisp
-  (defun my-org-publish-project (&optional force)
+  (defun lpe-ng-org-publish-project (&optional force)
     "Publish the current lpe-ng project, leaving Org's global state untouched.
 
-  Org Publish is initialized by `my-org-publish-initialize' inside a
+  Org Publish is initialized by `lpe-ng--org-publish-initialize' inside a
   temporary binding of the relevant variables, so their previous values
   are restored when publishing ends, even if it fails or is interrupted.
 
@@ -330,7 +329,7 @@ Ne doit pas présenter d'effet de bord.
           (org-html-use-infojs org-html-use-infojs)
           (org-html-infojs-options org-html-infojs-options)
           (org-export-use-babel org-export-use-babel))
-      (let ((project-name (my-org-publish-initialize)))
+      (let ((project-name (lpe-ng--org-publish-initialize)))
         (message "Publishing %s%s..." project-name (if force " (forced)" ""))
         (org-publish project-name force)
         (message "Published %s" project-name))))
@@ -340,10 +339,22 @@ Ne doit pas présenter d'effet de bord.
   - The simplest reliable approach is =let= rebinding. These variables
     are all =defvar/defcustom= special variables, so =let= binds them
     dynamically even in a =lexical-binding= file. The =setqs= done
-    inside =my-org-publish-initialize= then act on the temporary
+    inside =lpe-ng--org-publish-initialize= then act on the temporary
     binding, and =Emacs= restores the original values when the let
     exits, including on error or =C-g=. There is no need for
     =unwind-protect= or manual save/restore.
+
+    
+
+Une petite fonction qui ouvre le browser
+
+#+name: 8c0b92cc-6481-4072-b209-010ab420558a
+#+begin_src emacs-lisp
+  (defun lpe-ng-browse-published-project ()
+    "Open browser and show project index.html page."
+    (interactive)
+    (browse-url-of-file (expand-file-name "index.html" (lpe-ng-publish-dir))))
+#+end_src
 
 * TODO [/]
 - [ ] Functionalities for DIR with associated functions =tangle-dir=
