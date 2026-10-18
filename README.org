@@ -192,20 +192,6 @@ associated lisp variable adding the =org-export-= prefeix, by example
 
 *** Example
 
-\begin{equation*}
-\int x dx = \frac12 x^2 + C
-\end{equation*}
-
-
-#+property: header-args:julia-vterm :tangle no :mkdirp yes :session README :exports both :eval no-export :comments link :tangle-mode (identity #o444)
-
-#+name: 1cc57710-1580-4e85-9765-08c81a4ae83f
-#+begin_src julia-vterm
-   2+1
-#+end_src
-
-#+RESULTS: 1cc57710-1580-4e85-9765-08c81a4ae83f
-: 3
 
 #+name: 58ee1a15-ee11-493a-a335-238f5817b3f3
 #+begin_src julia-vterm :results graphics file :file (lpe-ng-to-generated-rel "png") :var file=(lpe-ng-to-generated "png") :exports results
@@ -222,89 +208,77 @@ associated lisp variable adding the =org-export-= prefeix, by example
 [[file:generated/README--58ee1a15-ee11-493a-a335-238f5817b3f3.png]]
 
 
-# Local Variables:
-# jinx-languages: "en_US"
-# End:
+*** Publish
 
-*** An attempt at deferred initialization  
+My initial version & comment is [[id:dfab4c2c-2012-415d-8b5b-ebfbdc15f8fc][An attempt at deferred initialization]]
 
-For now this seems to be the most reliable approach. The issue is that
-it overwrites existing values, so we should consider implementing a
-backup or restoration mechanism.
-
+#+name: eaff1e4a-4628-4d16-970e-120fa1e787ca
 #+begin_src emacs-lisp
   (defun my-org-publish-initialize ()
-    "Initialize Org Publish projects for the project in the current directory."
+    "Initialize Org Publish projects for the lpe-ng project in `default-directory'."
     (interactive)
-    (let* ((default-directory (expand-file-name default-directory))
-           (project-name (lpe-ng-project-name))
-           (project-root (lpe-ng-project-root))
-           (publish-dir (lpe-ng-publish-dir))
-           (org-project (concat project-name "-org"))
-           (data-project (concat project-name "-data")))
-
+    (let ((project-name (lpe-ng-project-name))
+  	(project-root (lpe-ng-project-root))
+  	(publish-dir  (lpe-ng-publish-dir)))
       (unless (and project-name project-root publish-dir)
         (user-error "Cannot determine the current lpe-ng project"))
-      ;; permet d'activer infojs : touche ? etc du html exporté
-      (setq org-html-use-infojs t)
-      (setq org-html-infojs-options 
-      	  '((path . "https://orgmode.org/org-info.js") (view . "all")
-      	    (toc . :with-toc) (ftoc . "0") (tdepth . "max") (sdepth . "max")
-      	    (mouse . "underline") (buttons . "0") (ltoc . "1")
-      	    (up . :html-link-up) (home . :html-link-home)))
-
-      (setq org-publish-project-alist
-            `((,org-project
-  	     :auto-sitemap t
-  	     :base-directory ,project-root
-  	     :base-extension "org"
-  	     :exclude ,(regexp-quote publish-dir)
-  	     :html-head-include-default-style nil
-  	     :html-head-extra "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />
-                  <style> #content {
-		  max-width: none !important; 
-		  width: 65% !important;
-		  margin: 0 auto !important; }
-		  </style>"
-  	     :html-link-home ,(f-join publish-dir "index.html")
-  	     :html-link-up ,(f-join publish-dir "index.html")
-  	     :htmlize-source t
-  	     :headline-levels 6
-  	     :publishing-directory ,publish-dir
-  	     :publishing-function org-html-publish-to-html
-  	     :preserve-breaks nil
-  	     :recursive t
-  	     :sitemap-filename "index.org"
-  	     :sitemap-sort-files anti-chronologically
-  	     :sitemap-title ,project-name
-  	     :section-numbers t
-  	     :section-numbers t
-  	     :table-of-contents t
-  	     :toc-levels 2
-  	     :with-drawers t
-  	     :with-emphasize t
-  	     :with-footnotes t
-  	     :with-fixed-width t
-  	     :with-latex t
-  	     :with-special-strings t
-  	     :with-sub-superscript '{}'
-  	     :with-tags 'not-in-toc
-  	     :with-tables t
-  	     :with-toc t)
-
-              (,data-project
-               :base-directory ,project-root
-               :base-extension "nb\\|?pp\\|png\\|svg\\|eps\\|pdf"
-               :recursive t
-               :publishing-directory ,publish-dir
-               :publishing-function org-publish-attachment
-               :exclude ,(regexp-quote publish-dir))
-
-              (,project-name
-               :components (,org-project ,data-project))))
-
-      (message "Org Publish initialized for %s (%s)"
-  	     project-name project-root)))
+      (let* ((org-project  (concat project-name "-org"))
+             (data-project (concat project-name "-data"))
+             (home-url     (concat "file://" (expand-file-name "index.html" publish-dir)))
+             (exclude      (concat (regexp-quote publish-dir)
+  				 "\\|/\\.git/\\|/ltximg/\\|/node_modules/"))
+             (head-extra   (concat
+                            "<link rel=\"stylesheet\" type=\"text/css\" "
+                            "href=\"https://orgmode.org/worg/style/worg.css\" />\n"
+                            "<style>#content { max-width: none !important; "
+                            "width: 65% !important; margin: 0 auto !important; }</style>"))
+             (projects
+              `((,org-project
+                 :base-directory ,project-root
+                 :base-extension "org"
+                 :exclude ,exclude
+                 :recursive t
+                 :publishing-directory ,publish-dir
+                 :publishing-function org-html-publish-to-html
+                 ;; sitemap
+                 :auto-sitemap t
+                 :sitemap-filename "index.org"
+                 :sitemap-title ,project-name
+                 :sitemap-sort-files alphabetically
+                 ;; html
+                 :html-head-include-default-style nil
+                 :html-head-extra ,head-extra
+                 :html-link-home ,home-url
+                 :html-link-up ,home-url
+                 :html-use-infojs t
+                 :html-infojs-options ((path . "https://orgmode.org/org-info.js")
+                                       (view . "all") (toc . :with-toc)
+                                       (ftoc . "0") (tdepth . "max") (sdepth . "max")
+                                       (mouse . "underline") (buttons . "0") (ltoc . "1")
+                                       (up . :html-link-up) (home . :html-link-home))
+                 ;; content
+                 :headline-levels 6
+                 :section-numbers t
+                 :with-toc 2
+                 :with-tags not-in-toc
+                 :babel-evaluate nil)
+                (,data-project
+                 :base-directory ,project-root
+                 :base-extension "nb\\|[ch]pp\\|png\\|svg\\|eps\\|pdf"
+                 :exclude ,exclude
+                 :recursive t
+                 :publishing-directory ,publish-dir
+                 :publishing-function org-publish-attachment)
+                (,project-name
+                 :components (,org-project ,data-project)))))
+        ;; Replace only our own entries, keep the user's other projects
+        (dolist (p projects)
+  	(setq org-publish-project-alist
+                (assoc-delete-all (car p) org-publish-project-alist)))
+        (setq org-publish-project-alist
+              (append projects org-publish-project-alist))
+        (message "Org Publish initialized for %s (%s)" project-name project-root)
+        project-name)))   
 #+end_src
 
 Pour avoir du =HTML= occupant toute la page on peut modifier
@@ -320,6 +294,56 @@ par
 		  margin: 0 auto !important; }
 		  </style>"
 #+end_example
+
+| infojs-option | meaning                                                                                              |
+|---------------+------------------------------------------------------------------------------------------------------|
+| `path`        | URL of the JavaScript file `org-info.js`                                                             |
+| `view`        | Initial display mode of the document; `"all"` requests that all sections be shown                    |
+| `toc`         | Controls the table of contents, here linked to the `:with-toc` export option                         |
+| `ftoc`        | Controls the fixed table of contents                                                                 |
+| `tdepth`      | Maximum depth of the table of contents hierarchy; `"max"` means no explicit depth limit              |
+| `sdepth`      | Maximum depth of sections expanded or displayed by the script; `"max"` means no explicit depth limit |
+| `mouse`       | Mouse interaction mode; `"underline"` underlines links on mouse interaction                          |
+| `buttons`     | Controls the display of navigation buttons; `"0"` disables them                                      |
+| `ltoc`        | Controls the local table of contents                                                                 |
+| `up`          | URL for the parent or upper-level page, linked here to `:html-link-up`                               |
+| `home`        | URL for the home page, linked here to `:html-link-home`                                              |
+
+*** Fonction pour publier un projet
+
+Ne doit pas présenter d'effet de bord.
+
+#+name: 1a1a7eb6-fb05-466a-be4a-3b5dd793b2ac
+#+begin_src emacs-lisp
+  (defun my-org-publish-project (&optional force)
+    "Publish the current lpe-ng project, leaving Org's global state untouched.
+
+  Org Publish is initialized by `my-org-publish-initialize' inside a
+  temporary binding of the relevant variables, so their previous values
+  are restored when publishing ends, even if it fails or is interrupted.
+
+  With prefix argument FORCE, republish everything, ignoring the
+  publish cache and timestamps."
+    (interactive "P")
+    (let ((org-publish-project-alist org-publish-project-alist)
+          (org-publish-use-timestamps-flag org-publish-use-timestamps-flag)
+          (org-html-use-infojs org-html-use-infojs)
+          (org-html-infojs-options org-html-infojs-options)
+          (org-export-use-babel org-export-use-babel))
+      (let ((project-name (my-org-publish-initialize)))
+        (message "Publishing %s%s..." project-name (if force " (forced)" ""))
+        (org-publish project-name force)
+        (message "Published %s" project-name))))
+#+end_src
+
+- Note ::
+  - The simplest reliable approach is =let= rebinding. These variables
+    are all =defvar/defcustom= special variables, so =let= binds them
+    dynamically even in a =lexical-binding= file. The =setqs= done
+    inside =my-org-publish-initialize= then act on the temporary
+    binding, and =Emacs= restores the original values when the let
+    exits, including on error or =C-g=. There is no need for
+    =unwind-protect= or manual save/restore.
 
 * TODO [/]
 - [ ] Functionalities for DIR with associated functions =tangle-dir=
