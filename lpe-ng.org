@@ -111,7 +111,8 @@ submodules.
 
 #+name: 2f4d3eea-a43a-47f0-8897-118a249908fa
 #+begin_src emacs-lisp
-  (defcustom lpe-ng-excluded-paths '("lpe-setup" "lpe-setup-local")
+  (defcustom lpe-ng-excluded-paths (cons lpe-ng-publish-dir
+  				       '("lpe-setup" "lpe-setup-local"))
     "List of paths to ignore in operation like tangle or execute."
     :type '(repeat string)
     :group 'lpe-ng)
