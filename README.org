@@ -127,7 +127,11 @@ My initial version & comment is [[id:dfab4c2c-2012-415d-8b5b-ebfbdc15f8fc][An at
     "Initialize Org Publish projects for the lpe-ng project in `default-directory'."
     (let ((project-name (lpe-ng-project-name))
     	(project-root (lpe-ng-project-root))
-  	;; CAVEAT : we need a relative path to project-root, 
+  	;; CAVEAT : we need a relative path to project-root,
+  	;; TODO take into account  lpe-ng-excluded-paths
+  	;;       (exclude (concat (regexp-quote publish-dir) "\\|/\\.git/\\|/ltximg/\\|/node_modules/"))
+  	;;      must be updated with something like 
+  	;;       (exclude (mapconcat #'regexp-quote '(".git" "lpe-setup" "lpe-setup-local") "\\|")
     	(publish-dir (f-relative (lpe-ng-publish-dir) (lpe-ng-project-root))))
       (unless (and project-name project-root publish-dir)
         (user-error "Cannot determine the current lpe-ng project"))
