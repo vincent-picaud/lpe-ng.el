@@ -217,15 +217,16 @@ My initial version & comment is [[id:dfab4c2c-2012-415d-8b5b-ebfbdc15f8fc][An at
   (defun lpe-ng--publish-initialize ()
     "Initialize Org Publish projects for the lpe-ng project in `default-directory'."
     (let ((project-name (lpe-ng-project-name))
-  	(project-root (lpe-ng-project-root))
-  	(publish-dir  (lpe-ng-publish-dir)))
+    	(project-root (lpe-ng-project-root))
+  	;; CAVEAT : we need a relative path to project-root, 
+    	(publish-dir (f-relative (lpe-ng-publish-dir) (lpe-ng-project-root))))
       (unless (and project-name project-root publish-dir)
         (user-error "Cannot determine the current lpe-ng project"))
       (let* ((org-project  (concat project-name "-org"))
              (data-project (concat project-name "-data"))
              (home-url     (concat "file://" (expand-file-name "index.html" publish-dir)))
              (exclude      (concat (regexp-quote publish-dir)
-  				 "\\|/\\.git/\\|/ltximg/\\|/node_modules/"))
+    				 "\\|/\\.git/\\|/ltximg/\\|/node_modules/"))
              (head-extra   (concat
                             "<link rel=\"stylesheet\" type=\"text/css\" "
                             "href=\"https://orgmode.org/worg/style/worg.css\" />\n"
@@ -272,7 +273,7 @@ My initial version & comment is [[id:dfab4c2c-2012-415d-8b5b-ebfbdc15f8fc][An at
                  :components (,org-project ,data-project)))))
         ;; Replace only our own entries, keep the user's other projects
         (dolist (p projects)
-  	(setq org-publish-project-alist
+    	(setq org-publish-project-alist
                 (assoc-delete-all (car p) org-publish-project-alist)))
         (setq org-publish-project-alist
               (append projects org-publish-project-alist))
