@@ -1,0 +1,170 @@
+#+title: lpe-ng User Manual
+#+author: Vincent Picaud
+#+options: toc:2 H:4 num:t
+#+startup: showall
+
+* Introduction
+
+=lpe-ng= (Literate Programming Emacs, next generation) is an Emacs
+package that supports /literate programming/ with Org mode. It is a
+rewrite of =lpe.el= (see =lpe.org=) whose goal is to transfer and
+clean its functionalities.
+
+The idea is simple: you write your code, and its documentation, in
+Org-mode files. The code blocks are then /tangled/ into ordinary
+source files, and the Org file remains the single source of truth.
+
+With =lpe-ng= you get, among others:
+
+- /Project awareness/: a project is detected with =project.el=, and
+  its name and root directory are available to your tools. See
+  [[Getting started]].
+- /Tangling for the whole project/: every Org file of the project can
+  be tangled in one command, with the output placed in the directories
+  you choose.
+- /Tests in the document/: a Babel source block named =test= is run
+  on demand, and the tests of every file of the project can be run in
+  one command.
+- /Code snippets/: a set of [[https://github.com/joaotavora/yasnippet][YASnippet]] snippets to insert page skeletons,
+  property lines, code blocks and test blocks quickly, for Julia,
+  C and Emacs Lisp.
+
+* Installation
+
+** Requirements
+
+- Emacs 28.1 or newer
+- Org mode 9.5 or newer
+- the =f= package (0.20.0 or newer)
+- the =yasnippet= package (0.14.0 or newer)
+
+** With straight.el
+
+Add the following to your Emacs configuration. The =:files= entry
+makes sure that the snippets directory is installed together with the
+Lisp files.
+
+#+begin_src emacs-lisp
+  (straight-use-package
+   '(lpe-ng
+     :type git
+     :host github
+     :repo "vincent-picaud/lpe-ng.el"
+     :files ("*.el" "snippets")
+     :protocol ssh))
+
+  (use-package lpe-ng
+    :straight t
+    :after yasnippet
+    :demand t)
+#+end_src
+
+** From a local copy
+
+If you have cloned the repository, add its directory to the =load-path=
+and require the package:
+
+#+begin_src emacs-lisp
+  (add-to-list 'load-path "/path/to/lpe-ng.el")
+  (require 'lpe-ng)
+#+end_src
+
+Replace =/path/to/lpe-ng.el= by the actual location of the clone.
+
+** Snippets
+
+The snippets are loaded automatically as soon as =yasnippet= is
+available, so there is nothing else to configure. If you modify
+=snippets.org=, regenerate the snippet files with =make snippets=.
+
+* Getting started
+
+** Create a project
+
+=lpe-ng= works inside a project recognized by =project.el=, for example
+a Git repository. Once you are
+inside a project, the following functions give you its information:
+
+- =lpe-ng-project-root= returns the absolute path of the project root.
+- =lpe-ng-project-name= returns the project name, that is the base name
+  of the root directory.
+
+Outside a project, these functions return =nil=.
+
+** Use the snippets
+
+The snippets are triggered by a short key followed by =TAB= in an
+Org buffer, then you choose the snippet you want in the completion
+list. The key tells what the snippet produces:
+
+| Key    | Produces                                        |
+|--------+-------------------------------------------------|
+| =<P=   | a whole page: title, introduction, code, tests  |
+| =<p=   | a file-level property line (=#+property:=)      |
+| =<C=   | a code block                                    |
+| =<CT=  | a test code block                               |
+| =<CG=  | a figure code block (for example dot, plantuml) |
+| =<CRT= | a block named =test= that runs the Julia tests  |
+
+For example, to start a new Julia page:
+
+1. Open a new file, for example =hello.org=, in your project.
+2. Type =<P= and press =TAB=.
+3. Choose =julia page= in the list.
+
+The page is created with a =#+title:= line derived from the file name,
+and sections =Introduction=, =Code=, =Tests= and =References=. The cursor
+is placed in the introduction.
+
+To add the Julia configuration to the file, type =<p= and press =TAB=,
+then choose =julia-vterm property= (or =julia property=). Then, in the
+=Code= section, type =<C=, press =TAB=, and choose =julia= to get a
+Julia code block.
+
+For a figure, type =<CG= and choose =dot figure= or =plantuml figure=.
+The output file is then placed in the generated directory of the
+project.
+
+** Run the tests
+
+A test is a Babel source block named =test=. Such a block is run by
+=M-x lpe-ng-run-test= when point is in the buffer that contains it.
+
+The Julia snippets prepare this workflow for you:
+
+- =<CT= creates a Julia test block (=@testset=). Its code is tangled
+  into the test directory of the project.
+- =<CRT= creates a block named =test=, which runs the tangled Julia test
+  file and shows its output.
+
+To run the test blocks of every Org file of the project, use
+=M-x lpe-ng-run-test-project-files=.
+
+** Tangle the project
+
+To generate the source files of the project from its Org files, use
+=M-x lpe-ng-tangle-project-files=. It tangles every Org file of the
+project and reports the number of processed files and tangled blocks.
+
+To run every Babel block of the project, use
+=M-x lpe-ng-babel-execute-project-files=. Errors are reported at the end
+and do not stop the run.
+
+** Keep block names consistent
+
+Babel blocks are identified by a name. Two commands help you to keep
+these names clean:
+
+- =M-x lpe-ng-ensure-src-block-names= gives a UUID name to every
+  source block that has none.
+- =M-x lpe-ng-regenerate-uuids= gives a new UUID to every source block
+  whose name is already a UUID. Results are removed first, because
+  they are attached to the names.
+
+** Other useful commands
+
+- =M-x lpe-ng-create-DIR-property= creates a directory named after the
+  current Org file and sets its =DIR= property, so that the blocks of the
+  file can write their output there.
+- =M-x lpe-ng-remove-all-results= removes the results of every Babel
+  block of the current buffer.
