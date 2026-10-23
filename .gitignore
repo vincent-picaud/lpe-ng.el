@@ -1,3 +1,5 @@
 **/*.html
 /.org-roam.db
 /publish/
+/doc/
+/generated/
