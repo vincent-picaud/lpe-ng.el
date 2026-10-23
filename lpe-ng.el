@@ -22,6 +22,7 @@
 (require 'cl-lib)
 (require 'ob-core)
 (require 'ob-tangle)
+(require 'org-id)
 (require 'yasnippet)
 
 ;; [[file:lpe-ng.org::39827be5-d191-44ed-9001-e27788f9fa63][39827be5-d191-44ed-9001-e27788f9fa63]]
@@ -71,7 +72,8 @@
 ;; 541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
 
 ;; [[file:lpe-ng.org::2f4d3eea-a43a-47f0-8897-118a249908fa][2f4d3eea-a43a-47f0-8897-118a249908fa]]
-(defcustom lpe-ng-excluded-paths '("lpe-setup" "lpe-setup-local")
+(defcustom lpe-ng-excluded-paths (cons lpe-ng-publish-dir
+				       '("lpe-setup" "lpe-setup-local"))
   "List of paths to ignore in operation like tangle or execute."
   :type '(repeat string)
   :group 'lpe-ng)
@@ -448,6 +450,45 @@ Return t if all blocks were executed without errors, nil otherwise."
            "Tangled file does not exist. Run `org-babel-tangle` to generate it.")))
     (message "Not in an Org source block, cannot jump to tangled file.")))
 ;; b0f5ee4f-0a09-410e-b8f2-45e07803cfb6 ends here
+
+;; [[file:lpe-ng.org::2a68f69f-a06f-4817-a3eb-309bbdca089d][2a68f69f-a06f-4817-a3eb-309bbdca089d]]
+(defun lpe-ng-remove-all-results ()
+  "Remove the results of all Org Babel source blocks of the current buffer."
+  (interactive)
+  (org-babel-map-src-blocks nil
+    (org-babel-remove-result)))
+;; 2a68f69f-a06f-4817-a3eb-309bbdca089d ends here
+
+;; [[file:lpe-ng.org::4b2fc6f0-604f-424b-b368-04f13cd6ecaa][4b2fc6f0-604f-424b-b368-04f13cd6ecaa]]
+(defun lpe-ng-regenerate-uuids ()
+  "Regenerate the UUID names of the Org Babel source blocks of the buffer.
+Results are removed first. Only names in UUID format are regenerated.
+Print the number of regenerated names."
+  (interactive)
+  (unless (derived-mode-p 'org-mode)
+    (user-error "This command works only in Org mode"))
+  (lpe-ng-remove-all-results)
+  (save-excursion
+    (let ((ast (org-element-parse-buffer))
+          (count 0))
+      (org-element-map ast 'src-block
+        (lambda (src)
+          (let ((name (org-element-property :name src)))
+            (when (and name
+                       (string-match-p
+                        "\\`[[:xdigit:]]\\{8\\}-[[:xdigit:]]\\{4\\}-[[:xdigit:]]\\{4\\}-[[:xdigit:]]\\{4\\}-[[:xdigit:]]\\{12\\}\\'"
+                        name))
+              (goto-char (org-element-property :begin src))
+              (when (re-search-forward
+                     "^[[:space:]]*#\\+name:[[:space:]]+"
+                     (org-element-property :end src) t)
+                (let ((uuid-start (point))
+                      (uuid-end (line-end-position)))
+                  (delete-region uuid-start uuid-end)
+                  (insert (org-id-uuid))
+                  (cl-incf count)))))))
+      (message "lpe-ng: regenerated %d UUID(s)" count))))
+;; 4b2fc6f0-604f-424b-b368-04f13cd6ecaa ends here
 
 ;; [[file:lpe-ng.org::293838da-04c9-4c49-9dd6-618d7ae387c7][293838da-04c9-4c49-9dd6-618d7ae387c7]]
 (add-to-list 'org-babel-tangle-lang-exts '("julia-vterm" . "jl"))

@@ -294,6 +294,45 @@
       (should (f-dir-p (f-join root "page"))))))
 ;; e66b6207-7998-4f14-9155-9e7f451ac5b2 ends here
 
+;; [[file:test.org::3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08][3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08]]
+(ert-deftest test-lpe-ng-remove-all-results ()
+  "The results of every Babel source block are removed, the code is kept."
+  (with-temp-buffer
+    (org-mode)
+    (insert "#+begin_src emacs-lisp\n  (+ 1 1)\n#+end_src\n\n#+RESULTS:\n: 2\n\n"
+            "#+begin_src emacs-lisp\n  (+ 2 2)\n#+end_src\n\n#+RESULTS:\n: 4\n")
+    (lpe-ng-remove-all-results)
+    (goto-char (point-min))
+    (should-not (re-search-forward "#\\+RESULTS:" nil t))
+    (should (string-match-p "(\\+ 2 2)" (buffer-string)))))
+
+(ert-deftest test-lpe-ng-regenerate-uuids ()
+  "UUID names are regenerated, other names are kept, results are removed."
+  (with-temp-buffer
+    (org-mode)
+    (insert "#+name: 11111111-1111-1111-1111-111111111111\n"
+            "#+begin_src emacs-lisp\n  1\n#+end_src\n\n#+RESULTS: 11111111-1111-1111-1111-111111111111\n: 1\n\n"
+            "#+name: my-block\n"
+            "#+begin_src emacs-lisp\n  2\n#+end_src\n")
+    (lpe-ng-regenerate-uuids)
+    (goto-char (point-min))
+    (should-not (re-search-forward "#\\+RESULTS:" nil t))
+    (goto-char (point-min))
+    (should (re-search-forward "^#\\+name: \\(.+\\)$" nil t))
+    (let ((uuid (match-string 1)))
+      (should-not (equal uuid "11111111-1111-1111-1111-111111111111"))
+      (should (string-match-p
+               "\\`[[:xdigit:]]\\{8\\}-[[:xdigit:]]\\{4\\}-[[:xdigit:]]\\{4\\}-[[:xdigit:]]\\{4\\}-[[:xdigit:]]\\{12\\}\\'"
+               uuid)))
+    (should (string-match-p "^#\\+name: my-block$" (buffer-string)))))
+
+(ert-deftest test-lpe-ng-regenerate-uuids-needs-org-mode ()
+  "Regenerating UUIDs outside Org mode signals a user error."
+  (with-temp-buffer
+    (emacs-lisp-mode)
+    (should-error (lpe-ng-regenerate-uuids) :type 'user-error)))
+;; 3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08 ends here
+
 ;; [[file:test.org::133b7e2c-1e07-4057-b1c2-2fd639d7a783][133b7e2c-1e07-4057-b1c2-2fd639d7a783]]
 (ert-deftest test-lpe-ng-tangle-project-files ()
   "Every Org file of the project is tangled."
