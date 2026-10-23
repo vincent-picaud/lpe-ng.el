@@ -412,6 +412,36 @@ Hidden directories are ignored, and the default excluded paths are
       (should-error (lpe-ng-regenerate-uuids) :type 'user-error)))
 #+end_src
 
+#+name: b54eb57a-9797-43de-85fa-21f4ed7ffd2c
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-ensure-src-block-names ()
+    "Unnamed blocks get a UUID name, named blocks are left untouched."
+    (with-temp-buffer
+      (org-mode)
+      (insert "#+begin_src emacs-lisp\n  1\n#+end_src\n\n"
+              "#+name: my-block\n"
+              "#+begin_src emacs-lisp\n  2\n#+end_src\n")
+      (lpe-ng-ensure-src-block-names)
+      (goto-char (point-min))
+      (should (re-search-forward "^#\\+name: \\(.+\\)$" nil t))
+      (should (string-match-p
+               "\\`[[:xdigit:]]\\{8\\}-[[:xdigit:]]\\{4\\}-[[:xdigit:]]\\{4\\}-[[:xdigit:]]\\{4\\}-[[:xdigit:]]\\{12\\}\\'"
+               (match-string 1)))
+      (should (string-match-p "^#\\+name: my-block$" (buffer-string)))
+      (goto-char (point-min))
+      (should (= (count-matches "^#\\+name: ") 2))
+      ;; a second run changes nothing
+      (lpe-ng-ensure-src-block-names)
+      (goto-char (point-min))
+      (should (= (count-matches "^#\\+name: ") 2))))
+
+  (ert-deftest test-lpe-ng-ensure-src-block-names-needs-org-mode ()
+    "Ensuring block names outside Org mode signals a user error."
+    (with-temp-buffer
+      (emacs-lisp-mode)
+      (should-error (lpe-ng-ensure-src-block-names) :type 'user-error)))
+#+end_src
+
 *** Project-wide commands
 
 Babel execution is mocked: we test the logic of the commands, not Babel.

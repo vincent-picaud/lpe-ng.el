@@ -490,6 +490,24 @@ Print the number of regenerated names."
       (message "lpe-ng: regenerated %d UUID(s)" count))))
 ;; 4b2fc6f0-604f-424b-b368-04f13cd6ecaa ends here
 
+;; [[file:lpe-ng.org::ab68aa8c-35b7-4418-a95e-b1f5c7c53abb][ab68aa8c-35b7-4418-a95e-b1f5c7c53abb]]
+(defun lpe-ng-ensure-src-block-names ()
+  "Ensure that all Org Babel source blocks of the buffer have a name.
+A block without a name gets a \"#+name: <uuid>\" line inserted just above
+it, where <uuid> is generated using `org-id-uuid'."
+  (interactive)
+  (unless (derived-mode-p 'org-mode)
+    (user-error "This command works only in Org mode"))
+  (save-excursion
+    (let ((ast (org-element-parse-buffer)))
+      ;; Iterate backwards so that insertions do not shift the
+      ;; positions of the blocks still to be processed.
+      (dolist (src (reverse (org-element-map ast 'src-block #'identity)))
+        (unless (org-element-property :name src)
+          (goto-char (org-element-property :begin src))
+          (insert (format "#+name: %s\n" (org-id-uuid))))))))
+;; ab68aa8c-35b7-4418-a95e-b1f5c7c53abb ends here
+
 ;; [[file:lpe-ng.org::293838da-04c9-4c49-9dd6-618d7ae387c7][293838da-04c9-4c49-9dd6-618d7ae387c7]]
 (add-to-list 'org-babel-tangle-lang-exts '("julia-vterm" . "jl"))
 ;; 293838da-04c9-4c49-9dd6-618d7ae387c7 ends here

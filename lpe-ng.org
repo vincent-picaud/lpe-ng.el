@@ -737,6 +737,31 @@ names are left untouched. The Org AST is used to locate the blocks.
         (message "lpe-ng: regenerated %d UUID(s)" count))))
 #+end_src
 
+*** =lpe-ng-ensure-src-block-names=
+
+This function ensures that every Org Babel source block of the current
+buffer has a name. A block without a name gets a =#+name:= line,
+containing a new UUID, inserted just above it.
+
+#+name: ab68aa8c-35b7-4418-a95e-b1f5c7c53abb
+#+begin_src emacs-lisp
+  (defun lpe-ng-ensure-src-block-names ()
+    "Ensure that all Org Babel source blocks of the buffer have a name.
+  A block without a name gets a \"#+name: <uuid>\" line inserted just above
+  it, where <uuid> is generated using `org-id-uuid'."
+    (interactive)
+    (unless (derived-mode-p 'org-mode)
+      (user-error "This command works only in Org mode"))
+    (save-excursion
+      (let ((ast (org-element-parse-buffer)))
+        ;; Iterate backwards so that insertions do not shift the
+        ;; positions of the blocks still to be processed.
+        (dolist (src (reverse (org-element-map ast 'src-block #'identity)))
+          (unless (org-element-property :name src)
+            (goto-char (org-element-property :begin src))
+            (insert (format "#+name: %s\n" (org-id-uuid))))))))
+#+end_src
+
 ** Language specific
 
 *** Julia

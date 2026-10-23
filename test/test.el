@@ -333,6 +333,35 @@
     (should-error (lpe-ng-regenerate-uuids) :type 'user-error)))
 ;; 3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08 ends here
 
+;; [[file:test.org::b54eb57a-9797-43de-85fa-21f4ed7ffd2c][b54eb57a-9797-43de-85fa-21f4ed7ffd2c]]
+(ert-deftest test-lpe-ng-ensure-src-block-names ()
+  "Unnamed blocks get a UUID name, named blocks are left untouched."
+  (with-temp-buffer
+    (org-mode)
+    (insert "#+begin_src emacs-lisp\n  1\n#+end_src\n\n"
+            "#+name: my-block\n"
+            "#+begin_src emacs-lisp\n  2\n#+end_src\n")
+    (lpe-ng-ensure-src-block-names)
+    (goto-char (point-min))
+    (should (re-search-forward "^#\\+name: \\(.+\\)$" nil t))
+    (should (string-match-p
+             "\\`[[:xdigit:]]\\{8\\}-[[:xdigit:]]\\{4\\}-[[:xdigit:]]\\{4\\}-[[:xdigit:]]\\{4\\}-[[:xdigit:]]\\{12\\}\\'"
+             (match-string 1)))
+    (should (string-match-p "^#\\+name: my-block$" (buffer-string)))
+    (goto-char (point-min))
+    (should (= (count-matches "^#\\+name: ") 2))
+    ;; a second run changes nothing
+    (lpe-ng-ensure-src-block-names)
+    (goto-char (point-min))
+    (should (= (count-matches "^#\\+name: ") 2))))
+
+(ert-deftest test-lpe-ng-ensure-src-block-names-needs-org-mode ()
+  "Ensuring block names outside Org mode signals a user error."
+  (with-temp-buffer
+    (emacs-lisp-mode)
+    (should-error (lpe-ng-ensure-src-block-names) :type 'user-error)))
+;; b54eb57a-9797-43de-85fa-21f4ed7ffd2c ends here
+
 ;; [[file:test.org::133b7e2c-1e07-4057-b1c2-2fd639d7a783][133b7e2c-1e07-4057-b1c2-2fd639d7a783]]
 (ert-deftest test-lpe-ng-tangle-project-files ()
   "Every Org file of the project is tangled."
