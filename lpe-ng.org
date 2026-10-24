@@ -489,7 +489,94 @@ lpe-ng-excluded-paths=. This function is often used to process all
        (lpe-ng--exclude-path (lpe-ng-files-ext ext) excluded-paths)))
 #+end_src
 
+**** =lpe-ng--org-files-named-blocks=
+
+We start be writing a small utilitary function. We use regex because
+this is fast, much faster that using =org-babel-get-src-block-info=
+
+Return a list of all /named/ Babel source‑block identifiers in the
+current Org buffer.
+
+#+name: a8c5ffaa-14ca-40d8-b880-3ad76a2b1df0
+#+begin_src emacs-lisp
+  (defun lpe-ng--named-blocks ()
+    "Collect names of named Babel source blocks in the current Org buffer."
+    (let (names)
+      (save-excursion
+        (goto-char (point-min))
+        (while (re-search-forward
+                "^[ \t]*#\\+name:[ \t]*\\([^ \t\n]+\\)[ \t]*$"
+                nil t)
+          (let ((name (match-string-no-properties 1)))
+            (save-excursion
+              (when (re-search-forward
+                     "^[ \t]*#\\+begin_src\\(?:[ \t\n]\\|$\\)"
+                     nil t)
+                (push name names)))))
+        (nreverse names))))
+#+end_src
+
+Then the main function. =lpe-ng--org-files-named-blocks= scans the
+files returned by =lpe-ng-files-ext-exclude-path= and collects the
+names of all named Babel source blocks in each file using
+=lpe-ng--named-blocks=.
+
+It returns an alist mapping each file path to its list of block names,
+preserving the order of files and block names.
+
+#+name: 3f703abe-7db3-45cb-9b7e-80ea880d8854
+#+begin_src emacs-lisp
+  (defun lpe-ng--org-files-named-blocks (&optional ext excluded-paths)
+    "Return an alist mapping each file to its named Babel blocks."
+    (let ((files (lpe-ng-files-ext-exclude-path
+  		(or ext "org")
+  		(or excluded-paths lpe-ng-excluded-paths))))
+      (with-temp-buffer
+        (mapcar
+         (lambda (file)
+  	 (erase-buffer)
+  	 (insert-file-contents file)
+  	 (cons file (lpe-ng--named-blocks)))
+         files))))
+#+end_src
+
 ** Interactive functions
+
+*** =lpe-ng-org-check-duplicate-block-names=
+
+Report duplicate Babel block names across project org files.
+
+#+name: 77665cfe-96b1-48b1-ab2c-f229e13e4e68
+#+begin_src emacs-lisp
+  (defun lpe-ng-org-check-duplicate-block-names (&optional ext excluded-paths)
+    "Report duplicate Babel block names across Org files.
+  Return an alist mapping each duplicate name to its list of files."
+    (interactive)
+    (let ((blocks (lpe-ng--org-files-named-blocks ext excluded-paths))
+          groups)
+      (dolist (file-entry blocks)
+        (dolist (name (cdr file-entry))
+          (let ((group (assoc name groups)))
+            (if group
+                (unless (member (car file-entry) (cdr group))
+                  (setcdr group (cons (car file-entry) (cdr group))))
+              (push (list name (car file-entry)) groups)))))
+      (let ((duplicates
+             (seq-filter (lambda (entry)
+                           (> (length (cdr entry)) 1))
+                         groups)))
+        (if duplicates
+            (message "Duplicate Babel block names: %s"
+                     (mapconcat
+                      (lambda (entry)
+                        (format "%s (%d files)"
+                                (car entry)
+                                (length (cdr entry))))
+                      duplicates ", "))
+          (message "No duplicate Babel block names found."))
+        duplicates)))
+
+#+end_src
 
 *** =lpe-ng-create-DIR-property=
 
