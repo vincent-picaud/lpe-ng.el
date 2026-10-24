@@ -23,6 +23,8 @@
 (require 'ob-core)
 (require 'ob-tangle)
 (require 'org-id)
+(require 'ox-html)
+(require 'ox-publish)
 (require 'yasnippet)
 
 ;; [[file:lpe-ng.org::39827be5-d191-44ed-9001-e27788f9fa63][39827be5-d191-44ed-9001-e27788f9fa63]]
@@ -507,6 +509,98 @@ it, where <uuid> is generated using `org-id-uuid'."
           (goto-char (org-element-property :begin src))
           (insert (format "#+name: %s\n" (org-id-uuid))))))))
 ;; ab68aa8c-35b7-4418-a95e-b1f5c7c53abb ends here
+
+;; [[file:lpe-ng.org::8ad4bf8a-8c86-47a7-8542-2334c42f5714][8ad4bf8a-8c86-47a7-8542-2334c42f5714]]
+(defun lpe-ng--publish-initialize ()
+  "Initialize Org Publish projects for the lpe-ng project in `default-directory'."
+  (let ((project-name (lpe-ng-project-name))
+        (project-root (lpe-ng-project-root))
+        ;; CAVEAT : we need a path relative to project-root
+        (publish-dir (f-relative (lpe-ng-publish-dir) (lpe-ng-project-root))))
+    (unless (and project-name project-root publish-dir)
+      (user-error "Cannot determine the current lpe-ng project"))
+    (let* ((org-project  (concat project-name "-org"))
+           (data-project (concat project-name "-data"))
+           (home-url     (concat "file://" (expand-file-name "index.html" publish-dir)))
+           (exclude      (concat (regexp-quote publish-dir)
+                                 "\\|/\\.git/\\|/ltximg/\\|/node_modules/"))
+           (head-extra   (concat
+                          "<link rel=\"stylesheet\" type=\"text/css\" "
+                          "href=\"https://orgmode.org/worg/style/worg.css\" />\n"
+                          "<style>#content { max-width: none !important; "
+                          "width: 65% !important; margin: 0 auto !important; }</style>"))
+           (projects
+            `((,org-project
+               :base-directory ,project-root
+               :base-extension "org"
+               :exclude ,exclude
+               :recursive t
+               :publishing-directory ,publish-dir
+               :publishing-function org-html-publish-to-html
+               ;; sitemap
+               :auto-sitemap t
+               :sitemap-filename "index.org"
+               :sitemap-title ,project-name
+               :sitemap-sort-files alphabetically
+               ;; html
+               :html-head-include-default-style nil
+               :html-head-extra ,head-extra
+               :html-link-home ,home-url
+               :html-link-up ,home-url
+               :html-use-infojs t
+               :html-infojs-options ((path . "https://orgmode.org/org-info.js")
+                                     (view . "all") (toc . :with-toc)
+                                     (ftoc . "0") (tdepth . "max") (sdepth . "max")
+                                     (mouse . "underline") (buttons . "0") (ltoc . "1")
+                                     (up . :html-link-up) (home . :html-link-home))
+               ;; content
+               :headline-levels 6
+               :section-numbers t
+               :with-toc 2
+               :with-tags not-in-toc
+               :babel-evaluate nil)
+              (,data-project
+               :base-directory ,project-root
+               :base-extension "nb\\|[ch]pp\\|png\\|svg\\|eps\\|pdf"
+               :exclude ,exclude
+               :recursive t
+               :publishing-directory ,publish-dir
+               :publishing-function org-publish-attachment)
+              (,project-name
+               :components (,org-project ,data-project)))))
+      ;; Replace only our own entries, keep the user's other projects
+      (dolist (p projects)
+        (setq org-publish-project-alist
+              (assoc-delete-all (car p) org-publish-project-alist)))
+      (setq org-publish-project-alist
+            (append projects org-publish-project-alist))
+      (message "Org Publish initialized for %s (%s)" project-name project-root)
+      project-name)))
+;; 8ad4bf8a-8c86-47a7-8542-2334c42f5714 ends here
+
+;; [[file:lpe-ng.org::e2d7f584-e0b7-405c-b2ed-f08b300f9080][e2d7f584-e0b7-405c-b2ed-f08b300f9080]]
+(defun lpe-ng-publish-project (&optional force)
+  "Publish the current lpe-ng project, leaving Org's global state untouched.
+With prefix argument FORCE, republish everything, ignoring the
+publish cache and timestamps."
+  (interactive "P")
+  (let ((org-publish-project-alist org-publish-project-alist)
+        (org-publish-use-timestamps-flag org-publish-use-timestamps-flag)
+        (org-html-use-infojs org-html-use-infojs)
+        (org-html-infojs-options org-html-infojs-options)
+        (org-export-use-babel org-export-use-babel))
+    (let ((project-name (lpe-ng--publish-initialize)))
+      (message "Publishing %s%s..." project-name (if force " (forced)" ""))
+      (org-publish project-name force)
+      (message "Published %s" project-name))))
+;; e2d7f584-e0b7-405c-b2ed-f08b300f9080 ends here
+
+;; [[file:lpe-ng.org::6d1f28bb-a9a5-4238-bf99-33718e3fa34a][6d1f28bb-a9a5-4238-bf99-33718e3fa34a]]
+(defun lpe-ng-browse-published-project ()
+  "Open the index.html page of the published project in a browser."
+  (interactive)
+  (browse-url-of-file (expand-file-name "index.html" (lpe-ng-publish-dir))))
+;; 6d1f28bb-a9a5-4238-bf99-33718e3fa34a ends here
 
 ;; [[file:lpe-ng.org::293838da-04c9-4c49-9dd6-618d7ae387c7][293838da-04c9-4c49-9dd6-618d7ae387c7]]
 (add-to-list 'org-babel-tangle-lang-exts '("julia-vterm" . "jl"))

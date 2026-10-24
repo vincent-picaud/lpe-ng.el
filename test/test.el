@@ -362,6 +362,50 @@
     (should-error (lpe-ng-ensure-src-block-names) :type 'user-error)))
 ;; b54eb57a-9797-43de-85fa-21f4ed7ffd2c ends here
 
+;; [[file:test.org::bd1cba8a-4841-43bd-b2d5-31cc1840064e][bd1cba8a-4841-43bd-b2d5-31cc1840064e]]
+(ert-deftest test-lpe-ng--publish-initialize ()
+  "The Org, data and parent projects are registered, without duplicates."
+  (lpe-ng-test-with-project root
+    (let ((org-publish-project-alist nil)
+          (name (lpe-ng-project-name)))
+      (should (equal (lpe-ng--publish-initialize) name))
+      (should (assoc (concat name "-org") org-publish-project-alist))
+      (should (assoc (concat name "-data") org-publish-project-alist))
+      (should (assoc name org-publish-project-alist))
+      ;; a second call replaces the entries instead of adding new ones
+      (lpe-ng--publish-initialize)
+      (should (= (length org-publish-project-alist) 3)))))
+
+(ert-deftest test-lpe-ng-publish-project ()
+  "Publishing calls `org-publish' and leaves the user's projects untouched."
+  (lpe-ng-test-with-project root
+    (let ((org-publish-project-alist '(("existing" . nil)))
+          (calls nil))
+      (cl-letf (((symbol-function 'org-publish)
+                 (lambda (name force) (push (list name force) calls))))
+        (lpe-ng-publish-project)
+        (lpe-ng-publish-project t))
+      (should (equal (reverse calls)
+                     (list (list (lpe-ng-project-name) nil)
+                           (list (lpe-ng-project-name) t))))
+      (should (equal org-publish-project-alist '(("existing" . nil)))))))
+
+(ert-deftest test-lpe-ng-browse-published-project ()
+  "The index.html page of the published project is opened."
+  (lpe-ng-test-with-project root
+    (let (opened)
+      (cl-letf (((symbol-function 'browse-url-of-file)
+                 (lambda (file) (setq opened file))))
+        (lpe-ng-browse-published-project))
+      (should (equal opened
+                     (expand-file-name "index.html" (lpe-ng-publish-dir)))))))
+
+(ert-deftest test-lpe-ng-publish-needs-a-project ()
+  "Publishing outside a project signals a user error."
+  (lpe-ng-test-without-project
+    (should-error (lpe-ng-publish-project) :type 'user-error)))
+;; bd1cba8a-4841-43bd-b2d5-31cc1840064e ends here
+
 ;; [[file:test.org::133b7e2c-1e07-4057-b1c2-2fd639d7a783][133b7e2c-1e07-4057-b1c2-2fd639d7a783]]
 (ert-deftest test-lpe-ng-tangle-project-files ()
   "Every Org file of the project is tangled."
