@@ -1160,6 +1160,49 @@ must be committed, otherwise it is not installed with the package.
   (provide 'lpe-ng)
 #+end_src
 
+* TODO Ideas and improvements [0/17]
+
+** Improvements
+
+- [ ] Naming is not homogeneous: =lpe-ng-create-DIR-property= and
+  =lpe-ng-to-DIR= use upper case, =lpe-ng-get-DIR= and
+  =lpe-ng-to-generated-rel= use lower case. Choose one convention.
+- [ ] Add a =lint= target to the =Makefile=, running =org-lint= on
+  every Org file, as required by =AGENTS.md=.
+- [ ] Make the =test= target depend on =snippets=, so that the snippet
+  files are never out of date when the tests run.
+- [ ] Add a =LICENSE= file: the package header announces a public
+  package, but no license is provided.
+- [ ] Make =yasnippet= optional: it is currently required by
+  =Package-Requires=, even for users who only want to tangle.
+- [ ] Replace the remaining =f= functions with native Emacs functions
+  (see =AGENTS.md=, TODO).
+- [ ] Clean up =README.org=: keep a short presentation and point to
+  =manual.org=.
+- [ ] Document the =defcustom= variables (=lpe-ng-generated-dir=,
+  =lpe-ng-test-dir=, =lpe-ng-data-dir=, =lpe-ng-publish-dir=,
+  =lpe-ng-excluded-paths=) in =manual.org=, with a Reference section.
+- [ ] Add an end-to-end test: tangle a temporary project with excluded
+  paths and compare the produced file, instead of mocking Babel only.
+
+** Feature ideas
+
+- [ ] =lpe-ng-new-project=: create a project skeleton (=lpe-ng.org=,
+  =test/=, =.gitignore=, =Makefile=, =AGENTS.md=).
+- [ ] Minor mode =tangle on save=: tangle the Org file when it is saved,
+  respecting =lpe-ng-excluded-paths=.
+- [ ] Consistency check between =.org= and =.el=: report a generated
+  file older than its source, useful as a pre-commit check.
+- [ ] =lpe-ng-check-block-names=: report duplicate =#+name:= values,
+  which break tangling and results.
+- [ ] =lpe-ng-lint-project=: run =org-lint= on all project files and show
+  the issues in a dedicated buffer.
+- [ ] Activate a Julia environment from the =DIR= property, with
+  =Pkg.activate(dir)= (already a TODO in the former =README.org=).
+- [ ] Snippets for other languages (Python, Shell, Rust), each with a
+  test block.
+- [ ] ERT test block snippet for Emacs Lisp (=<CT= equivalent).
+
 * Tests                                                            :noexport:
 
 #+name: 3a98b760-f02e-4f9e-b883-d29e95b86063
