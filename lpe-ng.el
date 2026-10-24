@@ -263,7 +263,7 @@ Raises an error if DIR property is missing or if the Babel block has no name."
   (let ((dir (lpe-ng-get-DIR))
         (babel-block-name (lpe-ng--get-babel-block-name-err)))
     (unless (and dir (stringp dir) (not (string-empty-p dir)))
-      (error "DIR property is missing or empty for the current Org entry"))
+      (user-error "DIR property is missing or empty for the current Org entry"))
     (f-join dir
             (concat (f-base (buffer-file-name))
                     "--"
@@ -335,7 +335,7 @@ Return t if all blocks were executed without errors, nil otherwise."
   (interactive)
   (let ((my-project-root (lpe-ng-project-root)))
     (unless my-project-root
-      (error "Not in a project..."))
+      (user-error "Not in a project..."))
     (save-some-buffers t)
     (let ((my-project-org-files (lpe-ng-files-ext-exclude-path "org"))
           (errors nil)
@@ -383,7 +383,7 @@ Return t if all blocks were executed without errors, nil otherwise."
   (interactive)
   (let ((my-project-root (lpe-ng-project-root)))
     (unless my-project-root
-      (error "Not in a project..."))
+      (user-error "Not in a project..."))
     (save-some-buffers t)
     (let ((my-project-org-files (lpe-ng-files-ext-exclude-path "org")))
       (dolist (file my-project-org-files)
