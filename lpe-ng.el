@@ -302,6 +302,69 @@ below a hidden directory (e.g. ~/.emacs.d/) is still fully scanned."
     (lpe-ng--exclude-path (lpe-ng-files-ext ext) excluded-paths)))
 ;; 771a42c6-0a7f-4c0d-afde-27ce56315d81 ends here
 
+;; [[file:lpe-ng.org::a8c5ffaa-14ca-40d8-b880-3ad76a2b1df0][a8c5ffaa-14ca-40d8-b880-3ad76a2b1df0]]
+(defun lpe-ng--named-blocks ()
+  "Collect names of named Babel source blocks in the current Org buffer."
+  (let (names)
+    (save-excursion
+      (goto-char (point-min))
+      (while (re-search-forward
+              "^[ \t]*#\\+name:[ \t]*\\([^ \t\n]+\\)[ \t]*$"
+              nil t)
+        (let ((name (match-string-no-properties 1)))
+          (save-excursion
+            (when (re-search-forward
+                   "^[ \t]*#\\+begin_src\\(?:[ \t\n]\\|$\\)"
+                   nil t)
+              (push name names)))))
+      (nreverse names))))
+;; a8c5ffaa-14ca-40d8-b880-3ad76a2b1df0 ends here
+
+;; [[file:lpe-ng.org::3f703abe-7db3-45cb-9b7e-80ea880d8854][3f703abe-7db3-45cb-9b7e-80ea880d8854]]
+(defun lpe-ng--org-files-named-blocks (&optional ext excluded-paths)
+  "Return an alist mapping each file to its named Babel blocks."
+  (let ((files (lpe-ng-files-ext-exclude-path
+		(or ext "org")
+		(or excluded-paths lpe-ng-excluded-paths))))
+    (with-temp-buffer
+      (mapcar
+       (lambda (file)
+	 (erase-buffer)
+	 (insert-file-contents file)
+	 (cons file (lpe-ng--named-blocks)))
+       files))))
+;; 3f703abe-7db3-45cb-9b7e-80ea880d8854 ends here
+
+;; [[file:lpe-ng.org::77665cfe-96b1-48b1-ab2c-f229e13e4e68][77665cfe-96b1-48b1-ab2c-f229e13e4e68]]
+(defun lpe-ng-org-check-duplicate-block-names (&optional ext excluded-paths)
+  "Report duplicate Babel block names across Org files.
+Return an alist mapping each duplicate name to its list of files."
+  (interactive)
+  (let ((blocks (lpe-ng--org-files-named-blocks ext excluded-paths))
+        groups)
+    (dolist (file-entry blocks)
+      (dolist (name (cdr file-entry))
+        (let ((group (assoc name groups)))
+          (if group
+              (unless (member (car file-entry) (cdr group))
+                (setcdr group (cons (car file-entry) (cdr group))))
+            (push (list name (car file-entry)) groups)))))
+    (let ((duplicates
+           (seq-filter (lambda (entry)
+                         (> (length (cdr entry)) 1))
+                       groups)))
+      (if duplicates
+          (message "Duplicate Babel block names: %s"
+                   (mapconcat
+                    (lambda (entry)
+                      (format "%s (%d files)"
+                              (car entry)
+                              (length (cdr entry))))
+                    duplicates ", "))
+        (message "No duplicate Babel block names found."))
+      duplicates)))
+;; 77665cfe-96b1-48b1-ab2c-f229e13e4e68 ends here
+
 ;; [[file:lpe-ng.org::95ad4623-9173-46d0-b9c9-ee09eb5b516b][95ad4623-9173-46d0-b9c9-ee09eb5b516b]]
 (defun lpe-ng-create-DIR-property ()
   "Create a directory from buffer-filename and add DIR property at file level.
