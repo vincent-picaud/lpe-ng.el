@@ -1160,7 +1160,7 @@ must be committed, otherwise it is not installed with the package.
   (provide 'lpe-ng)
 #+end_src
 
-* TODO Ideas and improvements [0/17]
+* TODO Ideas and improvements [1/17]
 
 ** Improvements
 
@@ -1193,8 +1193,8 @@ must be committed, otherwise it is not installed with the package.
   respecting =lpe-ng-excluded-paths=.
 - [ ] Consistency check between =.org= and =.el=: report a generated
   file older than its source, useful as a pre-commit check.
-- [ ] =lpe-ng-check-block-names=: report duplicate =#+name:= values,
-  which break tangling and results.
+- [X] Report duplicate =#+name:= values, which break tangling and
+  results: done with =lpe-ng-org-check-duplicate-block-names=.
 - [ ] =lpe-ng-lint-project=: run =org-lint= on all project files and show
   the issues in a dedicated buffer.
 - [ ] Activate a Julia environment from the =DIR= property, with
