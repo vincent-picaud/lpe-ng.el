@@ -582,10 +582,10 @@ it, where <uuid> is generated using `org-id-uuid'."
       (user-error "Cannot determine the current lpe-ng project"))
     (let* ((org-project  (concat project-name "-org"))
            (data-project (concat project-name "-data"))
-           (home-url     (concat "file://" (expand-file-name "index.html" lpe-ng-publish-dir)))
+           (home-url     (concat "file://" (expand-file-name "index.html" (lpe-ng-publish-dir))))
            (exclude      (mapconcat
 			  (lambda (dir)
-			    (concat (regexp-quote (file-name-as-directory dir)) ".*"))
+			    (concat "\\`" (regexp-quote (file-name-as-directory dir)) ".*"))
 			  (cons lpe-ng-publish-dir lpe-ng-excluded-paths)
 			  "\\|"))
  	   (head-extra   (concat
@@ -599,7 +599,7 @@ it, where <uuid> is generated using `org-id-uuid'."
  	       :base-extension "org"
  	       :exclude ,exclude
  	       :recursive t
- 	       :publishing-directory ,lpe-ng-publish-dir
+ 	       :publishing-directory ,(lpe-ng-publish-dir)
  	       :publishing-function org-html-publish-to-html
  	       ;; sitemap
  	       :auto-sitemap t
@@ -629,7 +629,7 @@ it, where <uuid> is generated using `org-id-uuid'."
  	       :base-extension "nb\\|[ch]pp\\|png\\|svg\\|eps\\|pdf"
  	       :exclude ,exclude
  	       :recursive t
- 	       :publishing-directory ,lpe-ng-publish-dir
+ 	       :publishing-directory ,(lpe-ng-publish-dir)
  	       :publishing-function org-publish-attachment)
  	      (,project-name
  	       :components (,org-project ,data-project)))))
