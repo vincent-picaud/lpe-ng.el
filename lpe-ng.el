@@ -74,8 +74,7 @@
 ;; 541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
 
 ;; [[file:lpe-ng.org::2f4d3eea-a43a-47f0-8897-118a249908fa][2f4d3eea-a43a-47f0-8897-118a249908fa]]
-(defcustom lpe-ng-excluded-paths (cons lpe-ng-publish-dir
-				       '("lpe-setup" "lpe-setup-local"))
+(defcustom lpe-ng-excluded-paths '("lpe-setup" ".git")
   "List of paths to ignore in operation like tangle or execute."
   :type '(repeat string)
   :group 'lpe-ng)
@@ -577,66 +576,68 @@ it, where <uuid> is generated using `org-id-uuid'."
 (defun lpe-ng--publish-initialize ()
   "Initialize Org Publish projects for the lpe-ng project in `default-directory'."
   (let ((project-name (lpe-ng-project-name))
-        (project-root (lpe-ng-project-root))
-        ;; CAVEAT : we need a path relative to project-root
-        (publish-dir (f-relative (lpe-ng-publish-dir) (lpe-ng-project-root))))
-    (unless (and project-name project-root publish-dir)
+        (project-root (lpe-ng-project-root)))
+    (unless project-root
       (user-error "Cannot determine the current lpe-ng project"))
     (let* ((org-project  (concat project-name "-org"))
            (data-project (concat project-name "-data"))
-           (home-url     (concat "file://" (expand-file-name "index.html" publish-dir)))
-           (exclude      (concat (regexp-quote publish-dir)
-                                 "\\|/\\.git/\\|/ltximg/\\|/node_modules/"))
-           (head-extra   (concat
-                          "<link rel=\"stylesheet\" type=\"text/css\" "
-                          "href=\"https://orgmode.org/worg/style/worg.css\" />\n"
-                          "<style>#content { max-width: none !important; "
-                          "width: 65% !important; margin: 0 auto !important; }</style>"))
-           (projects
-            `((,org-project
-               :base-directory ,project-root
-               :base-extension "org"
-               :exclude ,exclude
-               :recursive t
-               :publishing-directory ,publish-dir
-               :publishing-function org-html-publish-to-html
-               ;; sitemap
-               :auto-sitemap t
-               :sitemap-filename "index.org"
-               :sitemap-title ,project-name
-               :sitemap-sort-files alphabetically
-               ;; html
-               :html-head-include-default-style nil
-               :html-head-extra ,head-extra
-               :html-link-home ,home-url
-               :html-link-up ,home-url
-               :html-use-infojs t
-               :html-infojs-options ((path . "https://orgmode.org/org-info.js")
-                                     (view . "all") (toc . :with-toc)
-                                     (ftoc . "0") (tdepth . "max") (sdepth . "max")
-                                     (mouse . "underline") (buttons . "0") (ltoc . "1")
-                                     (up . :html-link-up) (home . :html-link-home))
-               ;; content
-               :headline-levels 6
-               :section-numbers t
-               :with-toc 2
-               :with-tags not-in-toc
-               :babel-evaluate nil)
-              (,data-project
-               :base-directory ,project-root
-               :base-extension "nb\\|[ch]pp\\|png\\|svg\\|eps\\|pdf"
-               :exclude ,exclude
-               :recursive t
-               :publishing-directory ,publish-dir
-               :publishing-function org-publish-attachment)
-              (,project-name
-               :components (,org-project ,data-project)))))
+           (home-url     (concat "file://" (expand-file-name "index.html" lpe-ng-publish-dir)))
+           (exclude      (mapconcat
+			  (lambda (dir)
+			    (concat (regexp-quote (file-name-as-directory dir)) ".*"))
+			  (cons lpe-ng-publish-dir lpe-ng-excluded-paths)
+			  "\\|"))
+ 	   (head-extra   (concat
+ 			  "<link rel=\"stylesheet\" type=\"text/css\" "
+ 			  "href=\"https://orgmode.org/worg/style/worg.css\" />\n"
+ 			  "<style>#content { max-width: none !important; "
+ 			  "width: 65% !important; margin: 0 auto !important; }</style>"))
+ 	   (projects
+ 	    `((,org-project
+ 	       :base-directory ,project-root
+ 	       :base-extension "org"
+ 	       :exclude ,exclude
+ 	       :recursive t
+ 	       :publishing-directory ,lpe-ng-publish-dir
+ 	       :publishing-function org-html-publish-to-html
+ 	       ;; sitemap
+ 	       :auto-sitemap t
+ 	       :sitemap-filename "index.org"
+ 	       :sitemap-title ,project-name
+ 	       :sitemap-sort-files alphabetically
+ 	       ;; html
+ 	       :html-head-include-default-style nil
+ 	       :html-head-extra ,head-extra
+ 	       :html-link-home ,home-url
+ 	       :html-link-up ,home-url
+ 	       :html-use-infojs t
+ 	       :html-infojs-options ((path . "https://orgmode.org/org-info.js")
+ 				     (view . "all") (toc . :with-toc)
+ 				     (ftoc . "0") (tdepth . "max") (sdepth . "max")
+ 				     (mouse . "underline") (buttons . "0") (ltoc . "1")
+ 				     (up . :html-link-up) (home . :html-link-home))
+ 	       ;; content
+ 	       :headline-levels 6
+ 	       :section-numbers t
+ 	       :with-toc 2
+	     :with-sub-superscript {}
+ 	       :with-tags not-in-toc
+ 	       :babel-evaluate nil)
+ 	      (,data-project
+ 	       :base-directory ,project-root
+ 	       :base-extension "nb\\|[ch]pp\\|png\\|svg\\|eps\\|pdf"
+ 	       :exclude ,exclude
+ 	       :recursive t
+ 	       :publishing-directory ,lpe-ng-publish-dir
+ 	       :publishing-function org-publish-attachment)
+ 	      (,project-name
+ 	       :components (,org-project ,data-project)))))
       ;; Replace only our own entries, keep the user's other projects
       (dolist (p projects)
         (setq org-publish-project-alist
-              (assoc-delete-all (car p) org-publish-project-alist)))
+	      (assoc-delete-all (car p) org-publish-project-alist)))
       (setq org-publish-project-alist
-            (append projects org-publish-project-alist))
+ 	    (append projects org-publish-project-alist))
       (message "Org Publish initialized for %s (%s)" project-name project-root)
       project-name)))
 ;; 8ad4bf8a-8c86-47a7-8542-2334c42f5714 ends here
@@ -776,9 +777,7 @@ Return the value of `org-roam-directory`."
   (add-to-list 'yas-snippet-dirs lpe-ng--snippets-dir t)
   (yas-load-directory lpe-ng--snippets-dir t))
 
-;;;###autoload
-(with-eval-after-load 'yasnippet
-  (lpe-ng-load-snippets))
+(lpe-ng-load-snippets)
 ;; e988f8ab-6314-4bcb-ab78-db74d3b13b0b ends here
 
 ;; [[file:lpe-ng.org::ab243d7c-91f6-42ac-8e74-55b14104683e][ab243d7c-91f6-42ac-8e74-55b14104683e]]

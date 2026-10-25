@@ -1221,7 +1221,7 @@ must be committed, otherwise it is not installed with the package.
   (provide 'lpe-ng)
 #+end_src
 
-* TODO Ideas and improvements [1/16]
+* TODO Ideas and improvements [1/15]
 
 ** Improvements
 

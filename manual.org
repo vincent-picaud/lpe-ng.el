@@ -36,7 +36,8 @@ With =lpe-ng= you get, among others:
 - Emacs 28.1 or newer
 - Org mode 9.5 or newer
 - the =f= package (0.20.0 or newer)
-- the =yasnippet= package (0.14.0 or newer)
+- the =yasnippet= package (0.14.0 or newer), mandatory: the snippets are
+  an essential part of the package
 
 ** With straight.el
 
@@ -73,8 +74,8 @@ Replace =/path/to/lpe-ng.el= by the actual location of the clone.
 
 ** Snippets
 
-The snippets are loaded automatically as soon as =yasnippet= is
-available, so there is nothing else to configure. If you modify
+The snippets are loaded automatically when =lpe-ng= is loaded, so
+there is nothing else to configure. If you modify
 =snippets.org=, regenerate the snippet files with =make snippets=.
 
 * Getting started
