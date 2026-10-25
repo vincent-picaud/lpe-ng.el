@@ -1176,10 +1176,11 @@ loading Org-roam.
 
 ** Snippets
 
-YASnippet support: the bundled =snippets/= directory (one file per
-snippet, inside a major-mode subdirectory such as =org-mode/=) is
-added to =yas-snippet-dirs= and loaded as soon as =yasnippet= is
-available, with no user configuration.
+YASnippet support: =yasnippet= is a mandatory dependency, it is
+required by the preamble. The bundled =snippets/= directory (one file
+per snippet, inside a major-mode subdirectory such as =org-mode/=) is
+added to =yas-snippet-dirs= and loaded when =lpe-ng= is loaded, with
+no user configuration.
 
 The snippet definitions live in =snippets.org= and are tangled into
 =snippets/...= by =make snippets=. The generated =snippets/= directory
@@ -1211,9 +1212,7 @@ must be committed, otherwise it is not installed with the package.
     (add-to-list 'yas-snippet-dirs lpe-ng--snippets-dir t)
     (yas-load-directory lpe-ng--snippets-dir t))
 
-  ;;;###autoload
-  (with-eval-after-load 'yasnippet
-    (lpe-ng-load-snippets))
+  (lpe-ng-load-snippets)
 #+end_src
 
 *** Footer                                                            :noexport:
@@ -1235,8 +1234,6 @@ must be committed, otherwise it is not installed with the package.
   files are never out of date when the tests run.
 - [ ] Add a =LICENSE= file: the package header announces a public
   package, but no license is provided.
-- [ ] Make =yasnippet= optional: it is currently required by
-  =Package-Requires=, even for users who only want to tangle.
 - [ ] Replace the remaining =f= functions with native Emacs functions
   (see =AGENTS.md=, TODO).
 - [ ] Clean up =README.org=: keep a short presentation and point to
