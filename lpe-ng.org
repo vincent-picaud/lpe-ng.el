@@ -4,7 +4,6 @@
 :END:
 #+title: lpe-ng.org
 #+property: header-args:emacs-lisp :tangle lpe-ng.el :mkdirp yes :exports code :eval no-export :comments link :tangle-mode (identity #o444) :results silent
-#+options: toc:5 H:5
 
 * Introduction
 
@@ -912,6 +911,7 @@ are replaced, the other projects of the user are kept.
    	       :headline-levels 6
    	       :section-numbers t
    	       :with-toc 2
+  	     :with-sub-superscript {}
    	       :with-tags not-in-toc
    	       :babel-evaluate nil)
    	      (,data-project
@@ -933,7 +933,36 @@ are replaced, the other projects of the user are kept.
         project-name)))
 #+end_src
 
-**** Extra doc
+**** Extra doc                                                        :noexport:
+
+***** Remplacement for =#+OPTIONS=
+
+I used to use
+#+begin_example
+,#+OPTIONS: H:6 toc:t num:t \\n:nil ::t |:t ^:{} -:t f:t *:t tex:t d:t tags:not-in-toc
+#+end_example
+
+This can be directly included in =org-publish-project-alist=
+
+| #+options         | =org-publish-project-alist= property | Meaning                                                    |
+|-------------------+--------------------------------------+------------------------------------------------------------|
+| =H:6=             | =:headline-levels 6=                 | Export up to six heading levels                            |
+| =toc:t=           | =:with-toc t=                        | Include a table of contents                                |
+| =num:t=           | =:section-numbers t=                 | Number sections                                            |
+| =\n:nil=          | =:preserve-breaks nil=               | Do not preserve line breaks                                |
+| =::t=             | =:with-fixed-width t=                | Export fixed-width sections                                |
+| =\vert:t=         | =:with-tables t=                     | Export tables                                              |
+| =^:{}=            | =:with-sub-superscript {}=           | Disable automatic subscript and superscript interpretation |
+| =-:t=             | =:with-special-strings t=            | Control interpretation of special strings                  |
+| =f:t=             | =:with-footnotes t=                  | Export footnotes                                           |
+| =*:t=             | =:with-emphasize t=                  | Interpret emphasis markers                                 |
+| =tex:t=           | =:with-latex t=                      | Enable LaTeX processing                                    |
+| =d:t=             | =:with-drawers t=                    | Export drawers                                             |
+| =tags:not-in-toc= | =:with-tags 'not-in-toc=             | Show tags except in the table of contents                  |
+
+On can also modify associated lisp variable adding the =org-export-=
+prefeix, by example =:headline-levels 6= -> =(setq
+org-export-headline-levels 6)=
 
 ***** =:html-head-extra=
 To make the =HTML= occupy the whole page you can modify
