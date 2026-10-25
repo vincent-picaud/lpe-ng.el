@@ -1222,7 +1222,7 @@ must be committed, otherwise it is not installed with the package.
   (provide 'lpe-ng)
 #+end_src
 
-* TODO Ideas and improvements [1/17]
+* TODO Ideas and improvements [1/16]
 
 ** Improvements
 
@@ -1253,8 +1253,6 @@ must be committed, otherwise it is not installed with the package.
   =test/=, =.gitignore=, =Makefile=, =AGENTS.md=).
 - [ ] Minor mode =tangle on save=: tangle the Org file when it is saved,
   respecting =lpe-ng-excluded-paths=.
-- [ ] Consistency check between =.org= and =.el=: report a generated
-  file older than its source, useful as a pre-commit check.
 - [X] Report duplicate =#+name:= values, which break tangling and
   results: done with =lpe-ng-org-check-duplicate-block-names=.
 - [ ] =lpe-ng-lint-project=: run =org-lint= on all project files and show
