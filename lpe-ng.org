@@ -108,14 +108,13 @@ Some directories often present in project with their default value.
     #+end_src
 
 *** Ignored paths                                                :customization:
-Here is the list of subdirectories we usually ignore. The user can
-add extra directories to ignore. The most common use case is when the project include git
-submodules.
+Here is the list of subdirectories we usually ignore. The user can add
+extra directories to ignore. These paths must be relative to project
+root dir.
 
 #+name: 2f4d3eea-a43a-47f0-8897-118a249908fa
 #+begin_src emacs-lisp
-  (defcustom lpe-ng-excluded-paths (cons lpe-ng-publish-dir
-  				       '("lpe-setup" "lpe-setup-local"))
+  (defcustom lpe-ng-excluded-paths '("lpe-setup" ".git")
     "List of paths to ignore in operation like tangle or execute."
     :type '(repeat string)
     :group 'lpe-ng)
@@ -877,8 +876,9 @@ are replaced, the other projects of the user are kept.
       (let* ((org-project  (concat project-name "-org"))
              (data-project (concat project-name "-data"))
              (home-url     (concat "file://" (expand-file-name "index.html" publish-dir)))
-             (exclude      (concat (regexp-quote publish-dir)
-                                   "\\|/\\.git/\\|/ltximg/\\|/node_modules/"))
+             (exclude      (mapconcat #'regexp-quote 
+  				    (cons lpe-ng-publish-dir lpe-ng-excluded-paths)
+  				    "\\|"))
              (head-extra   (concat
                             "<link rel=\"stylesheet\" type=\"text/css\" "
                             "href=\"https://orgmode.org/worg/style/worg.css\" />\n"
