@@ -933,6 +933,39 @@ are replaced, the other projects of the user are kept.
         project-name)))
 #+end_src
 
+**** Extra doc
+
+***** =:html-head-extra=
+To make the =HTML= occupy the whole page you can modify
+#+begin_example
+:html-head-extra "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />"
+#+end_example
+to
+#+begin_example
+:html-head-extra "<link rel=\"stylesheet\" type=\"text/css\" href=\"https://orgmode.org/worg/style/worg.css\" />
+                  <style> #content {
+		  max-width: none !important; 
+		  width: 95% !important;
+		  margin: 0 auto !important; }
+		  </style>"
+#+end_example
+
+***** =:html-infojs-options=
+
+| infojs-option | meaning                                                                                              |
+|---------------+------------------------------------------------------------------------------------------------------|
+| `path`        | URL of the JavaScript file `org-info.js`                                                             |
+| `view`        | Initial display mode of the document; `"all"` requests that all sections be shown                    |
+| `toc`         | Controls the table of contents, here linked to the `:with-toc` export option                         |
+| `ftoc`        | Controls the fixed table of contents                                                                 |
+| `tdepth`      | Maximum depth of the table of contents hierarchy; `"max"` means no explicit depth limit              |
+| `sdepth`      | Maximum depth of sections expanded or displayed by the script; `"max"` means no explicit depth limit |
+| `mouse`       | Mouse interaction mode; `"underline"` underlines links on mouse interaction                          |
+| `buttons`     | Controls the display of navigation buttons; `"0"` disables them                                      |
+| `ltoc`        | Controls the local table of contents                                                                 |
+| `up`          | URL for the parent or upper-level page, linked here to `:html-link-up`                               |
+| `home`        | URL for the home page, linked here to `:html-link-home`                                              |
+
 *** =lpe-ng-publish-project=
 
 Publish the current lpe-ng project. It has no side effect on Org's
@@ -940,8 +973,8 @@ global state: the variables it needs are bound with =let=, so their
 previous values are restored when publishing ends, even on error or
 interruption.
 
-With a prefix argument, everything is republished, ignoring the
-publish cache and timestamps.
+- Note :: with a prefix argument, everything is republished, ignoring
+  the publish cache and timestamps.
 
 #+name: e2d7f584-e0b7-405c-b2ed-f08b300f9080
 #+begin_src emacs-lisp
