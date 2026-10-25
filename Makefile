@@ -13,6 +13,6 @@ snippets:
 	$(EMACS) -q --batch -l org \
 	  --eval '(org-babel-tangle-file "snippets.org")'
 
-test: tangle
+test: tangle snippets
 	$(EMACS) -q --batch -L . -L test -l $(TEST) \
 	  -f ert-run-tests-batch-and-exit

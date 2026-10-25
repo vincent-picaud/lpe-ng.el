@@ -1,3 +1,6 @@
+:PROPERTIES:
+:ID:       a815e0b3-dbf5-4e3a-ad64-01ef5cc88a99
+:END:
 #+title: lpe-ng User Manual
 #+author: Vincent Picaud
 #+options: toc:2 H:4 num:t

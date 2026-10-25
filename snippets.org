@@ -1,3 +1,6 @@
+:PROPERTIES:
+:ID:       cb9fa16f-2c9c-4f7c-8220-64dd6ab444e0
+:END:
 #+title: lpe-ng snippets
 
 * Yasnippets

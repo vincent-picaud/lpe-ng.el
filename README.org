@@ -39,7 +39,7 @@ Update my old =lpe.el= package using AI
 
 
 
-* TODO [/]
+* TODO [1/2]
 - [ ] Functionalities for DIR with associated functions =tangle-dir=
   etc... The objective is to allow thing like
   #+begin_src org
@@ -51,7 +51,9 @@ Update my old =lpe.el= package using AI
     ,#+end_src
   #+end_src
   to create local environment.
-- [ ] il manque (pour que le fichier soit bien exporté avec ".jl"
+  
+- [X] Pour les codes en Julia, il ne faut pas oublier de faire (sinon
+  lpe-ng--get-babel-block-lang-ext ne retourne pas "jl")
   #+begin_src elisp
   ;; 1️⃣  Charger le support Julia (si vous ne l’avez pas déjà fait)
   (require 'ob-julia)          ; fournie avec Org ≥ 9.5
