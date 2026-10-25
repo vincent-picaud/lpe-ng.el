@@ -2,6 +2,7 @@
 
 - [[file:lpe-ng.org][lpe-ng.org]]
 - [[file:snippets.org][lpe-ng snippets]]
+- [[file:manual.org][lpe-ng User Manual]]
 - [[file:README.org][README]]
 - test
   - [[file:test/test.org][test.el]]
