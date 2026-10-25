@@ -1221,16 +1221,13 @@ must be committed, otherwise it is not installed with the package.
   (provide 'lpe-ng)
 #+end_src
 
-* TODO Ideas and improvements [1/15]
+* TODO Ideas and improvements
 
-** Improvements
+** Improvements [1/7]
 
-- [ ] Naming is not homogeneous: =lpe-ng-create-DIR-property= and
-  =lpe-ng-to-DIR= use upper case, =lpe-ng-get-DIR= and
-  =lpe-ng-to-generated-rel= use lower case. Choose one convention.
 - [ ] Add a =lint= target to the =Makefile=, running =org-lint= on
   every Org file, as required by =AGENTS.md=.
-- [ ] Make the =test= target depend on =snippets=, so that the snippet
+- [X] Make the =test= target depend on =snippets=, so that the snippet
   files are never out of date when the tests run.
 - [ ] Add a =LICENSE= file: the package header announces a public
   package, but no license is provided.
@@ -1244,21 +1241,16 @@ must be committed, otherwise it is not installed with the package.
 - [ ] Add an end-to-end test: tangle a temporary project with excluded
   paths and compare the produced file, instead of mocking Babel only.
 
-** Feature ideas
+** Feature ideas [1/7]
 
 - [ ] =lpe-ng-new-project=: create a project skeleton (=lpe-ng.org=,
   =test/=, =.gitignore=, =Makefile=, =AGENTS.md=).
-- [ ] Minor mode =tangle on save=: tangle the Org file when it is saved,
-  respecting =lpe-ng-excluded-paths=.
 - [X] Report duplicate =#+name:= values, which break tangling and
   results: done with =lpe-ng-org-check-duplicate-block-names=.
 - [ ] =lpe-ng-lint-project=: run =org-lint= on all project files and show
   the issues in a dedicated buffer.
-- [ ] Activate a Julia environment from the =DIR= property, with
-  =Pkg.activate(dir)= (already a TODO in the former =README.org=).
 - [ ] Snippets for other languages (Python, Shell, Rust), each with a
   test block.
-- [ ] ERT test block snippet for Emacs Lisp (=<CT= equivalent).
 
 * Tests                                                            :noexport:
 
@@ -1279,7 +1271,7 @@ must be committed, otherwise it is not installed with the package.
   	$(EMACS) -q --batch -l org \
   	  --eval '(org-babel-tangle-file "snippets.org")'
 
-  test: tangle
+  test: tangle snippets
   	$(EMACS) -q --batch -L . -L test -l $(TEST) \
   	  -f ert-run-tests-batch-and-exit
 
