@@ -126,6 +126,21 @@ For a figure, type =<CG= and choose =dot figure= or =plantuml figure=.
 The output file is then placed in the generated directory of the
 project.
 
+** Julia code blocks
+
+Julia code blocks must be registered in =org-babel-tangle-lang-exts=
+to be tangled into =.jl= files. =lpe-ng= registers =julia-vterm= for
+you, but not =julia=. Without this registration,
+=lpe-ng--get-babel-block-lang-ext= does not return =jl=, and the
+tangled file gets no =.jl= extension. Add the following to your Emacs
+configuration:
+
+#+begin_src emacs-lisp
+  (require 'ob-julia)  ; provided by Org >= 9.5
+  (add-to-list 'org-babel-tangle-lang-exts '("julia" . "jl"))
+  (add-to-list 'org-babel-tangle-lang-exts '("julia-vterm" . "jl"))
+#+end_src
+
 ** Run the tests
 
 A test is a Babel source block named =test=. Such a block is run by
@@ -169,3 +184,36 @@ these names clean:
   file can write their output there.
 - =M-x lpe-ng-remove-all-results= removes the results of every Babel
   block of the current buffer.
+
+* Customization
+
+All the variables below are =defcustom= options of the =lpe-ng= group.
+Set them in your Emacs configuration with =setq=, or interactively with
+=M-x customize-group RET lpe-ng=.
+
+** Directories
+
+Each directory name is relative to the project root. The variable
+holds the name, and the function of the same name returns the absolute
+path. The variable and the function share the same name, so use the
+variable to customize the directory and the function to use it.
+
+| Variable               | Default       | Use                                                 |
+|------------------------+---------------+-----------------------------------------------------|
+| =lpe-ng-generated-dir= | ="generated"= | Directory for generated files: figures, plots, etc. |
+| =lpe-ng-test-dir=      | ="test"=      | Directory for the tangled tests                     |
+| =lpe-ng-data-dir=      | ="data"=      | Directory for data files                            |
+| =lpe-ng-publish-dir=   | ="doc"=       | Directory where Org Publish writes the HTML         |
+
+** Excluded paths
+
+=lpe-ng-excluded-paths= lists the paths that project-wide operations
+ignore, such as tangling or executing all blocks. Its default value is
+='("lpe-setup" ".git")=. Each path is relative to the project root.
+
+Setting the variable replaces the default list, so keep the entries you
+want. For example, to also ignore a git submodule:
+
+#+begin_src emacs-lisp
+  (setq lpe-ng-excluded-paths '("lpe-setup" ".git" "vendor/some-submodule"))
+#+end_src
