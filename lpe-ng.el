@@ -25,6 +25,7 @@
 (require 'org-id)
 (require 'ox-html)
 (require 'ox-publish)
+(require 'ox-org)
 (require 'yasnippet)
 
 ;; [[file:lpe-ng.org::39827be5-d191-44ed-9001-e27788f9fa63][39827be5-d191-44ed-9001-e27788f9fa63]]

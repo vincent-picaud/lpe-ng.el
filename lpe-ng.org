@@ -42,6 +42,7 @@ New version of =lpe.el=, =lpe-ng.el=.
   (require 'org-id)
   (require 'ox-html)
   (require 'ox-publish)
+  (require 'ox-org)
   (require 'yasnippet)
 #+end_src
 
