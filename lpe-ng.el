@@ -575,11 +575,20 @@ it, where <uuid> is generated using `org-id-uuid'."
 ;; ab68aa8c-35b7-4418-a95e-b1f5c7c53abb ends here
 
 ;; [[file:lpe-ng.org::83358da7-f6f2-447c-9151-09ae47004e0b][83358da7-f6f2-447c-9151-09ae47004e0b]]
-(defun lpe-ng-rename-file-from-title ()
+(defun lpe-ng--git-mv (old-file new-file)
+  "Rename OLD-FILE to NEW-FILE with \"git mv\", run from its directory.
+Signal a `user-error' if Git fails, for example if OLD-FILE is not tracked."
+  (let ((default-directory (file-name-directory old-file)))
+    (with-temp-buffer
+      (unless (zerop (call-process "git" nil t nil "mv" old-file new-file))
+        (user-error "git mv failed: %s" (string-trim (buffer-string)))))))
+
+(defun lpe-ng-rename-file-from-title (&optional git-mv)
   "Rename the current Org file and buffer using its #+title.
 Runs of characters that are neither alphanumeric, nor \"_\" nor \"-\" are
-replaced by \"_\" in the title, and the extension of the file is kept."
-  (interactive)
+replaced by \"_\" in the title, and the extension of the file is kept.
+With prefix argument GIT-MV, rename the file with \"git mv\"."
+  (interactive "P")
   (unless (derived-mode-p 'org-mode)
     (user-error "This command works only in Org mode"))
   (let* ((old-file (buffer-file-name))
@@ -600,7 +609,9 @@ replaced by \"_\" in the title, and the extension of the file is kept."
            (new-file (expand-file-name new-name directory)))
       (when (file-exists-p new-file)
         (user-error "Destination already exists: %s" new-file))
-      (rename-file old-file new-file)
+      (if git-mv
+          (lpe-ng--git-mv old-file new-file)
+        (rename-file old-file new-file))
       (set-visited-file-name new-file t t)
       (message "Renamed to %s" new-name))))
 ;; 83358da7-f6f2-447c-9151-09ae47004e0b ends here

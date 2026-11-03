@@ -325,6 +325,25 @@
       (should (f-exists-p taken)))))
 ;; 8004380f-376b-4ba6-8103-4478f1a11dac ends here
 
+;; [[file:test.org::b70508a2-91a4-4836-bacd-dd867041d05e][b70508a2-91a4-4836-bacd-dd867041d05e]]
+(ert-deftest test-lpe-ng-rename-file-from-title-git-mv ()
+  "With a prefix argument the file is renamed with git mv, only if tracked."
+  (lpe-ng-test-with-project root
+    (let ((file (lpe-ng-test--write root "draft.org" "#+title: Git Title\n"))
+          (untracked (lpe-ng-test--write root "other.org" "#+title: Other\n")))
+      (call-process "git" nil nil nil "-C" root "init" "-q")
+      (call-process "git" nil nil nil "-C" root "add" file)
+      (with-current-buffer (find-file-noselect file)
+        (lpe-ng-rename-file-from-title '(4)))
+      (with-temp-buffer
+        (call-process "git" nil t nil "-C" root "ls-files")
+        (should (string-match-p "Git_Title\\.org" (buffer-string)))
+        (should-not (string-match-p "draft\\.org" (buffer-string))))
+      (with-current-buffer (find-file-noselect untracked)
+        (should-error (lpe-ng-rename-file-from-title '(4)) :type 'user-error))
+      (should (f-exists-p untracked)))))
+;; b70508a2-91a4-4836-bacd-dd867041d05e ends here
+
 ;; [[file:test.org::3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08][3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08]]
 (ert-deftest test-lpe-ng-remove-all-results ()
   "The results of every Babel source block are removed, the code is kept."
