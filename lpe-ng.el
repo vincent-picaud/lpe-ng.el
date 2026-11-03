@@ -609,6 +609,7 @@ With prefix argument GIT-MV, rename the file with \"git mv\"."
            (new-file (expand-file-name new-name directory)))
       (when (file-exists-p new-file)
         (user-error "Destination already exists: %s" new-file))
+      (save-buffer)
       (if git-mv
           (lpe-ng--git-mv old-file new-file)
         (rename-file old-file new-file))

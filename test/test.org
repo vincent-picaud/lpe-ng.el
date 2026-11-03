@@ -428,6 +428,23 @@ the files untouched.
         (should (f-exists-p untracked)))))
 #+end_src
 
+#+name: 3802855c-dfb2-4e9c-8777-efc30bd48ab0
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-rename-file-from-title-saves-first ()
+    "Unsaved changes are written before the file is renamed."
+    (lpe-ng-test-with-project root
+      (let* ((file (lpe-ng-test--write root "draft.org" "#+title: Old\n"))
+             (buf (find-file-noselect file)))
+        (with-current-buffer buf
+          (goto-char (point-min))
+          (re-search-forward "Old")
+          (replace-match "New")
+          (lpe-ng-rename-file-from-title))
+        (should-not (f-exists-p file))
+        (should (equal (f-read-text (f-join root "New.org") 'utf-8)
+                       "#+title: New\n")))))
+#+end_src
+
 *** Babel results and UUIDs
 
 #+name: 3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08

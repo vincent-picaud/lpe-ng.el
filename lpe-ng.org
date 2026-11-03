@@ -857,8 +857,9 @@ This function renames the file visited by the current Org buffer after
 its =#+title=, and makes the buffer visit the new file. The title is
 normalized (NFC), each run of characters that are neither alphanumeric
 nor =_= or =-= becomes a single =_=, and the extension is kept. The
-command refuses to overwrite an existing file. Links to the renamed
-file from other files are not updated.
+command refuses to overwrite an existing file. The buffer is saved
+before the file is renamed, so the renamed file holds the current
+content. Links to the renamed file from other files are not updated.
 
 With a prefix argument (=C-u=), the file is renamed with =git mv=, so
 that Git records the new name. This requires the file to be tracked by
@@ -900,6 +901,7 @@ Git.
              (new-file (expand-file-name new-name directory)))
         (when (file-exists-p new-file)
           (user-error "Destination already exists: %s" new-file))
+        (save-buffer)
         (if git-mv
             (lpe-ng--git-mv old-file new-file)
           (rename-file old-file new-file))

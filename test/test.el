@@ -344,6 +344,22 @@
       (should (f-exists-p untracked)))))
 ;; b70508a2-91a4-4836-bacd-dd867041d05e ends here
 
+;; [[file:test.org::3802855c-dfb2-4e9c-8777-efc30bd48ab0][3802855c-dfb2-4e9c-8777-efc30bd48ab0]]
+(ert-deftest test-lpe-ng-rename-file-from-title-saves-first ()
+  "Unsaved changes are written before the file is renamed."
+  (lpe-ng-test-with-project root
+    (let* ((file (lpe-ng-test--write root "draft.org" "#+title: Old\n"))
+           (buf (find-file-noselect file)))
+      (with-current-buffer buf
+        (goto-char (point-min))
+        (re-search-forward "Old")
+        (replace-match "New")
+        (lpe-ng-rename-file-from-title))
+      (should-not (f-exists-p file))
+      (should (equal (f-read-text (f-join root "New.org") 'utf-8)
+                     "#+title: New\n")))))
+;; 3802855c-dfb2-4e9c-8777-efc30bd48ab0 ends here
+
 ;; [[file:test.org::3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08][3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08]]
 (ert-deftest test-lpe-ng-remove-all-results ()
   "The results of every Babel source block are removed, the code is kept."
