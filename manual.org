@@ -120,6 +120,18 @@ The page is created with a =#+title:= line derived from the file name,
 and sections =Introduction=, =Code=, =Tests= and =References=. The cursor
 is placed in the introduction.
 
+Three page variants share the key =<P=, and you choose one in the
+completion list:
+
+- =julia page= has the =Tests= section, for Julia code tangled to =.jl=.
+- =julia-vterm page= has no =Tests= section. Its code block runs in a
+  =julia-vterm= session, and it activates the local package of the project.
+- =C page= has a C source and a C header, tangled to =.c= and =.h=.
+
+The =:tangle= and =:session= values of the property lines are Lisp
+expressions, evaluated each time the snippet is used, so they follow the
+current file name. Renaming the file does not require editing them.
+
 To add the Julia configuration to the file, type =<p= and press =TAB=,
 then choose =julia-vterm property= (or =julia property=). Then, in the
 =Code= section, type =<C=, press =TAB=, and choose =julia= to get a

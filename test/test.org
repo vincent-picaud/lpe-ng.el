@@ -452,6 +452,41 @@ the files untouched.
                        "#+title: New\n")))))
 #+end_src
 
+*** Snippet header arguments
+
+The =<p= snippets write =:tangle= and =:session= as Lisp expressions,
+so that they follow the current file name, even after a renaming.
+
+#+name: 1b070039-4297-4754-8044-7ec0f1f9e29a
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-property-tangle-follows-file-name ()
+    "The :tangle of a julia property line is computed from the file name."
+    (lpe-ng-test-with-project root
+      (dolist (name '("Old" "New"))
+        (with-temp-buffer
+          (let ((buffer-file-name (f-join root (concat name ".org"))))
+            (insert "#+property: header-args:julia :tangle (lpe-ng-tangle-here nil \"jl\")\n"
+                    "\n* Code\n#+begin_src julia\n  1\n#+end_src\n")
+            (org-mode)
+            (goto-char (point-min))
+            (search-forward "  1")
+            (should (equal (cdr (assq :tangle (nth 2 (org-babel-get-src-block-info))))
+                           (f-join root (concat name ".jl")))))))))
+
+  (ert-deftest test-lpe-ng--find-julia-vterm-buffer-follows-session ()
+    "The julia-vterm buffer is found from the :session of the file name."
+    (with-temp-buffer
+      (let ((buffer-file-name "/tmp/Session_Test.org")
+            (buf (get-buffer-create "*julia:Session_Test*")))
+        (unwind-protect
+            (progn
+              (insert "#+property: header-args:julia-vterm :session (f-base (buffer-file-name))\n"
+                      "\n* Code\n")
+              (org-mode)
+              (should (eq (lpe-ng--find-julia-vterm-buffer) buf)))
+          (kill-buffer buf)))))
+#+end_src
+
 *** Babel results and UUIDs
 
 #+name: 3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08

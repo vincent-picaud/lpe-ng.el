@@ -357,7 +357,11 @@ tangling source blocks to files with the correct naming and location.
   Usage example:
   ,#+begin_src julia :tangle (lpe-ng-tangle-here)
     # ...
-  ,#+end_src"
+  ,#+end_src
+
+  With EXT, the name is computed from the current buffer, without a Babel
+  block, so it also works in a file-level property line:
+  ,#+property: header-args:julia :tangle (lpe-ng-tangle-here nil \"jl\")"
     (lpe-ng--src-block-create-filename-with-ext filename ext))
 #+end_src
 

@@ -45,16 +45,72 @@ For snippet expansion =`(progn ... "")`= avoid the =t= returned value to be inse
 #+end_src
 
 - TODO : ajouter un template P_sandbox qui n'a pas les tests mais ajoute [[id:e2070d99-8a6e-4b21-8aa1-da80d4a2a14a::0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe][0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe.]]
+*** Julia, without tests
+
+The three page variants share the key =<P=: choose one in the completion list.
+This variant has no =Tests= section, and its code is expected to run in a =julia-vterm= session.
+
+#+name: f2ef01ee-e945-4a2c-9d16-79be5a873f6b
+#+begin_src yasnippet :tangle snippets/org-mode/<P_julia-vterm :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <P
+  # name: julia-vterm page
+  # --
+  ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")`
+  `(progn (yas-expand-snippet (yas-lookup-snippet "julia-vterm property")) "")`
+
+  ,* Introduction
+  $0
+
+  ,* Code
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src julia-vterm :var dir=(file-name-directory buffer-file-name)
+     using Pkg
+     Pkg.activate(dir)
+
+     using Revise
+     using `(f-no-ext (lpe-ng-project-name))`
+  ,#+end_src
+
+  ,* References
+
+  ,#+cite_export: csl
+  ,#+print_bibliography:
+#+end_src
+
+*** C
+
+#+name: ca08e727-4dc8-428d-8e6e-131b684f1773
+#+begin_src yasnippet :tangle snippets/org-mode/<P_C :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <P
+  # name: C page
+  # --
+  ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".c")`
+  `(progn (yas-expand-snippet (yas-lookup-snippet "C src property")) "")`
+  `(progn (yas-expand-snippet (yas-lookup-snippet "C header property")) "")`
+
+  ,* Introduction
+  $0
+
+  ,* Code
+
+  ,* References
+
+  ,#+cite_export: csl
+  ,#+print_bibliography:
+#+end_src
+
 ** Define page =#+property=, =<p=
 
 *** Julia
-#+name: 0a9325fd-f44c-4576-b649-202b062fb8c3
+#+name: 508ecab1-3f48-4017-95f5-792063fcc1cc
 #+begin_src yasnippet :tangle snippets/org-mode/<p_julia-vterm :mkdirp t :comments no
   # -*- mode: snippet -*-
   # key: <p
   # name: julia-vterm property
   # --
-  ,#+property: header-args:julia-vterm :tangle no :mkdirp yes :session `(f-base (f-no-ext (buffer-file-name)))` :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+  ,#+property: header-args:julia-vterm :tangle no :mkdirp yes :session (f-base (buffer-file-name)) :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
 
 #+name: 858dc063-5e26-4295-a826-09b9c5dac944
@@ -63,7 +119,7 @@ For snippet expansion =`(progn ... "")`= avoid the =t= returned value to be inse
   # key: <p
   # name: julia property
   # --
-  ,#+property: header-args:julia :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")` :mkdirp yes :exports code :eval no :comments link :tangle-mode (identity #o444)
+  ,#+property: header-args:julia :tangle (lpe-ng-tangle-here nil "jl") :mkdirp yes :exports code :eval no :comments link :tangle-mode (identity #o444)
 #+end_src
 
 *** C / C++
@@ -108,22 +164,22 @@ Note: a possible configuration is
 : org-babel-execute:C_header
 
 
-#+name: 0a9325fd-f44c-4576-b649-202b062fb8c3
+#+name: 245a33e6-c504-4e03-83eb-abedd6941057
 #+begin_src yasnippet :tangle snippets/org-mode/<p_C_src :mkdirp t :comments no
   # -*- mode: snippet -*-
   # key: <p
   # name: C src property
   # --
-  ,#+property: header-args:C_src :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".c")` :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+  ,#+property: header-args:C_src :tangle (lpe-ng-tangle-here nil "c") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
 
-#+name: 0a9325fd-f44c-4576-b649-202b062fb8c3
+#+name: 97a79cda-9cef-4f18-897e-a64d306ddbba
 #+begin_src yasnippet :tangle snippets/org-mode/<p_C_header :mkdirp t :comments no
   # -*- mode: snippet -*-
   # key: <p
   # name: C header property
   # --
-  ,#+property: header-args:C_header :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".h")` :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+  ,#+property: header-args:C_header :tangle (lpe-ng-tangle-here nil "h") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
 
 *** Emacs-lisp
@@ -134,7 +190,7 @@ Note: a possible configuration is
   # key: <p
   # name: emacs-lisp property
   # --
-  ,#+property: header-args:emacs-lisp :tangle `(concat (f-base (f-no-ext (buffer-file-name))) ".el")` :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+  ,#+property: header-args:emacs-lisp :tangle (lpe-ng-tangle-here nil "el") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
 
 ** Babel =<C=

@@ -1,0 +1,17 @@
+# -*- mode: snippet -*-
+# key: <P
+# name: C page
+# --
+#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".c")`
+`(progn (yas-expand-snippet (yas-lookup-snippet "C src property")) "")`
+`(progn (yas-expand-snippet (yas-lookup-snippet "C header property")) "")`
+
+* Introduction
+$0
+
+* Code
+
+* References
+
+#+cite_export: csl
+#+print_bibliography:

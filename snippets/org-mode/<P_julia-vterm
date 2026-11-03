@@ -1,0 +1,24 @@
+# -*- mode: snippet -*-
+# key: <P
+# name: julia-vterm page
+# --
+#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")`
+`(progn (yas-expand-snippet (yas-lookup-snippet "julia-vterm property")) "")`
+
+* Introduction
+$0
+
+* Code
+#+name: `(org-id-uuid)`
+#+begin_src julia-vterm :var dir=(file-name-directory buffer-file-name)
+   using Pkg
+   Pkg.activate(dir)
+
+   using Revise
+   using `(f-no-ext (lpe-ng-project-name))`
+#+end_src
+
+* References
+
+#+cite_export: csl
+#+print_bibliography:

@@ -213,7 +213,11 @@ Returns nil if not in a project."
 Usage example:
 #+begin_src julia :tangle (lpe-ng-tangle-here)
   # ...
-#+end_src"
+#+end_src
+
+With EXT, the name is computed from the current buffer, without a Babel
+block, so it also works in a file-level property line:
+#+property: header-args:julia :tangle (lpe-ng-tangle-here nil \"jl\")"
   (lpe-ng--src-block-create-filename-with-ext filename ext))
 ;; lpe-ng-tangle-here ends here
 
