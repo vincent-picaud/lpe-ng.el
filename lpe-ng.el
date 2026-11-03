@@ -20,6 +20,7 @@
 (require 'f)
 (require 'org)
 (require 'cl-lib)
+(require 'ucs-normalize)
 (require 'ob-core)
 (require 'ob-tangle)
 (require 'org-id)
@@ -572,6 +573,37 @@ it, where <uuid> is generated using `org-id-uuid'."
           (goto-char (org-element-property :begin src))
           (insert (format "#+name: %s\n" (org-id-uuid))))))))
 ;; ab68aa8c-35b7-4418-a95e-b1f5c7c53abb ends here
+
+;; [[file:lpe-ng.org::83358da7-f6f2-447c-9151-09ae47004e0b][83358da7-f6f2-447c-9151-09ae47004e0b]]
+(defun lpe-ng-rename-file-from-title ()
+  "Rename the current Org file and buffer using its #+title.
+Runs of characters that are neither alphanumeric, nor \"_\" nor \"-\" are
+replaced by \"_\" in the title, and the extension of the file is kept."
+  (interactive)
+  (unless (derived-mode-p 'org-mode)
+    (user-error "This command works only in Org mode"))
+  (let* ((old-file (buffer-file-name))
+         (title (org-get-title))
+         (extension (and old-file (file-name-extension old-file)))
+         (directory (and old-file (file-name-directory old-file))))
+    (unless old-file
+      (user-error "Buffer is not visiting a file"))
+    (unless (and title (not (string-empty-p title)))
+      (user-error "No #+title found"))
+    (let* ((slug (string-trim
+                  (replace-regexp-in-string
+                   "[^[:alnum:]_-]+" "_"
+                   (ucs-normalize-NFC-string title))))
+           (slug (replace-regexp-in-string "_+" "_" slug))
+           (slug (string-trim slug "_+" "_+"))
+           (new-name (if extension (concat slug "." extension) slug))
+           (new-file (expand-file-name new-name directory)))
+      (when (file-exists-p new-file)
+        (user-error "Destination already exists: %s" new-file))
+      (rename-file old-file new-file)
+      (set-visited-file-name new-file t t)
+      (message "Renamed to %s" new-name))))
+;; 83358da7-f6f2-447c-9151-09ae47004e0b ends here
 
 ;; [[file:lpe-ng.org::8ad4bf8a-8c86-47a7-8542-2334c42f5714][8ad4bf8a-8c86-47a7-8542-2334c42f5714]]
 (defun lpe-ng--publish-initialize ()

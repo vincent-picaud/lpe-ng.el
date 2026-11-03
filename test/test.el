@@ -294,6 +294,37 @@
       (should (f-dir-p (f-join root "page"))))))
 ;; e66b6207-7998-4f14-9155-9e7f451ac5b2 ends here
 
+;; [[file:test.org::8004380f-376b-4ba6-8103-4478f1a11dac][8004380f-376b-4ba6-8103-4478f1a11dac]]
+(ert-deftest test-lpe-ng-rename-file-from-title ()
+  "The file and its buffer are renamed after the title, the extension is kept."
+  (lpe-ng-test-with-project root
+    (let* ((file (lpe-ng-test--write root "draft.org"
+                                     "#+title: My Page: Part 1 (draft)\n* Test\n"))
+           (new-file (f-join root "My_Page_Part_1_draft.org"))
+           (buf (find-file-noselect file)))
+      (with-current-buffer buf
+        (lpe-ng-rename-file-from-title))
+      (should-not (f-exists-p file))
+      (should (f-exists-p new-file))
+      (should (equal (buffer-file-name buf) new-file)))))
+
+(ert-deftest test-lpe-ng-rename-file-from-title-errors ()
+  "Renaming fails outside Org mode, without a title, or onto an existing file."
+  (lpe-ng-test-with-project root
+    (let ((no-title (lpe-ng-test--write root "a.org" "* No title\n"))
+          (taken (lpe-ng-test--write root "b.org" "#+title: Taken\n")))
+      (lpe-ng-test--write root "Taken.org" "")
+      (with-current-buffer (find-file-noselect no-title)
+        (should-error (lpe-ng-rename-file-from-title) :type 'user-error))
+      (with-current-buffer (find-file-noselect taken)
+        (should-error (lpe-ng-rename-file-from-title) :type 'user-error))
+      (with-temp-buffer
+        (emacs-lisp-mode)
+        (should-error (lpe-ng-rename-file-from-title) :type 'user-error))
+      (should (f-exists-p no-title))
+      (should (f-exists-p taken)))))
+;; 8004380f-376b-4ba6-8103-4478f1a11dac ends here
+
 ;; [[file:test.org::3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08][3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08]]
 (ert-deftest test-lpe-ng-remove-all-results ()
   "The results of every Babel source block are removed, the code is kept."
