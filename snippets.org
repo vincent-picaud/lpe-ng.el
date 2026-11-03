@@ -16,19 +16,21 @@ you to choose the one you want. This feature is largely used here.
 
 *** Julia
 
-For snippet expansion =`(progn ... "")`= avoid the =t= returned value to be inserted before the expanded snippet.
+The page snippets reuse the property lines and blocks of the other
+snippets through noweb references (=:noweb-ref=), resolved when
+=snippets.org= is tangled. A page snippet therefore never expands
+another snippet while it is itself expanded, which avoids the yasnippet
+warning "modified buffer in a backquote expression".
 
 #+name: b72ec66e-b88d-4a23-b25a-ba37b32948a2
-#+begin_src snippet :tangle snippets/org-mode/<P_julia :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<P_julia :mkdirp t :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <P
   # name: julia page
   # --
   ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")`
-  `(progn
-      (yas-expand-snippet (yas-lookup-snippet "julia-vterm property"))
-      (forward-line -1)
-      (yas-expand-snippet (yas-lookup-snippet "julia property")) "")`
+  <<julia-property-line>>
+  <<julia-vterm-property-line>>
 
   ,* Introduction
   $0
@@ -36,7 +38,7 @@ For snippet expansion =`(progn ... "")`= avoid the =t= returned value to be inse
   ,* Code
 
   ,* Tests
-  `(progn (yas-expand-snippet (yas-lookup-snippet "julia run tests")) "")`
+  <<julia-run-tests-block>>
 
   ,* References
 
@@ -44,32 +46,25 @@ For snippet expansion =`(progn ... "")`= avoid the =t= returned value to be inse
   ,#+print_bibliography:
 #+end_src
 
-- TODO : ajouter un template P_sandbox qui n'a pas les tests mais ajoute [[id:e2070d99-8a6e-4b21-8aa1-da80d4a2a14a::0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe][0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe.]]
 *** Julia, without tests
 
 The three page variants share the key =<P=: choose one in the completion list.
 This variant has no =Tests= section, and its code is expected to run in a =julia-vterm= session.
 
 #+name: f2ef01ee-e945-4a2c-9d16-79be5a873f6b
-#+begin_src yasnippet :tangle snippets/org-mode/<P_julia-vterm :mkdirp t :comments no
+#+begin_src yasnippet :tangle snippets/org-mode/<P_julia-vterm :mkdirp t :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <P
   # name: julia-vterm page
   # --
   ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")`
-  `(progn (yas-expand-snippet (yas-lookup-snippet "julia-vterm property")) "")`
+  <<julia-vterm-property-line>>
 
   ,* Introduction
   $0
 
   ,* Code
-  ,#+name: `(org-id-uuid)`
-  ,#+begin_src julia-vterm :var dir=(file-name-directory buffer-file-name)
-     using Pkg
-     Pkg.activate(dir)
-
-     using Revise
-     using `(f-no-ext (lpe-ng-project-name))`
+  <<julia-vterm-local-package-head>>
   ,#+end_src
 
   ,* References
@@ -81,16 +76,14 @@ This variant has no =Tests= section, and its code is expected to run in a =julia
 *** C
 
 #+name: ca08e727-4dc8-428d-8e6e-131b684f1773
-#+begin_src yasnippet :tangle snippets/org-mode/<P_C :mkdirp t :comments no
+#+begin_src yasnippet :tangle snippets/org-mode/<P_C :mkdirp t :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <P
   # name: C page
   # --
   ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".c")`
-  `(progn
-      (yas-expand-snippet (yas-lookup-snippet "C src property"))
-      (forward-line -1)
-      (yas-expand-snippet (yas-lookup-snippet "C header property")) "")`
+  <<C-src-property-line>>
+  <<C-header-property-line>>
 
   ,* Introduction
   $0
@@ -106,22 +99,36 @@ This variant has no =Tests= section, and its code is expected to run in a =julia
 ** Define page =#+property=, =<p=
 
 *** Julia
+
+The property lines are defined once, as noweb references, and included
+both by the =<p= snippets below and by the =<P= page snippets.
+
+#+name: 177ef1a3-9875-4196-8d21-978ff4c78e4f
+#+begin_src yasnippet :noweb-ref julia-vterm-property-line
+  ,#+property: header-args:julia-vterm :tangle no :mkdirp yes :session (f-base (buffer-file-name)) :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+#+end_src
+
+#+name: b200b76b-6317-465b-8299-fdfd9ae0358e
+#+begin_src yasnippet :noweb-ref julia-property-line
+  ,#+property: header-args:julia :tangle (lpe-ng-tangle-here nil "jl") :mkdirp yes :exports code :eval no :comments link :tangle-mode (identity #o444)
+#+end_src
+
 #+name: 508ecab1-3f48-4017-95f5-792063fcc1cc
-#+begin_src yasnippet :tangle snippets/org-mode/<p_julia-vterm :mkdirp t :comments no
+#+begin_src yasnippet :tangle snippets/org-mode/<p_julia-vterm :mkdirp t :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <p
   # name: julia-vterm property
   # --
-  ,#+property: header-args:julia-vterm :tangle no :mkdirp yes :session (f-base (buffer-file-name)) :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+  <<julia-vterm-property-line>>
 #+end_src
 
 #+name: 858dc063-5e26-4295-a826-09b9c5dac944
-#+begin_src yasnippet :tangle snippets/org-mode/<p_julia :mkdirp t :comments no :tangle-mode (identity #o444)
+#+begin_src yasnippet :tangle snippets/org-mode/<p_julia :mkdirp t :comments no :tangle-mode (identity #o444) :noweb yes
   # -*- mode: snippet -*-
   # key: <p
   # name: julia property
   # --
-  ,#+property: header-args:julia :tangle (lpe-ng-tangle-here nil "jl") :mkdirp yes :exports code :eval no :comments link :tangle-mode (identity #o444)
+  <<julia-property-line>>
 #+end_src
 
 *** C / C++
@@ -166,22 +173,32 @@ Note: a possible configuration is
 : org-babel-execute:C_header
 
 
+#+name: 7bb43aad-f976-4cb4-badc-dcd2a5ae5f7a
+#+begin_src yasnippet :noweb-ref C-src-property-line
+  ,#+property: header-args:C_src :tangle (lpe-ng-tangle-here nil "c") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+#+end_src
+
+#+name: 94f733cf-d8fc-4c7e-b081-aac14246f324
+#+begin_src yasnippet :noweb-ref C-header-property-line
+  ,#+property: header-args:C_header :tangle (lpe-ng-tangle-here nil "h") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+#+end_src
+
 #+name: 245a33e6-c504-4e03-83eb-abedd6941057
-#+begin_src yasnippet :tangle snippets/org-mode/<p_C_src :mkdirp t :comments no
+#+begin_src yasnippet :tangle snippets/org-mode/<p_C_src :mkdirp t :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <p
   # name: C src property
   # --
-  ,#+property: header-args:C_src :tangle (lpe-ng-tangle-here nil "c") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+  <<C-src-property-line>>
 #+end_src
 
 #+name: 97a79cda-9cef-4f18-897e-a64d306ddbba
-#+begin_src yasnippet :tangle snippets/org-mode/<p_C_header :mkdirp t :comments no
+#+begin_src yasnippet :tangle snippets/org-mode/<p_C_header :mkdirp t :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <p
   # name: C header property
   # --
-  ,#+property: header-args:C_header :tangle (lpe-ng-tangle-here nil "h") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+  <<C-header-property-line>>
 #+end_src
 
 *** Emacs-lisp
@@ -242,20 +259,28 @@ Création d'un bloque de code.
   ,#+end_src
 #+end_src
 
-#+name: 0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe
-#+begin_src yasnippet :tangle snippets/org-mode/<C_julia-vterm_loc_package :mkdirp t :comments no
-  # -*- mode: snippet -*-
-  # key: <C
-  # name: julia-vterm use local package 
-  # --
+The beginning of this block is shared with the =julia-vterm page=
+snippet, through a noweb reference.
+
+#+name: 8f3b0bff-b4fe-4a60-935b-443036411bfd
+#+begin_src yasnippet :noweb-ref julia-vterm-local-package-head
   ,#+name: `(org-id-uuid)`
   ,#+begin_src julia-vterm :var dir=(file-name-directory buffer-file-name)
      using Pkg
      Pkg.activate(dir)
-     
+
      using Revise
      using `(f-no-ext (lpe-ng-project-name))`
-     
+#+end_src
+
+#+name: 0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe
+#+begin_src yasnippet :tangle snippets/org-mode/<C_julia-vterm_loc_package :mkdirp t :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: julia-vterm use local package
+  # --
+  <<julia-vterm-local-package-head>>
+
      $0
   ,#+end_src
 #+end_src
@@ -403,17 +428,26 @@ Can not use nested =yas-choose-value=, hence redefined a specialized version for
 
 Create block to run tests (generally at the end of the file)
 
-#+begin_src snippet :tangle snippets/org-mode/<CRT_julia :comments no
-  # -*- mode: snippet -*-
-  # key: <CRT
-  # name: julia run tests
-  # --
-  $0 
+The test block is shared with the =julia page= snippet, through a
+noweb reference.
+
+#+name: d69b13c8-1c98-4bd5-a4b7-13d69f89918a
+#+begin_src snippet :noweb-ref julia-run-tests-block
   ,#+name: test
   ,#+begin_src sh :tangle no :var file=(lpe-ng-tangle-to-test nil "jl") :var test_dir=(lpe-ng-test-dir) :exports results :results output :eval no-export
       julia --color=no --project="$test_dir" "$file" | sed 's/\x1b\[[0-9;]*[a-zA-Z]//g'
       echo "\n-> last run $(date),\n-> git $(git rev-parse HEAD)"
   ,#+end_src
+#+end_src
+
+#+name: b5c40db7-dd1c-42f2-b8c9-5614e06705dc
+#+begin_src snippet :tangle snippets/org-mode/<CRT_julia :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <CRT
+  # name: julia run tests
+  # --
+  $0
+  <<julia-run-tests-block>>
 #+end_src
 
 # Local Variables:

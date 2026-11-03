@@ -3,7 +3,7 @@
 # name: julia-vterm page
 # --
 #+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")`
-`(progn (yas-expand-snippet (yas-lookup-snippet "julia-vterm property")) "")`
+#+property: header-args:julia-vterm :tangle no :mkdirp yes :session (f-base (buffer-file-name)) :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 
 * Introduction
 $0

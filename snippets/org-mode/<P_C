@@ -3,10 +3,8 @@
 # name: C page
 # --
 #+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".c")`
-`(progn
-    (yas-expand-snippet (yas-lookup-snippet "C src property"))
-    (forward-line -1)
-    (yas-expand-snippet (yas-lookup-snippet "C header property")) "")`
+#+property: header-args:C_src :tangle (lpe-ng-tangle-here nil "c") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+#+property: header-args:C_header :tangle (lpe-ng-tangle-here nil "h") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 
 * Introduction
 $0

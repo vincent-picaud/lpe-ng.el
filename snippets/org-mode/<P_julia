@@ -3,10 +3,8 @@
 # name: julia page
 # --
 #+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")`
-`(progn
-    (yas-expand-snippet (yas-lookup-snippet "julia-vterm property"))
-    (forward-line -1)
-    (yas-expand-snippet (yas-lookup-snippet "julia property")) "")`
+#+property: header-args:julia :tangle (lpe-ng-tangle-here nil "jl") :mkdirp yes :exports code :eval no :comments link :tangle-mode (identity #o444)
+#+property: header-args:julia-vterm :tangle no :mkdirp yes :session (f-base (buffer-file-name)) :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 
 * Introduction
 $0
@@ -14,7 +12,11 @@ $0
 * Code
 
 * Tests
-`(progn (yas-expand-snippet (yas-lookup-snippet "julia run tests")) "")`
+#+name: test
+#+begin_src sh :tangle no :var file=(lpe-ng-tangle-to-test nil "jl") :var test_dir=(lpe-ng-test-dir) :exports results :results output :eval no-export
+    julia --color=no --project="$test_dir" "$file" | sed 's/\x1b\[[0-9;]*[a-zA-Z]//g'
+    echo "\n-> last run $(date),\n-> git $(git rev-parse HEAD)"
+#+end_src
 
 * References
 
