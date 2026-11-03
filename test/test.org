@@ -418,11 +418,18 @@ the files untouched.
         (call-process "git" nil nil nil "-C" root "init" "-q")
         (call-process "git" nil nil nil "-C" root "add" file)
         (with-current-buffer (find-file-noselect file)
+          (goto-char (point-min))
+          (re-search-forward "Git")
+          (replace-match "Changed")
           (lpe-ng-rename-file-from-title '(4)))
         (with-temp-buffer
           (call-process "git" nil t nil "-C" root "ls-files")
-          (should (string-match-p "Git_Title\\.org" (buffer-string)))
+          (should (string-match-p "Changed_Title\\.org" (buffer-string)))
           (should-not (string-match-p "draft\\.org" (buffer-string))))
+        ;; the index holds the saved title, without a manual git add
+        (with-temp-buffer
+          (call-process "git" nil t nil "-C" root "show" ":Changed_Title.org")
+          (should (equal (buffer-string) "#+title: Changed Title\n")))
         (with-current-buffer (find-file-noselect untracked)
           (should-error (lpe-ng-rename-file-from-title '(4)) :type 'user-error))
         (should (f-exists-p untracked)))))

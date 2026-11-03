@@ -576,12 +576,16 @@ it, where <uuid> is generated using `org-id-uuid'."
 
 ;; [[file:lpe-ng.org::83358da7-f6f2-447c-9151-09ae47004e0b][83358da7-f6f2-447c-9151-09ae47004e0b]]
 (defun lpe-ng--git-mv (old-file new-file)
-  "Rename OLD-FILE to NEW-FILE with \"git mv\", run from its directory.
-Signal a `user-error' if Git fails, for example if OLD-FILE is not tracked."
+  "Rename OLD-FILE to NEW-FILE with \"git mv\", then stage NEW-FILE.
+Staging NEW-FILE records its current content, so that the changes saved
+before the rename are in the index too.  Run from the directory of
+OLD-FILE.  Signal a `user-error' if Git fails, for example if OLD-FILE
+is not tracked."
   (let ((default-directory (file-name-directory old-file)))
     (with-temp-buffer
-      (unless (zerop (call-process "git" nil t nil "mv" old-file new-file))
-        (user-error "git mv failed: %s" (string-trim (buffer-string)))))))
+      (unless (and (zerop (call-process "git" nil t nil "mv" old-file new-file))
+                   (zerop (call-process "git" nil t nil "add" new-file)))
+        (user-error "git mv or git add failed: %s" (string-trim (buffer-string)))))))
 
 (defun lpe-ng-rename-file-from-title (&optional git-mv)
   "Rename the current Org file and buffer using its #+title.
