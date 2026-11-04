@@ -10,7 +10,7 @@ Goal: clean up and transfer the functionalities of `lpe.el` (see `lpe.org`) to `
   - Main source: `lpe-ng.org` → generated `lpe-ng.el`
   - Tests: `test/test.org` → generated `test/test.el`
 - **English only**: all content (code, comments, docstrings, tests, commit messages, documentation) is written in English.
-- **Local only**: never run `git push` to `origin` (GitHub). Keep commits and merges local. Do not open pull requests unless explicitly asked.
+- **Push only on request**: never run `git push` to `origin` (GitHub) unless explicitly asked. Do not open pull requests unless explicitly asked.
 
 ## Code Conventions
 - **Naming**:
