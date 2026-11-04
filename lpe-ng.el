@@ -417,6 +417,45 @@ Such a block carries the affiliated keyword #+RESULTS:, as produced by
          t)))
 ;; f051691c-6de0-472a-85d0-13818a8ff8f5 ends here
 
+;; [[file:lpe-ng.org::4def9cfe-de01-4e41-beb4-91d941e3b58a][4def9cfe-de01-4e41-beb4-91d941e3b58a]]
+(defun lpe-ng--babel-execute-files (files)
+  "Execute all Org Babel code blocks of the Org FILES.
+Skip the results wrapped as source blocks (see
+`lpe-ng--result-src-block-p').
+Continue processing if an error occurs in an individual block.
+Save the files whose results changed.
+Return a plist (:success N :errors N :skipped N :messages LIST), where
+LIST holds one message per failed block, in execution order."
+  (let ((messages nil)
+        (success-count 0)
+        (error-count 0)
+        (skipped-count 0))
+    (dolist (file files)
+      (message ">> Processing %s" file)
+      (with-current-buffer (find-file-noselect file)
+        (org-babel-map-src-blocks nil
+          (if (lpe-ng--result-src-block-p)
+              (cl-incf skipped-count)
+            (condition-case err
+                (progn
+                  (org-babel-execute-src-block)
+                  (cl-incf success-count))
+              (error
+               (cl-incf error-count)
+               (push
+                (format "Error %s:%d : %s"
+                        file
+                        (line-number-at-pos)
+                        (error-message-string err))
+                messages)))))
+        (when (buffer-modified-p)
+          (save-buffer))))
+    (list :success success-count
+          :errors error-count
+          :skipped skipped-count
+          :messages (nreverse messages))))
+;; 4def9cfe-de01-4e41-beb4-91d941e3b58a ends here
+
 ;; [[file:lpe-ng.org::7a809af0-d716-428d-b2b5-6dc2e06e34d9][7a809af0-d716-428d-b2b5-6dc2e06e34d9]]
 (defun lpe-ng-babel-execute-project-files ()
   "Execute all Org Babel code blocks in the current project.
@@ -432,40 +471,16 @@ Return t if all blocks were executed without errors, nil otherwise."
     (unless my-project-root
       (user-error "Not in a project..."))
     (save-some-buffers t (lambda () (lpe-ng--buffer-in-project-p my-project-root)))
-    (let ((my-project-org-files (lpe-ng-files-ext-exclude-path "org"))
-          (errors nil)
-          (success-count 0)
-          (error-count 0)
-          (skipped-count 0))
-      (dolist (file my-project-org-files)
-        (message ">> Processing %s" file)
-        (with-current-buffer (find-file-noselect file)
-          (org-babel-map-src-blocks nil
-            (if (lpe-ng--result-src-block-p)
-                (cl-incf skipped-count)
-              (condition-case err
-                  (progn
-                    (org-babel-execute-src-block)
-                    (cl-incf success-count))
-                (error
-                 (cl-incf error-count)
-                 (push
-                  (format "Error %s:%d : %s"
-                          file
-                          (line-number-at-pos)
-                          (error-message-string err))
-                  errors)))))
-          (when (buffer-modified-p)
-            (save-buffer))))
+    (let ((report (lpe-ng--babel-execute-files
+                   (lpe-ng-files-ext-exclude-path "org"))))
       (message
        "Summary: %d block(s) executed successfully, %d block(s) with errors, %d block(s) skipped"
-       success-count
-       error-count
-       skipped-count)
-      (when errors
-        (message "%s"
-                 (string-join (nreverse errors) "\n")))
-      (zerop error-count))))
+       (plist-get report :success)
+       (plist-get report :errors)
+       (plist-get report :skipped))
+      (when (plist-get report :messages)
+        (message "%s" (string-join (plist-get report :messages) "\n")))
+      (zerop (plist-get report :errors)))))
 ;; 7a809af0-d716-428d-b2b5-6dc2e06e34d9 ends here
 
 ;; [[file:lpe-ng.org::4f6d8cd3-395c-40e9-98f0-3bd890923417][4f6d8cd3-395c-40e9-98f0-3bd890923417]]

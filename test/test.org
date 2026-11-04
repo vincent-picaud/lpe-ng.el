@@ -10,7 +10,12 @@ Unit tests for =lpe-ng= (ERT, run in batch mode by =make test=).
 Tests that need a project create a throw-away one (see
 =lpe-ng-test-with-project=), so they do not depend on the name, the
 location or the content of the real repository. Nothing is skipped
-silently, and nothing executes real Babel blocks.
+silently. Most tests mock Babel; the tests of
+=lpe-ng-babel-execute-project-files= really execute small =emacs-lisp=
+blocks.
+
+The tests of the optional module =lpe-ng-claude-code-ide= are in
+=test/test-claude-code-ide.org=; they reuse the fixtures defined here.
 
 * Code
 

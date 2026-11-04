@@ -1,0 +1,220 @@
+:PROPERTIES:
+:header-args:emacs-lisp: :exports code :eval no-export :results silent :mkdirp t :tangle test-claude-code-ide.el :comments link
+:END:
+#+title: test-claude-code-ide.el
+
+* Introduction
+
+Unit tests for the optional module =lpe-ng-claude-code-ide= (ERT, run
+in batch mode by =make test=).
+
+These tests run *without* =claude-code-ide=: =make test= starts Emacs
+with =-q=, so the package is not on the =load-path=. The first tests
+check precisely that the module loads and works without it;
+=claude-code-ide-make-tool= is mocked where the declaration of the tools
+is tested.
+
+They reuse the fixtures of =test/test.el= (=lpe-ng-test-with-project=,
+=lpe-ng-test--write=), which =make test= loads first. Small Babel blocks
+(=emacs-lisp=) are really executed.
+
+* Code
+
+** Preamble
+
+#+name: 0a41142f-5cd2-4eaa-9bf5-01cd4ea78ea3
+#+begin_src emacs-lisp :comments no
+  ;;; test-claude-code-ide.el --- Tests for lpe-ng-claude-code-ide -*- lexical-binding: t -*-
+
+  (require 'ert)
+  (require 'cl-lib)
+  (require 'f)
+  (require 'lpe-ng)
+  (require 'lpe-ng-claude-code-ide)
+
+  (unless (fboundp 'lpe-ng-test--write)
+    (error "Load test/test.el before test/test-claude-code-ide.el (see the Makefile)"))
+#+end_src
+
+** No dependency on claude-code-ide
+
+#+name: 85e9ed42-ea65-4732-917b-f5cb674ca280
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-claude-code-ide-no-hard-dependency ()
+    "Loading lpe-ng and the module does not load claude-code-ide.
+  Without claude-code-ide, the setup signals a user error."
+    (skip-unless (not (locate-library "claude-code-ide")))
+    (should (featurep 'lpe-ng-claude-code-ide))
+    (should-not (featurep 'claude-code-ide))
+    (should-error (lpe-ng-claude-code-ide-setup) :type 'user-error)
+    (should-not (featurep 'claude-code-ide)))
+#+end_src
+
+** Declaration of the tools
+
+=claude-code-ide-make-tool= is mocked: it records its arguments in
+=claude-code-ide-mcp-server-tools=, as the real function does. Each
+tool function must accept exactly the arguments of its =:args=: the
+required ones, then the optional ones.
+
+#+name: 2e375de2-5608-4965-b26c-ebb6303bf1ba
+#+begin_src emacs-lisp
+  (defvar claude-code-ide-mcp-server-tools)
+
+  (defmacro lpe-ng-test-with-mocked-claude-code-ide (&rest body)
+    "Run BODY as if claude-code-ide was loaded, with a mocked make-tool.
+  The feature is pushed on `features' and removed afterwards: a `let'
+  binding of `features' is not seen by `require'."
+    (declare (indent 0))
+    `(let ((claude-code-ide-mcp-server-tools (list (list :name "other_tool"))))
+       (push 'claude-code-ide features)
+       (unwind-protect
+           (cl-letf (((symbol-function 'claude-code-ide-make-tool)
+                      (lambda (&rest slots)
+                        (push slots claude-code-ide-mcp-server-tools)
+                        slots)))
+             ,@body)
+         (setq features (delq 'claude-code-ide features)))))
+
+  (ert-deftest test-lpe-ng-claude-code-ide-setup ()
+    "The six tools are declared once, with consistent arities."
+    (lpe-ng-test-with-mocked-claude-code-ide
+      (let ((names (lpe-ng-claude-code-ide-setup)))
+        (should (equal names '("lpe_ng_tangle_project"
+                               "lpe_ng_execute_named_block"
+                               "lpe_ng_execute_project_blocks"
+                               "lpe_ng_publish_project"
+                               "lpe_ng_list_snippets"
+                               "lpe_ng_render_snippet")))
+        ;; a second call does not duplicate the tools, and keeps the others
+        (lpe-ng-claude-code-ide-setup)
+        (should (= (length claude-code-ide-mcp-server-tools) 7))
+        (should (member (list :name "other_tool") claude-code-ide-mcp-server-tools))
+        (dolist (spec (lpe-ng-claude-code-ide--tool-specs))
+          (let* ((args (plist-get spec :args))
+                 (n-required (cl-count-if-not (lambda (a) (plist-get a :optional)) args))
+                 (arity (func-arity (plist-get spec :function))))
+            (should (stringp (plist-get spec :description)))
+            (should (= (car arity) n-required))
+            (should (equal (cdr arity) (length args))))))))
+#+end_src
+
+** Tangle and execute
+
+#+name: ee8dc1b5-4462-4396-896d-c341f7c07c8d
+#+begin_src emacs-lisp
+  (defconst lpe-ng-test--named-block
+    (concat "#+name: blk\n"
+            "#+begin_src emacs-lisp :results value\n"
+            "  (+ 1 2)\n"
+            "#+end_src\n")
+    "A named block whose result is 3.")
+
+  (ert-deftest test-lpe-ng-claude-code-ide-tangle-project ()
+    "The project is tangled, and no buffer is left open."
+    (lpe-ng-test-with-project root
+      (lpe-ng-test--write root "a.org"
+                          (concat "#+begin_src emacs-lisp :tangle out.el :comments no\n"
+                                  "  (+ 1 1)\n"
+                                  "#+end_src\n"))
+      (should (string-match-p "Tangled 1 block(s) from 1 Org file(s)"
+                              (lpe-ng-claude-code-ide-tangle-project)))
+      (should (f-exists-p (f-join root "out.el")))
+      (should-not (find-buffer-visiting (f-join root "a.org")))))
+
+  (ert-deftest test-lpe-ng-claude-code-ide-execute-named-block ()
+    "The named block is executed, its result returned and saved."
+    (lpe-ng-test-with-project root
+      (let ((file (lpe-ng-test--write root "a.org" lpe-ng-test--named-block)))
+        (should (string-match-p "Result:\n3\\'"
+                                (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk")))
+        (should (string-match-p "#\\+RESULTS: blk\n: 3" (f-read-text file)))
+        (should-not (find-buffer-visiting file))
+        (should-error (lpe-ng-claude-code-ide-execute-named-block "a.org" "missing")
+                      :type 'user-error)
+        (should-error (lpe-ng-claude-code-ide-execute-named-block "missing.org" "blk")
+                      :type 'user-error))))
+
+  (ert-deftest test-lpe-ng-claude-code-ide-execute-project-blocks ()
+    "All blocks are executed, results are skipped, buffers are closed."
+    (lpe-ng-test-with-project root
+      (let ((file (lpe-ng-test--write root "a.org" lpe-ng-test--wrapped-block)))
+        ;; the result, inserted as a wrapped source block, is skipped
+        (should (string-match-p "\\`1 block(s) executed successfully, 0 block(s) with errors, 1 block(s) skipped\\'"
+                                (lpe-ng-claude-code-ide-execute-project-blocks)))
+        ;; and still skipped on a second run
+        (should (string-match-p "1 block(s) skipped"
+                                (lpe-ng-claude-code-ide-execute-project-blocks)))
+        (should-not (find-buffer-visiting file)))
+      (lpe-ng-test--write root "bad.org"
+                          "#+begin_src no-such-language\n  1\n#+end_src\n")
+      (should (string-match-p "1 block(s) with errors.*\nError .*bad.org"
+                              (lpe-ng-claude-code-ide-execute-project-blocks)))))
+
+  (ert-deftest test-lpe-ng-claude-code-ide-refuses-unsaved-changes ()
+    "A modified buffer of the project is neither saved nor executed."
+    (lpe-ng-test-with-project root
+      (let* ((file (lpe-ng-test--write root "a.org" lpe-ng-test--named-block))
+             (buffer (find-file-noselect file)))
+        (with-current-buffer buffer
+          (goto-char (point-max))
+          (insert "unsaved\n"))
+        (dolist (call (list #'lpe-ng-claude-code-ide-tangle-project
+                            #'lpe-ng-claude-code-ide-execute-project-blocks
+                            #'lpe-ng-claude-code-ide-publish-project
+                            (lambda () (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk"))))
+          (should-error (funcall call) :type 'user-error))
+        (should (buffer-modified-p buffer))
+        (should (equal (f-read-text file) lpe-ng-test--named-block))
+        (with-current-buffer buffer (set-buffer-modified-p nil)))))
+
+  (ert-deftest test-lpe-ng-claude-code-ide-publish-project ()
+    "The JSON boolean force is converted before calling the publisher."
+    (lpe-ng-test-with-project root
+      (let (calls)
+        (cl-letf (((symbol-function 'lpe-ng-publish-project)
+                   (lambda (&optional force) (push force calls))))
+          (should (string-match-p "index.html\\'" (lpe-ng-claude-code-ide-publish-project)))
+          (lpe-ng-claude-code-ide-publish-project :json-false)
+          (lpe-ng-claude-code-ide-publish-project t))
+        (should (equal (nreverse calls) '(nil nil t))))))
+#+end_src
+
+** Snippets
+
+#+name: c896d9e1-2b70-4a8f-92a1-0771e89f4e4a
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-claude-code-ide-list-snippets ()
+    "The snippets are listed with their key and name, and can be filtered."
+    (let ((all (lpe-ng-claude-code-ide-list-snippets))
+          (org (lpe-ng-claude-code-ide-list-snippets "org-mode")))
+      (should (string-match-p "^org-mode/<C_julia\tkey: <C\tname: julia$" all))
+      (should (string-match-p "^emacs-lisp/lpeblock\t" all))
+      (should-not (string-match-p "emacs-lisp/" org))
+      (should (string-match-p "\\`No snippet found" (lpe-ng-claude-code-ide-list-snippets "no-mode")))))
+
+  (ert-deftest test-lpe-ng-claude-code-ide-render-snippet ()
+    "A snippet is expanded for the target file, which is left untouched."
+    (lpe-ng-test-with-project root
+      (let ((block (lpe-ng-claude-code-ide-render-snippet "<C_julia" "a.org"))
+            (page (lpe-ng-claude-code-ide-render-snippet "org-mode/<P_julia" "sub/foo.org")))
+        ;; fresh uuid name, empty $0 field
+        (should (string-match-p
+                 "\\`#\\+name: [0-9a-f]\\{8\\}-[0-9a-f]\\{4\\}-[0-9a-f]\\{4\\}-[0-9a-f]\\{4\\}-[0-9a-f]\\{12\\}\n#\\+begin_src julia\n *\n#\\+end_src"
+                 block))
+        ;; names computed for the target file, which does not exist
+        (should (string-match-p "^#\\+title: foo\\.jl$" page))
+        (should (string-match-p ":tangle (lpe-ng-tangle-here nil \"jl\")" page))
+        (should-not (f-exists-p (f-join root "a.org")))
+        (should-not (f-exists-p (f-join root "sub/foo.org")))
+        (should-not (find-buffer-visiting (f-join root "a.org")))
+        ;; field default text is kept
+        (should (string-match-p "\\`#\\+name: block-name\n"
+                                (lpe-ng-claude-code-ide-render-snippet "lpeblock" "a.el")))
+        (should-error (lpe-ng-claude-code-ide-render-snippet "no-such-snippet" "a.org")
+                      :type 'user-error))))
+#+end_src
+
+# Local Variables:
+# jinx-languages: "en_US"
+# End:

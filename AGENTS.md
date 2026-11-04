@@ -8,7 +8,9 @@ Goal: clean up and transfer the functionalities of `lpe.el` (see `lpe.org`) to `
 - **Literate programming only**: all code is written in `*.org` files and tangled afterwards. The generated `.el` files are never edited by hand; regenerate them by tangling (`make`).
 - **Files**:
   - Main source: `lpe-ng.org` → generated `lpe-ng.el`
+  - Optional Claude Code tools: `lpe-ng-claude-code-ide.org` → generated `lpe-ng-claude-code-ide.el`. `lpe-ng` does NOT require `claude-code-ide`: `lpe-ng.el` never loads this module, and the module only requires `claude-code-ide` softly, in `lpe-ng-claude-code-ide-setup`. Keep it that way: never add `claude-code-ide` to `lpe-ng.el` or to `Package-Requires`.
   - Tests: `test/test.org` → generated `test/test.el`
+  - Tests of the optional module: `test/test-claude-code-ide.org` → generated `test/test-claude-code-ide.el` (loaded after `test/test.el`, whose fixtures it reuses)
 - **English only**: all content (code, comments, docstrings, tests, commit messages, documentation) is written in English.
 - **Push only on request**: never run `git push` to `origin` (GitHub) unless explicitly asked. Do not open pull requests unless explicitly asked.
 
@@ -27,7 +29,7 @@ Goal: clean up and transfer the functionalities of `lpe.el` (see `lpe.org`) to `
 - **Tangling**: use `:tangle` headers for code generation and `:comments link` for source documentation.
 
 ## Tests
-- Each functionality has an associated test in `test/test.org`.
+- Each functionality has an associated test in `test/test.org` (or `test/test-claude-code-ide.org` for the optional module).
 - Run the tests with `make test` (tangles the Org files, then runs ERT).
 
 ## Validation

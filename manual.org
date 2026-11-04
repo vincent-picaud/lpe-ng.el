@@ -232,3 +232,82 @@ want. For example, to also ignore a git submodule:
 #+begin_src emacs-lisp
   (setq lpe-ng-excluded-paths '("lpe-setup" ".git" "vendor/some-submodule"))
 #+end_src
+
+* Claude Code integration (optional)
+
+=lpe-ng= can expose some of its commands to [[https://claude.com/claude-code][Claude Code]] as MCP tools,
+through the package =claude-code-ide.el=. Claude Code can then tangle,
+execute and publish a project, and use the snippets, inside your Emacs
+session.
+
+*This integration is optional: =lpe-ng= does not require
+=claude-code-ide=.* It lives in a separate file,
+=lpe-ng-claude-code-ide.el=, that =lpe-ng= never loads. If you do not use
+Claude Code, ignore this section: nothing changes for you.
+
+** Setup
+
+Install and configure =claude-code-ide= first, with its MCP tools
+server enabled:
+
+#+begin_src emacs-lisp
+  (setq claude-code-ide-enable-mcp-server t)
+#+end_src
+
+Then, after =lpe-ng= and =claude-code-ide= are loaded, declare the
+=lpe-ng= tools:
+
+#+begin_src emacs-lisp
+  (require 'lpe-ng-claude-code-ide)
+  (lpe-ng-claude-code-ide-setup)
+#+end_src
+
+With =use-package=, for instance:
+
+#+begin_src emacs-lisp
+  (use-package lpe-ng-claude-code-ide
+    :straight nil                 ; installed with lpe-ng
+    :after (lpe-ng claude-code-ide)
+    :config
+    (lpe-ng-claude-code-ide-setup))
+#+end_src
+
+If =claude-code-ide= is not installed, =lpe-ng-claude-code-ide-setup=
+signals an error and declares nothing.
+
+- NOTE :: with straight.el, the recipe of [[*With straight.el][With straight.el]] already
+  installs =lpe-ng-claude-code-ide.el= (=:files ("*.el" "snippets")=).
+  After updating the repository, rebuild the package
+  (=M-x straight-rebuild-package RET lpe-ng=) so that a newly added
+  file is installed.
+
+** Start a session
+
+The tools are only visible to a Claude Code session started from
+Emacs, with =M-x claude-code-ide=, while the MCP tools server is
+enabled. A Claude Code session started from a terminal does not see
+them.
+
+** Tools
+
+| Tool                            | Arguments          | Effect                                                |
+|---------------------------------+--------------------+-------------------------------------------------------|
+| =lpe_ng_tangle_project=         | none               | tangle all the Org files of the project               |
+| =lpe_ng_execute_named_block=    | =file=, =name=     | execute one named block, save the file                |
+| =lpe_ng_execute_project_blocks= | none               | execute all the blocks of the project, save the files |
+| =lpe_ng_publish_project=        | =force= (optional) | publish the project to HTML                           |
+| =lpe_ng_list_snippets=          | =mode= (optional)  | list the bundled snippets                             |
+| =lpe_ng_render_snippet=         | =snippet=, =file=  | return the text a snippet produces for a file         |
+
+All the tools act on the project of the Claude Code session, and
+protect your work:
+- a tool refuses to run when a buffer of the project has unsaved
+  changes, instead of saving them;
+- Babel confirmation is disabled inside the tools only;
+- the buffers a tool had to open are killed afterwards;
+- =lpe_ng_render_snippet= does not modify any file: Claude Code inserts
+  the returned text itself.
+
+=lpe_ng_execute_project_blocks= runs every block of the project,
+including blocks with side effects (an installation script, for
+instance): =lpe_ng_execute_named_block= is the tool to use by default.

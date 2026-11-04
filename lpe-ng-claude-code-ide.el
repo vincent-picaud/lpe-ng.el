@@ -1,0 +1,310 @@
+;;; lpe-ng-claude-code-ide.el --- Optional Claude Code tools for lpe-ng -*- lexical-binding: t; buffer-read-only: t -*-
+
+;; Copyright (C) 2026  Vincent Picaud
+
+;; Author: Vincent Picaud <picaud.vincent@gmail.com>
+;; Version: 0.0.0
+;; Package-Requires: ((emacs "28.1") (lpe-ng "0.0.0"))
+;; Keywords: convenience tools
+;; URL: https://github.com/vincent-picaud/lpe-ng.el
+
+;;; Commentary:
+;; Read-only file, tangled from lpe-ng-claude-code-ide.org.
+;;
+;; OPTIONAL MODULE.  lpe-ng does NOT require claude-code-ide:
+;; - lpe-ng.el never loads this file;
+;; - this file does not load claude-code-ide when it is loaded;
+;; - claude-code-ide is only required, softly, by
+;;   `lpe-ng-claude-code-ide-setup', which signals a user error when
+;;   claude-code-ide is not installed.
+;; claude-code-ide is therefore not listed in Package-Requires.
+
+;;; Code:
+(require 'lpe-ng)
+(require 'cl-lib)
+(require 'ob-core)
+
+;; Defined by the optional package claude-code-ide, which is NOT loaded
+;; here: these declarations only silence the byte-compiler.
+(declare-function claude-code-ide-make-tool "claude-code-ide" (&rest slots))
+(defvar claude-code-ide-mcp-server-tools)
+
+;; [[file:lpe-ng-claude-code-ide.org::4d0a8fb1-8df2-476a-ab0b-450e5163159a][4d0a8fb1-8df2-476a-ab0b-450e5163159a]]
+(defun lpe-ng-claude-code-ide--root ()
+  "Return the root of the current project, or signal a user error."
+  (or (lpe-ng-project-root)
+      (user-error "Not in a project: %s" default-directory)))
+
+(defun lpe-ng-claude-code-ide--expand (file &optional may-not-exist)
+  "Return FILE as an absolute path, FILE being relative to the project root.
+An absolute FILE is kept as is. Signal a user error if FILE does not
+exist, unless MAY-NOT-EXIST is non-nil."
+  (let ((path (expand-file-name file (lpe-ng-claude-code-ide--root))))
+    (unless (or may-not-exist (file-exists-p path))
+      (user-error "No such file: %s" path))
+    path))
+;; 4d0a8fb1-8df2-476a-ab0b-450e5163159a ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::2ccf81c8-688c-4f9b-8004-fb1e93050a82][2ccf81c8-688c-4f9b-8004-fb1e93050a82]]
+(defun lpe-ng-claude-code-ide--check-no-modified-buffers (root)
+  "Signal a user error if a buffer visiting a file below ROOT is modified."
+  (let ((modified (cl-loop for buffer in (buffer-list)
+                           when (and (buffer-modified-p buffer)
+                                     (lpe-ng--buffer-in-project-p root buffer))
+                           collect (buffer-file-name buffer))))
+    (when modified
+      (user-error "Unsaved changes in %s: ask the user to save or revert them first"
+                  (string-join modified ", ")))))
+
+(defun lpe-ng-claude-code-ide--kill-new-buffers (buffers-before)
+  "Kill the unmodified file buffers that are not in BUFFERS-BEFORE."
+  (dolist (buffer (buffer-list))
+    (when (and (buffer-file-name buffer)
+               (not (memq buffer buffers-before))
+               (not (buffer-modified-p buffer)))
+      (kill-buffer buffer))))
+
+(defmacro lpe-ng-claude-code-ide--with-file-buffer (path &rest body)
+  "Run BODY in a buffer visiting PATH, then kill it if it was not open.
+Signal a user error if PATH is already visited by a modified buffer."
+  (declare (indent 1))
+  (let ((was-open (make-symbol "was-open"))
+        (buffer (make-symbol "buffer")))
+    `(let* ((,was-open (find-buffer-visiting ,path))
+            (,buffer (or ,was-open (find-file-noselect ,path))))
+       (when (and ,was-open (buffer-modified-p ,was-open))
+         (user-error "Unsaved changes in %s: ask the user to save or revert them first"
+                     ,path))
+       (unwind-protect
+           (with-current-buffer ,buffer ,@body)
+         (unless (or ,was-open (buffer-modified-p ,buffer))
+           (kill-buffer ,buffer))))))
+;; 2ccf81c8-688c-4f9b-8004-fb1e93050a82 ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::b2b4333c-1057-43cd-9af0-0cc38ee382bd][b2b4333c-1057-43cd-9af0-0cc38ee382bd]]
+(defun lpe-ng-claude-code-ide--json-true-p (value)
+  "Return non-nil if the JSON boolean VALUE is true.
+nil, :json-false and :false are false."
+  (and value (not (memq value '(:json-false :false)))))
+;; b2b4333c-1057-43cd-9af0-0cc38ee382bd ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::23e905da-52c0-4f21-89fc-a5900acf1692][23e905da-52c0-4f21-89fc-a5900acf1692]]
+(defun lpe-ng-claude-code-ide-tangle-project ()
+  "Tangle all the Org files of the current project.
+Refuse if a buffer of the project has unsaved changes. Return a summary."
+  (let ((root (lpe-ng-claude-code-ide--root)))
+    (lpe-ng-claude-code-ide--check-no-modified-buffers root)
+    (let ((buffers-before (buffer-list))
+          (n-files (length (lpe-ng-files-ext-exclude-path "org")))
+          (n-blocks (lpe-ng-tangle-project-files)))
+      (lpe-ng-claude-code-ide--kill-new-buffers buffers-before)
+      (format "Tangled %d block(s) from %d Org file(s) in %s"
+              n-blocks n-files root))))
+;; 23e905da-52c0-4f21-89fc-a5900acf1692 ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::1e37623f-463d-4926-ac1f-69a9ad6350f6][1e37623f-463d-4926-ac1f-69a9ad6350f6]]
+(defun lpe-ng-claude-code-ide-execute-named-block (file name)
+  "Execute the source block named NAME in the Org FILE, and save FILE.
+FILE is relative to the project root, or absolute. Refuse if FILE has
+unsaved changes. Return the result of the block."
+  (let ((path (lpe-ng-claude-code-ide--expand file)))
+    (lpe-ng-claude-code-ide--with-file-buffer path
+      (let ((position (org-babel-find-named-block name)))
+        (unless position
+          (user-error "No source block named %s in %s" name path))
+        (goto-char position)
+        (let* ((org-confirm-babel-evaluate nil)
+               (result (org-babel-execute-src-block)))
+          (when (buffer-modified-p)
+            (save-buffer))
+          (format "Executed block %s in %s.\nResult:\n%s" name path result))))))
+;; 1e37623f-463d-4926-ac1f-69a9ad6350f6 ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::6de10bca-c583-4842-90be-c15cb4e8244f][6de10bca-c583-4842-90be-c15cb4e8244f]]
+(defun lpe-ng-claude-code-ide-execute-project-blocks ()
+  "Execute all the source blocks of the current project, and save the files.
+Refuse if a buffer of the project has unsaved changes. Return the
+number of executed, failed and skipped blocks, and the error messages."
+  (let ((root (lpe-ng-claude-code-ide--root)))
+    (lpe-ng-claude-code-ide--check-no-modified-buffers root)
+    (let* ((buffers-before (buffer-list))
+           (report (let ((org-confirm-babel-evaluate nil))
+                     (lpe-ng--babel-execute-files
+                      (lpe-ng-files-ext-exclude-path "org")))))
+      (lpe-ng-claude-code-ide--kill-new-buffers buffers-before)
+      (concat
+       (format "%d block(s) executed successfully, %d block(s) with errors, %d block(s) skipped"
+               (plist-get report :success)
+               (plist-get report :errors)
+               (plist-get report :skipped))
+       (when (plist-get report :messages)
+         (concat "\n" (string-join (plist-get report :messages) "\n")))))))
+;; 6de10bca-c583-4842-90be-c15cb4e8244f ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::4e859c88-742f-46c3-927d-6741dae73f0a][4e859c88-742f-46c3-927d-6741dae73f0a]]
+(defun lpe-ng-claude-code-ide-publish-project (&optional force)
+  "Publish the current project to HTML; republish everything if FORCE is true.
+Refuse if a buffer of the project has unsaved changes. Return the path
+of the published index."
+  (let ((root (lpe-ng-claude-code-ide--root)))
+    (lpe-ng-claude-code-ide--check-no-modified-buffers root)
+    (let ((buffers-before (buffer-list)))
+      (lpe-ng-publish-project (lpe-ng-claude-code-ide--json-true-p force))
+      (lpe-ng-claude-code-ide--kill-new-buffers buffers-before)
+      (format "Published %s to %s"
+              root (expand-file-name "index.html" (lpe-ng-publish-dir))))))
+;; 4e859c88-742f-46c3-927d-6741dae73f0a ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::32b0f764-aa9c-44bc-bbc0-03215d3952ca][32b0f764-aa9c-44bc-bbc0-03215d3952ca]]
+(defun lpe-ng-claude-code-ide--snippet-files ()
+  "Return the bundled snippet files, relative to `lpe-ng--snippets-dir'."
+  (sort (mapcar (lambda (path) (file-relative-name path lpe-ng--snippets-dir))
+                (directory-files-recursively lpe-ng--snippets-dir ""))
+        #'string<))
+
+(defun lpe-ng-claude-code-ide--snippet-header (path field)
+  "Return the value of the header FIELD (\"key\", \"name\") of the snippet PATH."
+  (with-temp-buffer
+    (insert-file-contents path)
+    (goto-char (point-min))
+    (when (re-search-forward (format "^# %s: \\(.*\\)$" (regexp-quote field)) nil t)
+      (string-trim (match-string 1)))))
+
+(defun lpe-ng-claude-code-ide-list-snippets (&optional mode)
+  "List the bundled snippets, with their key and name.
+If MODE is a non-empty string (\"org-mode\"), list only the snippets of
+that major mode."
+  (let ((files (cl-remove-if-not
+                (lambda (file)
+                  (or (not (stringp mode)) (string-empty-p mode)
+                      (string-prefix-p (file-name-as-directory mode) file)))
+                (lpe-ng-claude-code-ide--snippet-files))))
+    (if (null files)
+        (format "No snippet found%s" (if (stringp mode) (format " for %s" mode) ""))
+      (mapconcat
+       (lambda (file)
+         (let ((path (expand-file-name file lpe-ng--snippets-dir)))
+           (format "%s\tkey: %s\tname: %s" file
+                   (lpe-ng-claude-code-ide--snippet-header path "key")
+                   (lpe-ng-claude-code-ide--snippet-header path "name"))))
+       files "\n"))))
+;; 32b0f764-aa9c-44bc-bbc0-03215d3952ca ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::5e41c72b-bfef-4202-9203-a490495fbc39][5e41c72b-bfef-4202-9203-a490495fbc39]]
+(defun lpe-ng-claude-code-ide--snippet-path (snippet)
+  "Return the absolute path of SNIPPET, or signal a user error.
+SNIPPET is a path relative to `lpe-ng--snippets-dir' or a unique base name."
+  (let* ((files (lpe-ng-claude-code-ide--snippet-files))
+         (matches (if (member snippet files)
+                      (list snippet)
+                    (cl-remove-if-not
+                     (lambda (file) (equal (file-name-nondirectory file) snippet))
+                     files))))
+    (cond ((null matches)
+           (user-error "No snippet %s (see lpe_ng_list_snippets)" snippet))
+          ((cdr matches)
+           (user-error "Ambiguous snippet %s: %s" snippet (string-join matches ", ")))
+          (t (expand-file-name (car matches) lpe-ng--snippets-dir)))))
+
+(defun lpe-ng-claude-code-ide--snippet-template (path)
+  "Return the template of the snippet PATH: the text after the line \"# --\"."
+  (with-temp-buffer
+    (insert-file-contents path)
+    (goto-char (point-min))
+    (unless (re-search-forward "^# --[ \t]*\n" nil t)
+      (user-error "Malformed snippet (no \"# --\" line): %s" path))
+    (buffer-substring-no-properties (point) (point-max))))
+
+(defun lpe-ng-claude-code-ide-render-snippet (snippet file)
+  "Return the text the SNIPPET produces when expanded in FILE.
+FILE is relative to the project root, or absolute; it may not exist
+yet. FILE is neither visited nor modified."
+  (let ((template (lpe-ng-claude-code-ide--snippet-template
+                   (lpe-ng-claude-code-ide--snippet-path snippet)))
+        (path (lpe-ng-claude-code-ide--expand file t))
+        (create-lockfiles nil))
+    (with-temp-buffer
+      (setq default-directory (file-name-directory path))
+      (setq buffer-file-name path)
+      (unwind-protect
+          (progn
+            (yas-minor-mode 1)
+            (yas-expand-snippet template (point-min) (point-min))
+            (yas-exit-all-snippets)
+            (buffer-substring-no-properties (point-min) (point-max)))
+        (set-buffer-modified-p nil)
+        (setq buffer-file-name nil)))))
+;; 5e41c72b-bfef-4202-9203-a490495fbc39 ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::b5f95e39-1a0c-4c5d-b2a7-074de0cad559][b5f95e39-1a0c-4c5d-b2a7-074de0cad559]]
+(defun lpe-ng-claude-code-ide--tool-specs ()
+  "Return the specifications of the lpe-ng tools, for `claude-code-ide-make-tool'."
+  (list
+   (list :name "lpe_ng_tangle_project"
+         :function #'lpe-ng-claude-code-ide-tangle-project
+         :category "lpe-ng"
+         :description "Tangle all the Org files of the current project with lpe-ng, in the user's Emacs session. Use it after modifying code blocks, before running the tests. Refuses if a project buffer has unsaved changes. Returns the number of tangled blocks and Org files."
+         :args nil)
+   (list :name "lpe_ng_execute_named_block"
+         :function #'lpe-ng-claude-code-ide-execute-named-block
+         :category "lpe-ng"
+         :description "Execute ONE named Org Babel source block (its #+name:) in an Org file of the current project, without confirmation, and save the file. This is the default way to run a block. Refuses if the file has unsaved changes. Returns the result of the block."
+         :args (list (list :name "file" :type 'string
+                           :description "Org file, relative to the project root or absolute")
+                     (list :name "name" :type 'string
+                           :description "Name of the block (value of its #+name: line)")))
+   (list :name "lpe_ng_execute_project_blocks"
+         :function #'lpe-ng-claude-code-ide-execute-project-blocks
+         :category "lpe-ng"
+         :description "Execute ALL the Org Babel source blocks of the current project, without confirmation, and save the files. WARNING: this also runs the blocks with side effects (installation scripts, ...). Prefer lpe_ng_execute_named_block. Result blocks (#+RESULTS:) are skipped. Refuses if a project buffer has unsaved changes. Returns the number of executed, failed and skipped blocks, and the error messages."
+         :args nil)
+   (list :name "lpe_ng_publish_project"
+         :function #'lpe-ng-claude-code-ide-publish-project
+         :category "lpe-ng"
+         :description "Publish the current project to HTML with lpe-ng (org-publish). The sitemap index.org of the project is regenerated. Refuses if a project buffer has unsaved changes. Returns the path of the published index.html."
+         :args (list (list :name "force" :type 'boolean :optional t
+                           :description "If true, republish every file, ignoring timestamps")))
+   (list :name "lpe_ng_list_snippets"
+         :function #'lpe-ng-claude-code-ide-list-snippets
+         :category "lpe-ng"
+         :description "List the YASnippet snippets bundled with lpe-ng: file (to pass to lpe_ng_render_snippet), key and name. Use them to write Org blocks and headers instead of writing them from memory."
+         :args (list (list :name "mode" :type 'string :optional t
+                           :description "Major mode directory, for instance org-mode or emacs-lisp; all modes if omitted")))
+   (list :name "lpe_ng_render_snippet"
+         :function #'lpe-ng-claude-code-ide-render-snippet
+         :category "lpe-ng"
+         :description "Return the text an lpe-ng snippet produces when expanded in a given file (fresh block uuid, title and tangle names computed for that file). The file is not modified: insert the returned text yourself. Fields keep their default text."
+         :args (list (list :name "snippet" :type 'string
+                           :description "Snippet file, for instance org-mode/<C_julia, or its base name <C_julia if unique")
+                     (list :name "file" :type 'string
+                           :description "Target file, relative to the project root or absolute; it may not exist yet")))))
+;; b5f95e39-1a0c-4c5d-b2a7-074de0cad559 ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::ecbc3792-5955-4cd5-9904-1f5eb76b0c98][ecbc3792-5955-4cd5-9904-1f5eb76b0c98]]
+;;;###autoload
+(defun lpe-ng-claude-code-ide-setup ()
+  "Declare the lpe-ng tools to the MCP tools server of claude-code-ide.
+claude-code-ide is optional for lpe-ng: it is only required here. If
+it is not installed, signal a user error. The MCP tools server must be
+enabled (`claude-code-ide-enable-mcp-server'). Return the names of the
+declared tools."
+  (interactive)
+  (unless (and (require 'claude-code-ide nil t)
+               (fboundp 'claude-code-ide-make-tool))
+    (user-error "lpe-ng-claude-code-ide-setup: the optional package claude-code-ide is not available"))
+  (let* ((specs (lpe-ng-claude-code-ide--tool-specs))
+         (names (mapcar (lambda (spec) (plist-get spec :name)) specs)))
+    (when (boundp 'claude-code-ide-mcp-server-tools)
+      (setq claude-code-ide-mcp-server-tools
+            (cl-remove-if (lambda (tool) (member (plist-get tool :name) names))
+                          claude-code-ide-mcp-server-tools)))
+    (dolist (spec specs)
+      (apply #'claude-code-ide-make-tool spec))
+    (when (called-interactively-p 'interactive)
+      (message "lpe-ng: %d Claude Code tools declared" (length names)))
+    names))
+;; ecbc3792-5955-4cd5-9904-1f5eb76b0c98 ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::89bf24ac-aa57-4c71-b4e5-71c41327bf4e][89bf24ac-aa57-4c71-b4e5-71c41327bf4e]]
+(provide 'lpe-ng-claude-code-ide)
+;; 89bf24ac-aa57-4c71-b4e5-71c41327bf4e ends here
