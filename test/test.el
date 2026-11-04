@@ -575,3 +575,82 @@
                   lpe-ng-run-test-project-files))
       (should-error (funcall fn)))))
 ;; 133b7e2c-1e07-4057-b1c2-2fd639d7a783 ends here
+
+;; [[file:test.org::10ac9549-4756-4ff1-b0f6-3d7fd8b9d8f2][10ac9549-4756-4ff1-b0f6-3d7fd8b9d8f2]]
+(defconst lpe-ng-test--wrapped-block
+  (concat "#+begin_src emacs-lisp :results value :wrap src md\n"
+          "  (+ 1 1)\n"
+          "#+end_src\n")
+  "A block whose result is wrapped as a source block in an unknown language.")
+
+(ert-deftest test-lpe-ng--result-src-block-p ()
+  "Only the source blocks under #+RESULTS: are results."
+  (lpe-ng-test-with-org-buffer
+      "#+begin_src emacs-lisp\n  1\n#+end_src\n" "#+begin_src"
+    (should-not (lpe-ng--result-src-block-p)))
+  (lpe-ng-test-with-org-buffer
+      "#+begin_src no-such-language\n  1\n#+end_src\n" "#+begin_src"
+    ;; unknown language, but code: not a result
+    (should-not (lpe-ng--result-src-block-p)))
+  (lpe-ng-test-with-org-buffer
+      (concat "#+name: blk\n#+begin_src emacs-lisp\n  1\n#+end_src\n\n"
+              "#+RESULTS: blk\n#+begin_src emacs-lisp\n  1\n#+end_src\n")
+      "#+RESULTS: blk\n#+begin_src"
+    ;; executable language, but a result
+    (should (lpe-ng--result-src-block-p))))
+
+(ert-deftest test-lpe-ng-babel-execute-project-files-unknown-language ()
+  "A code block in a language Babel cannot execute is an error, not skipped."
+  (lpe-ng-test-with-project root
+    (let ((org-confirm-babel-evaluate nil))
+      (lpe-ng-test--write root "a.org"
+                          "#+begin_src no-such-language\n  1\n#+end_src\n")
+      (should-not (lpe-ng-babel-execute-project-files)))))
+
+(ert-deftest test-lpe-ng-babel-execute-project-files-wrapped-results ()
+  "A result wrapped as a source block is skipped, and the run succeeds.
+The results are saved to disk, and a second run is still successful."
+  (lpe-ng-test-with-project root
+    (let ((org-confirm-babel-evaluate nil))
+      (lpe-ng-test--write root "a.org" lpe-ng-test--wrapped-block)
+      (should (lpe-ng-babel-execute-project-files))
+      (let ((on-disk (f-read-text (f-join root "a.org"))))
+        (should (string-match-p "#\\+RESULTS:\n#\\+begin_src md\n2\n#\\+end_src" on-disk)))
+      ;; the result block is now present: it must still be skipped
+      (should (lpe-ng-babel-execute-project-files)))))
+
+(ert-deftest test-lpe-ng-babel-execute-project-files-saves-project-only ()
+  "Modified buffers outside the project are neither saved nor touched."
+  (let* ((outside (make-temp-file "lpe-ng-outside-" nil ".txt" "on disk\n"))
+         (outside-buffer (find-file-noselect outside)))
+    (unwind-protect
+        (progn
+          (with-current-buffer outside-buffer
+            (goto-char (point-max))
+            (insert "unsaved\n"))
+          (lpe-ng-test-with-project root
+            (let ((org-confirm-babel-evaluate nil))
+              (lpe-ng-test--write root "a.org" lpe-ng-test--wrapped-block)
+              (should (lpe-ng-babel-execute-project-files))))
+          (should (buffer-modified-p outside-buffer))
+          (should (equal (f-read-text outside) "on disk\n")))
+      (with-current-buffer outside-buffer
+        (set-buffer-modified-p nil))
+      (kill-buffer outside-buffer)
+      (delete-file outside))))
+
+(ert-deftest test-lpe-ng--buffer-in-project-p ()
+  "Only buffers visiting a file below the root belong to the project."
+  (lpe-ng-test-with-project root
+    (let ((inside (find-file-noselect (lpe-ng-test--write root "a.org"))))
+      (should (lpe-ng--buffer-in-project-p root inside)))
+    (with-temp-buffer
+      ;; no file
+      (should-not (lpe-ng--buffer-in-project-p root)))
+    (let ((sibling (f-join (f-parent root) "myproject-other/b.org")))
+      ;; a common prefix of names is not enough
+      (with-temp-buffer
+        (setq buffer-file-name sibling)
+        (should-not (lpe-ng--buffer-in-project-p root))
+        (setq buffer-file-name nil)))))
+;; 10ac9549-4756-4ff1-b0f6-3d7fd8b9d8f2 ends here
