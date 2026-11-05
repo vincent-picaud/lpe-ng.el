@@ -81,6 +81,28 @@ binding of `features' is not seen by `require'."
     (should (f-exists-p (f-join root "out.el")))
     (should-not (find-buffer-visiting (f-join root "a.org")))))
 
+(ert-deftest test-lpe-ng-claude-code-ide-tangle-one-file ()
+  "Only the given Org file is tangled, and its buffer is closed."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "a.org"
+                        (concat "#+begin_src emacs-lisp :tangle out_a.el :comments no\n"
+                                "  (+ 1 1)\n"
+                                "#+end_src\n"))
+    (lpe-ng-test--write root "b.org"
+                        (concat "#+begin_src emacs-lisp :tangle out_b.el :comments no\n"
+                                "  (+ 2 2)\n"
+                                "#+end_src\n"))
+    (should (string-match-p "Tangled 1 block(s) from .*b\\.org\\'"
+                            (lpe-ng-claude-code-ide-tangle-project "b.org")))
+    (should (f-exists-p (f-join root "out_b.el")))
+    (should-not (f-exists-p (f-join root "out_a.el")))
+    (should-not (find-buffer-visiting (f-join root "b.org")))
+    (should-error (lpe-ng-claude-code-ide-tangle-project "missing.org")
+                  :type 'user-error)
+    (lpe-ng-test--write root "c.el" "(+ 3 3)\n")
+    (should-error (lpe-ng-claude-code-ide-tangle-project "c.el")
+                  :type 'user-error)))
+
 (ert-deftest test-lpe-ng-claude-code-ide-execute-named-block ()
   "The named block is executed, its result returned and saved."
   (lpe-ng-test-with-project root
@@ -119,6 +141,7 @@ binding of `features' is not seen by `require'."
         (goto-char (point-max))
         (insert "unsaved\n"))
       (dolist (call (list #'lpe-ng-claude-code-ide-tangle-project
+                          (lambda () (lpe-ng-claude-code-ide-tangle-project "a.org"))
                           #'lpe-ng-claude-code-ide-execute-project-blocks
                           #'lpe-ng-claude-code-ide-publish-project
                           (lambda () (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk"))))

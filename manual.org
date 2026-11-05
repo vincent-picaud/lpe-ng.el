@@ -292,7 +292,7 @@ them.
 
 | Tool                            | Arguments          | Effect                                                |
 |---------------------------------+--------------------+-------------------------------------------------------|
-| =lpe_ng_tangle_project=         | none               | tangle all the Org files of the project               |
+| =lpe_ng_tangle_project=         | =file= (optional)  | tangle all the Org files, or only =file=              |
 | =lpe_ng_execute_named_block=    | =file=, =name=     | execute one named block, save the file                |
 | =lpe_ng_execute_project_blocks= | none               | execute all the blocks of the project, save the files |
 | =lpe_ng_publish_project=        | =force= (optional) | publish the project to HTML                           |
