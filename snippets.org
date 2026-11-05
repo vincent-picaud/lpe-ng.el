@@ -309,7 +309,21 @@ snippet, through a noweb reference.
   ,#+name: `(org-id-uuid)`
   ,#+begin_src C_header
    #pragma once
-  
+
+     $0
+  ,#+end_src
+#+end_src
+
+*** Shell
+
+#+name: 372d2a36-c595-4e69-8e31-8380a8ecd5ee
+#+begin_src yasnippet :tangle snippets/org-mode/<C_sh :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: sh
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src sh
      $0
   ,#+end_src
 #+end_src

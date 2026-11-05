@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# key: <C
+# name: sh
+# --
+#+name: `(org-id-uuid)`
+#+begin_src sh
+   $0
+#+end_src
