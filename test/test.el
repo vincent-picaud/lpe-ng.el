@@ -394,6 +394,21 @@
             (org-mode)
             (should (eq (lpe-ng--find-julia-vterm-buffer) buf)))
         (kill-buffer buf)))))
+
+(ert-deftest test-lpe-ng--find-julia-vterm-buffer-full-property-line ()
+  "The julia-vterm buffer is found when :session is followed by other header arguments."
+  (with-temp-buffer
+    (let ((buffer-file-name "/tmp/Session_Full_Test.org")
+          (buf (get-buffer-create "*julia:Session_Full_Test*")))
+      (unwind-protect
+          (progn
+            (insert "#+property: header-args:julia-vterm :tangle no :mkdirp yes "
+                    ":session (f-base (buffer-file-name)) :exports both "
+                    ":eval no-export :comments link :tangle-mode (identity #o444)\n"
+                    "\n* Code\n")
+            (org-mode)
+            (should (eq (lpe-ng--find-julia-vterm-buffer) buf)))
+        (kill-buffer buf)))))
 ;; 1b070039-4297-4754-8044-7ec0f1f9e29a ends here
 
 ;; [[file:test.org::3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08][3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08]]
