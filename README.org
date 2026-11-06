@@ -4,7 +4,9 @@
 
 * Literate Programmning with Emacs (lpe-ng)
 
-Update my old =lpe.el= package using AI
+A framework for literate programming under Emacs
+- optional =claude-code-ide.el= integration
+- mainly geared toward Julia
 
 * Installation
 
@@ -52,4 +54,7 @@ Update my old =lpe.el= package using AI
   #+end_src
   to create local environment.
   
-- la macro yasnippet <CT semble avec un pb !
+
+# Local Variables:
+# jinx-languages: "en"
+# End:

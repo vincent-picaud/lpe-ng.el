@@ -1,8 +1,10 @@
 #+TITLE: lpe-ng.el
 
+- [[file:lpe-ng-claude-code-ide.org][lpe-ng-claude-code-ide.org]]
 - [[file:lpe-ng.org][lpe-ng.org]]
 - [[file:snippets.org][lpe-ng snippets]]
 - [[file:manual.org][lpe-ng User Manual]]
 - [[file:README.org][README]]
 - test
+  - [[file:test/test-claude-code-ide.org][test-claude-code-ide.el]]
   - [[file:test/test.org][test.el]]
