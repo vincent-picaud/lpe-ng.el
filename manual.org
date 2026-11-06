@@ -298,11 +298,14 @@ them.
 | =lpe_ng_publish_project=        | =force= (optional) | publish the project to HTML                           |
 | =lpe_ng_list_snippets=          | =mode= (optional)  | list the bundled snippets                             |
 | =lpe_ng_render_snippet=         | =snippet=, =file=  | return the text a snippet produces for a file         |
+| =lpe_ng_save_project_buffers=   | none               | save the modified buffers of the project              |
 
 All the tools act on the project of the Claude Code session, and
 protect your work:
 - a tool refuses to run when a buffer of the project has unsaved
   changes, instead of saving them;
+- =lpe_ng_save_project_buffers= is the only tool that saves them, on
+  request, for the buffers of the current project only;
 - Babel confirmation is disabled inside the tools only;
 - the buffers a tool had to open are killed afterwards;
 - =lpe_ng_render_snippet= does not modify any file: Claude Code inserts

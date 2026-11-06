@@ -88,6 +88,23 @@ nil, :json-false and :false are false."
   (and value (not (memq value '(:json-false :false)))))
 ;; b2b4333c-1057-43cd-9af0-0cc38ee382bd ends here
 
+;; [[file:lpe-ng-claude-code-ide.org::6b1f0c3e-8a2d-4e7b-9c5f-3d2a1e0b7f41][6b1f0c3e-8a2d-4e7b-9c5f-3d2a1e0b7f41]]
+(defun lpe-ng-claude-code-ide-save-project-buffers ()
+  "Save the modified buffers of the current project, and return a summary.
+Only the buffers visiting files below the project root are saved, without
+asking. Return the saved files, or a message saying there are none."
+  (let* ((root (lpe-ng-claude-code-ide--root))
+         (modified (cl-loop for buffer in (buffer-list)
+                            when (and (buffer-modified-p buffer)
+                                      (lpe-ng--buffer-in-project-p root buffer))
+                            collect (buffer-file-name buffer))))
+    (save-some-buffers t (lambda () (lpe-ng--buffer-in-project-p root)))
+    (if modified
+        (format "Saved %d buffer(s): %s"
+                (length modified) (string-join modified ", "))
+      (format "No modified buffer in %s" root))))
+;; 6b1f0c3e-8a2d-4e7b-9c5f-3d2a1e0b7f41 ends here
+
 ;; [[file:lpe-ng-claude-code-ide.org::23e905da-52c0-4f21-89fc-a5900acf1692][23e905da-52c0-4f21-89fc-a5900acf1692]]
 (defun lpe-ng-claude-code-ide--tangle-file (path)
   "Tangle the Org file PATH, and return the number of tangled blocks.
@@ -255,6 +272,11 @@ yet. FILE is neither visited nor modified."
 (defun lpe-ng-claude-code-ide--tool-specs ()
   "Return the specifications of the lpe-ng tools, for `claude-code-ide-make-tool'."
   (list
+   (list :name "lpe_ng_save_project_buffers"
+         :function #'lpe-ng-claude-code-ide-save-project-buffers
+         :category "lpe-ng"
+         :description "Save the modified buffers of the current project to their files, without asking, in the user's Emacs session. Use it only when another lpe_ng tool refuses because of unsaved changes. It saves the user's own unsaved edits, so do it only as the user asked. Other projects' buffers are not saved. Returns the saved files."
+         :args nil)
    (list :name "lpe_ng_tangle_project"
          :function #'lpe-ng-claude-code-ide-tangle-project
          :category "lpe-ng"

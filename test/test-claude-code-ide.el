@@ -39,10 +39,11 @@ binding of `features' is not seen by `require'."
        (setq features (delq 'claude-code-ide features)))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-setup ()
-  "The six tools are declared once, with consistent arities."
+  "The seven tools are declared once, with consistent arities."
   (lpe-ng-test-with-mocked-claude-code-ide
     (let ((names (lpe-ng-claude-code-ide-setup)))
-      (should (equal names '("lpe_ng_tangle_project"
+      (should (equal names '("lpe_ng_save_project_buffers"
+                             "lpe_ng_tangle_project"
                              "lpe_ng_execute_named_block"
                              "lpe_ng_execute_project_blocks"
                              "lpe_ng_publish_project"
@@ -50,7 +51,7 @@ binding of `features' is not seen by `require'."
                              "lpe_ng_render_snippet")))
       ;; a second call does not duplicate the tools, and keeps the others
       (lpe-ng-claude-code-ide-setup)
-      (should (= (length claude-code-ide-mcp-server-tools) 7))
+      (should (= (length claude-code-ide-mcp-server-tools) 8))
       (should (member (list :name "other_tool") claude-code-ide-mcp-server-tools))
       (dolist (spec (lpe-ng-claude-code-ide--tool-specs))
         (let* ((args (plist-get spec :args))
@@ -60,6 +61,26 @@ binding of `features' is not seen by `require'."
           (should (= (car arity) n-required))
           (should (equal (cdr arity) (length args))))))))
 ;; 2e375de2-5608-4965-b26c-ebb6303bf1ba ends here
+
+;; [[file:test-claude-code-ide.org::9d3e7a52-1b6c-4f08-8e2a-5c7b0d4f6e13][9d3e7a52-1b6c-4f08-8e2a-5c7b0d4f6e13]]
+(ert-deftest test-lpe-ng-claude-code-ide-save-project-buffers ()
+  "The modified buffer of the project is saved, and a second call finds none."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "a.org" "* Title\n")
+    (let ((buf (find-file-noselect (f-join root "a.org"))))
+      (unwind-protect
+          (progn
+            (with-current-buffer buf
+              (goto-char (point-max))
+              (insert "Changed\n"))
+            (should (string-match-p "Saved 1 buffer(s)"
+                                    (lpe-ng-claude-code-ide-save-project-buffers)))
+            (should-not (buffer-modified-p buf))
+            (should (string-match-p "Changed" (f-read (f-join root "a.org"))))
+            (should (string-match-p "No modified buffer in"
+                                    (lpe-ng-claude-code-ide-save-project-buffers))))
+        (kill-buffer buf)))))
+;; 9d3e7a52-1b6c-4f08-8e2a-5c7b0d4f6e13 ends here
 
 ;; [[file:test-claude-code-ide.org::ee8dc1b5-4462-4396-896d-c341f7c07c8d][ee8dc1b5-4462-4396-896d-c341f7c07c8d]]
 (defconst lpe-ng-test--named-block

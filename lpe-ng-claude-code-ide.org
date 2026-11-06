@@ -44,10 +44,12 @@ relative to the project root, or absolute.
 | =lpe_ng_publish_project=        | =force= (optional)   | publish the project to HTML                           |
 | =lpe_ng_list_snippets=          | =mode= (optional)    | list the bundled snippets                             |
 | =lpe_ng_render_snippet=         | =snippet=, =file=    | return the text a snippet produces for a file         |
+| =lpe_ng_save_project_buffers=   | none                 | save the modified buffers of the project              |
 
 Safety rules shared by the tools:
-- a tool never saves a buffer the user has modified: if a buffer of the
-  project has unsaved changes, the tool refuses and says so;
+- the tools refuse to act when a buffer of the project has unsaved
+  changes, and say so; only =lpe_ng_save_project_buffers= saves them,
+  and only on request, for the buffers of the current project;
 - Babel confirmation (=org-confirm-babel-evaluate=) is disabled inside
   the tools only, otherwise the call would wait for an answer nobody
   can give;
@@ -173,6 +175,32 @@ which is non-nil in Emacs Lisp.
 Each tool function returns a string, the answer sent to Claude Code.
 Its positional arguments follow the order of =:args= in its
 specification (see [[*Tool specifications][Tool specifications]]).
+
+*** Save the project buffers
+
+This tool is the only one that saves buffers the user has modified. It
+is meant for the case where another tool refuses because of unsaved
+changes. It saves only the buffers visiting files below the project
+root, without asking, with =save-some-buffers=, the same mechanism as
+=lpe-ng-babel-execute-project-files=.
+
+#+name: 6b1f0c3e-8a2d-4e7b-9c5f-3d2a1e0b7f41
+#+begin_src emacs-lisp
+  (defun lpe-ng-claude-code-ide-save-project-buffers ()
+    "Save the modified buffers of the current project, and return a summary.
+  Only the buffers visiting files below the project root are saved, without
+  asking. Return the saved files, or a message saying there are none."
+    (let* ((root (lpe-ng-claude-code-ide--root))
+           (modified (cl-loop for buffer in (buffer-list)
+                              when (and (buffer-modified-p buffer)
+                                        (lpe-ng--buffer-in-project-p root buffer))
+                              collect (buffer-file-name buffer))))
+      (save-some-buffers t (lambda () (lpe-ng--buffer-in-project-p root)))
+      (if modified
+          (format "Saved %d buffer(s): %s"
+                  (length modified) (string-join modified ", "))
+        (format "No modified buffer in %s" root))))
+#+end_src
 
 *** Tangle the project
 
@@ -387,6 +415,11 @@ not a constant, so that the tests can check it without
   (defun lpe-ng-claude-code-ide--tool-specs ()
     "Return the specifications of the lpe-ng tools, for `claude-code-ide-make-tool'."
     (list
+     (list :name "lpe_ng_save_project_buffers"
+           :function #'lpe-ng-claude-code-ide-save-project-buffers
+           :category "lpe-ng"
+           :description "Save the modified buffers of the current project to their files, without asking, in the user's Emacs session. Use it only when another lpe_ng tool refuses because of unsaved changes. It saves the user's own unsaved edits, so do it only as the user asked. Other projects' buffers are not saved. Returns the saved files."
+           :args nil)
      (list :name "lpe_ng_tangle_project"
            :function #'lpe-ng-claude-code-ide-tangle-project
            :category "lpe-ng"
@@ -481,6 +514,7 @@ called again (after a reload, for instance) without duplicating them.
 | =lpe_ng_publish_project=        | =lpe-ng-claude-code-ide-publish-project=       |
 | =lpe_ng_list_snippets=          | =lpe-ng-claude-code-ide-list-snippets=         |
 | =lpe_ng_render_snippet=         | =lpe-ng-claude-code-ide-render-snippet=        |
+| =lpe_ng_save_project_buffers=   | =lpe-ng-claude-code-ide-save-project-buffers=  |
 | Unsaved changes protection      | =lpe-ng-claude-code-ide--check-no-modified-buffers=, =lpe-ng-claude-code-ide--with-file-buffer= |
 | Tests                           | =test/test-claude-code-ide.org=                |
 
