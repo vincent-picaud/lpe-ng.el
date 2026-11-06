@@ -233,6 +233,21 @@ want. For example, to also ignore a git submodule:
   (setq lpe-ng-excluded-paths '("lpe-setup" ".git" "vendor/some-submodule"))
 #+end_src
 
+** Bibliography
+
+=lpe-ng-bibliography-file= is the BibTeX file used to resolve citations
+when the project is published with =lpe-ng-publish-project=. Its default
+value is ="~/GitHub/SmartNotes/bibliography/bibliography.bib"=.
+
+It is passed to Org as =org-cite-global-bibliography= during publishing
+only: the previous value of that variable is restored when publishing
+ends. Setting the variable to =nil= leaves =org-cite-global-bibliography=
+unchanged.
+
+#+begin_src emacs-lisp
+  (setq lpe-ng-bibliography-file "~/Documents/refs/main.bib")
+#+end_src
+
 * Claude Code integration (optional)
 
 =lpe-ng= can expose some of its commands to [[https://claude.com/claude-code][Claude Code]] as MCP tools,

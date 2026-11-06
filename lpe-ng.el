@@ -27,6 +27,7 @@
 (require 'ox-html)
 (require 'ox-publish)
 (require 'ox-org)
+(require 'oc)
 (require 'yasnippet)
 
 ;; [[file:lpe-ng.org::39827be5-d191-44ed-9001-e27788f9fa63][39827be5-d191-44ed-9001-e27788f9fa63]]
@@ -81,6 +82,14 @@
   :type '(repeat string)
   :group 'lpe-ng)
 ;; 2f4d3eea-a43a-47f0-8897-118a249908fa ends here
+
+;; [[file:lpe-ng.org::5c1e0a4e-3b7d-4f8a-9d2e-6a1b8c7f2e10][5c1e0a4e-3b7d-4f8a-9d2e-6a1b8c7f2e10]]
+(defcustom lpe-ng-bibliography-file "~/GitHub/SmartNotes/bibliography/bibliography.bib"
+    "BibTeX file used as the global bibliography when publishing the project.
+When nil, the value of `org-cite-global-bibliography' is left unchanged."
+    :type '(choice (const :tag "None" nil) file)
+    :group 'lpe-ng)
+;; 5c1e0a4e-3b7d-4f8a-9d2e-6a1b8c7f2e10 ends here
 
 ;; [[file:lpe-ng.org::lpe-ng--get-babel-block-lang][lpe-ng--get-babel-block-lang]]
 (defun lpe-ng--get-babel-block-lang ()
@@ -751,7 +760,11 @@ publish cache and timestamps."
         (org-publish-use-timestamps-flag org-publish-use-timestamps-flag)
         (org-html-use-infojs org-html-use-infojs)
         (org-html-infojs-options org-html-infojs-options)
-        (org-export-use-babel org-export-use-babel))
+        (org-export-use-babel org-export-use-babel)
+        (org-cite-global-bibliography
+         (if lpe-ng-bibliography-file
+             (list (expand-file-name lpe-ng-bibliography-file))
+           org-cite-global-bibliography)))
     (let ((project-name (lpe-ng--publish-initialize)))
       (message "Publishing %s%s..." project-name (if force " (forced)" ""))
       (org-publish project-name force)

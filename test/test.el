@@ -524,6 +524,24 @@
                            (list (lpe-ng-project-name) t))))
       (should (equal org-publish-project-alist '(("existing" . nil)))))))
 
+(ert-deftest test-lpe-ng-publish-project-bibliography ()
+  "The bibliography file is the global bibliography while publishing, then restored."
+  (lpe-ng-test-with-project root
+    (let ((org-cite-global-bibliography '("user.bib"))
+          (lpe-ng-bibliography-file "refs/test.bib")
+          seen)
+      (cl-letf (((symbol-function 'org-publish)
+                 (lambda (_name _force) (setq seen org-cite-global-bibliography))))
+        (lpe-ng-publish-project))
+      (should (equal seen (list (expand-file-name "refs/test.bib"))))
+      (should (equal org-cite-global-bibliography '("user.bib")))
+      ;; nil leaves the user's global bibliography untouched
+      (let ((lpe-ng-bibliography-file nil))
+        (cl-letf (((symbol-function 'org-publish)
+                   (lambda (_name _force) (setq seen org-cite-global-bibliography))))
+          (lpe-ng-publish-project))
+        (should (equal seen '("user.bib")))))))
+
 (ert-deftest test-lpe-ng-browse-published-project ()
   "The index.html page of the published project is opened."
   (lpe-ng-test-with-project root
