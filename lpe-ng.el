@@ -785,12 +785,18 @@ If the buffer does not exist returns nil"
 
 ;; [[file:lpe-ng.org::517ab826-ffc0-4317-bd4c-61d205466d0b][517ab826-ffc0-4317-bd4c-61d205466d0b]]
 (defun lpe-ng-popup-julia-vterm ()
-  "Popup julia-vterm terminal."
+  "Popup julia-vterm terminal.
+  With a prefix argument, display the buffer but keep the current
+  window selected."
   (interactive)
   (let ((julia-vterm-buffer (lpe-ng--find-julia-vterm-buffer)))
-    (if julia-vterm-buffer
-	(pop-to-buffer julia-vterm-buffer)
-      (message "No julia-vterm buffer"))))
+    (cond
+     ((null julia-vterm-buffer)
+      (message "No julia-vterm buffer"))
+     (current-prefix-arg
+      (display-buffer julia-vterm-buffer))
+     (t
+      (pop-to-buffer julia-vterm-buffer)))))
 ;; 517ab826-ffc0-4317-bd4c-61d205466d0b ends here
 
 ;; [[file:lpe-ng.org::b707b45b-477a-45a8-adfb-5f4bf012465b][b707b45b-477a-45a8-adfb-5f4bf012465b]]

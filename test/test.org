@@ -505,6 +505,23 @@ so that they follow the current file name, even after a renaming.
               (org-mode)
               (should (eq (lpe-ng--find-julia-vterm-buffer) buf)))
           (kill-buffer buf)))))
+
+  (ert-deftest test-lpe-ng-popup-julia-vterm-prefix-keeps-window ()
+    "With a prefix argument, the julia-vterm buffer is displayed but the current window stays selected."
+    (let ((buf (get-buffer-create "*julia:main*"))
+          (origin (get-buffer-create "*lpe-ng-popup-origin*")))
+      (unwind-protect
+          (let ((win (selected-window)))
+            (set-window-buffer win origin)
+            (with-current-buffer origin
+              (org-mode)
+              (let ((current-prefix-arg '(4)))
+                (lpe-ng-popup-julia-vterm)))
+            (should (eq (selected-window) win))
+            (should (eq (window-buffer win) origin))
+            (should (get-buffer-window buf)))
+        (kill-buffer buf)
+        (kill-buffer origin))))
 #+end_src
 
 *** Babel results and UUIDs

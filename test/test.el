@@ -409,6 +409,23 @@
             (org-mode)
             (should (eq (lpe-ng--find-julia-vterm-buffer) buf)))
         (kill-buffer buf)))))
+
+(ert-deftest test-lpe-ng-popup-julia-vterm-prefix-keeps-window ()
+  "With a prefix argument, the julia-vterm buffer is displayed but the current window stays selected."
+  (let ((buf (get-buffer-create "*julia:main*"))
+        (origin (get-buffer-create "*lpe-ng-popup-origin*")))
+    (unwind-protect
+        (let ((win (selected-window)))
+          (set-window-buffer win origin)
+          (with-current-buffer origin
+            (org-mode)
+            (let ((current-prefix-arg '(4)))
+              (lpe-ng-popup-julia-vterm)))
+          (should (eq (selected-window) win))
+          (should (eq (window-buffer win) origin))
+          (should (get-buffer-window buf)))
+      (kill-buffer buf)
+      (kill-buffer origin))))
 ;; 1b070039-4297-4754-8044-7ec0f1f9e29a ends here
 
 ;; [[file:test.org::3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08][3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08]]
