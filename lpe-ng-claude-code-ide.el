@@ -105,6 +105,42 @@ asking. Return the saved files, or a message saying there are none."
       (format "No modified buffer in %s" root))))
 ;; 6b1f0c3e-8a2d-4e7b-9c5f-3d2a1e0b7f41 ends here
 
+;; [[file:lpe-ng-claude-code-ide.org::c3a9e1f4-7b2d-4a6e-8f10-9d5b2c7e4a18][c3a9e1f4-7b2d-4a6e-8f10-9d5b2c7e4a18]]
+(defun lpe-ng-claude-code-ide-save-project-buffer (file)
+  "Save the buffer visiting FILE if it is modified, and return a summary.
+FILE is relative to the project root, or absolute. Nothing is saved when
+no buffer of the project visits FILE, or when its buffer is not modified."
+  (let* ((root (lpe-ng-claude-code-ide--root))
+         (path (lpe-ng-claude-code-ide--expand file))
+         (buffer (find-buffer-visiting path)))
+    (cond ((or (null buffer) (not (lpe-ng--buffer-in-project-p root buffer)))
+           (format "No buffer visits %s: nothing to save" path))
+          ((not (buffer-modified-p buffer))
+           (format "No modified buffer for %s" path))
+          (t (with-current-buffer buffer (save-buffer))
+             (format "Saved %s" path)))))
+;; c3a9e1f4-7b2d-4a6e-8f10-9d5b2c7e4a18 ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::e8f2d6b0-3c9a-4d1e-b7f5-2a6c8e0d9b43][e8f2d6b0-3c9a-4d1e-b7f5-2a6c8e0d9b43]]
+(defun lpe-ng-claude-code-ide-revert-project-buffer (file discard)
+  "Revert the buffer visiting FILE to the contents of FILE, and return a summary.
+FILE is relative to the project root, or absolute. The unsaved changes of
+the buffer are lost. Refuse unless DISCARD is true (JSON boolean). Nothing
+happens when no buffer of the project visits FILE, or when its buffer is
+not modified."
+  (let* ((root (lpe-ng-claude-code-ide--root))
+         (path (lpe-ng-claude-code-ide--expand file))
+         (buffer (find-buffer-visiting path)))
+    (cond ((or (null buffer) (not (lpe-ng--buffer-in-project-p root buffer)))
+           (format "No buffer visits %s: nothing to revert" path))
+          ((not (buffer-modified-p buffer))
+           (format "No modified buffer for %s: nothing to revert" path))
+          ((not (lpe-ng-claude-code-ide--json-true-p discard))
+           (user-error "Refusing to discard the unsaved changes of %s: discard must be true" path))
+          (t (with-current-buffer buffer (revert-buffer t t))
+             (format "Reverted %s to the contents of its file" path)))))
+;; e8f2d6b0-3c9a-4d1e-b7f5-2a6c8e0d9b43 ends here
+
 ;; [[file:lpe-ng-claude-code-ide.org::23e905da-52c0-4f21-89fc-a5900acf1692][23e905da-52c0-4f21-89fc-a5900acf1692]]
 (defun lpe-ng-claude-code-ide--tangle-file (path)
   "Tangle the Org file PATH, and return the number of tangled blocks.
@@ -277,6 +313,20 @@ yet. FILE is neither visited nor modified."
          :category "lpe-ng"
          :description "Save the modified buffers of the current project to their files, without asking, in the user's Emacs session. Use it only when another lpe_ng tool refuses because of unsaved changes. It saves the user's own unsaved edits, so do it only as the user asked. Other projects' buffers are not saved. Returns the saved files."
          :args nil)
+   (list :name "lpe_ng_save_project_buffer"
+         :function #'lpe-ng-claude-code-ide-save-project-buffer
+         :category "lpe-ng"
+         :description "Save the modified buffer visiting one file of the current project to its file, in the user's Emacs session, without asking. Use it only when the user asked to save this buffer. Does nothing if no buffer visits the file or if the buffer is not modified. Returns a summary."
+         :args (list (list :name "file" :type 'string
+                           :description "File, relative to the project root or absolute")))
+   (list :name "lpe_ng_revert_project_buffer"
+         :function #'lpe-ng-claude-code-ide-revert-project-buffer
+         :category "lpe-ng"
+         :description "Revert the buffer visiting one file of the current project to the contents of the file. This DISCARDS its unsaved changes for good. Call it only when the user explicitly asked to discard those changes, and set discard to true only then: otherwise the tool refuses. Does nothing if no buffer visits the file or if the buffer is not modified. Returns a summary."
+         :args (list (list :name "file" :type 'string
+                           :description "File, relative to the project root or absolute")
+                     (list :name "discard" :type 'boolean
+                           :description "Must be true: confirms that the unsaved changes may be discarded")))
    (list :name "lpe_ng_tangle_project"
          :function #'lpe-ng-claude-code-ide-tangle-project
          :category "lpe-ng"

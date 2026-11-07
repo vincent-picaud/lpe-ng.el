@@ -39,10 +39,12 @@ binding of `features' is not seen by `require'."
        (setq features (delq 'claude-code-ide features)))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-setup ()
-  "The seven tools are declared once, with consistent arities."
+  "The nine tools are declared once, with consistent arities."
   (lpe-ng-test-with-mocked-claude-code-ide
     (let ((names (lpe-ng-claude-code-ide-setup)))
       (should (equal names '("lpe_ng_save_project_buffers"
+                             "lpe_ng_save_project_buffer"
+                             "lpe_ng_revert_project_buffer"
                              "lpe_ng_tangle_project"
                              "lpe_ng_execute_named_block"
                              "lpe_ng_execute_project_blocks"
@@ -51,7 +53,7 @@ binding of `features' is not seen by `require'."
                              "lpe_ng_render_snippet")))
       ;; a second call does not duplicate the tools, and keeps the others
       (lpe-ng-claude-code-ide-setup)
-      (should (= (length claude-code-ide-mcp-server-tools) 8))
+      (should (= (length claude-code-ide-mcp-server-tools) 10))
       (should (member (list :name "other_tool") claude-code-ide-mcp-server-tools))
       (dolist (spec (lpe-ng-claude-code-ide--tool-specs))
         (let* ((args (plist-get spec :args))
@@ -81,6 +83,59 @@ binding of `features' is not seen by `require'."
                                     (lpe-ng-claude-code-ide-save-project-buffers))))
         (kill-buffer buf)))))
 ;; 9d3e7a52-1b6c-4f08-8e2a-5c7b0d4f6e13 ends here
+
+;; [[file:test-claude-code-ide.org::5f0b7c2e-9a14-4d68-a3e1-8c2d6b9f0e57][5f0b7c2e-9a14-4d68-a3e1-8c2d6b9f0e57]]
+(ert-deftest test-lpe-ng-claude-code-ide-save-project-buffer ()
+  "Only the buffer of the given file is saved; the other buffer stays modified."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "a.org" "* Title\n")
+    (lpe-ng-test--write root "b.org" "* Other\n")
+    (let ((buf (find-file-noselect (f-join root "a.org")))
+          (other (find-file-noselect (f-join root "b.org"))))
+      (unwind-protect
+          (progn
+            (with-current-buffer buf
+              (goto-char (point-max))
+              (insert "Changed\n"))
+            (with-current-buffer other
+              (goto-char (point-max))
+              (insert "Kept\n"))
+            (should (string-match-p "Saved"
+                                    (lpe-ng-claude-code-ide-save-project-buffer "a.org")))
+            (should-not (buffer-modified-p buf))
+            (should (string-match-p "Changed" (f-read (f-join root "a.org"))))
+            (should (buffer-modified-p other))
+            (should-not (string-match-p "Kept" (f-read (f-join root "b.org"))))
+            (should (string-match-p "No modified buffer"
+                                    (lpe-ng-claude-code-ide-save-project-buffer "a.org"))))
+        (with-current-buffer other (set-buffer-modified-p nil))
+        (kill-buffer buf)
+        (kill-buffer other)))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-revert-project-buffer ()
+  "Unsaved changes are discarded only when discard is true (JSON true)."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "a.org" "* Title\n")
+    (let ((buf (find-file-noselect (f-join root "a.org"))))
+      (unwind-protect
+          (progn
+            (with-current-buffer buf
+              (goto-char (point-max))
+              (insert "Changed\n"))
+            ;; discard absent or false: refused, buffer untouched
+            (should-error (lpe-ng-claude-code-ide-revert-project-buffer "a.org" nil)
+                          :type 'user-error)
+            (should-error (lpe-ng-claude-code-ide-revert-project-buffer "a.org" :json-false)
+                          :type 'user-error)
+            (should (buffer-modified-p buf))
+            ;; discard true: buffer reloaded from the file, which is unchanged
+            (should (string-match-p "Reverted"
+                                    (lpe-ng-claude-code-ide-revert-project-buffer "a.org" t)))
+            (should-not (buffer-modified-p buf))
+            (should-not (string-match-p "Changed" (with-current-buffer buf (buffer-string))))
+            (should-not (string-match-p "Changed" (f-read (f-join root "a.org")))))
+        (kill-buffer buf)))))
+;; 5f0b7c2e-9a14-4d68-a3e1-8c2d6b9f0e57 ends here
 
 ;; [[file:test-claude-code-ide.org::ee8dc1b5-4462-4396-896d-c341f7c07c8d][ee8dc1b5-4462-4396-896d-c341f7c07c8d]]
 (defconst lpe-ng-test--named-block
