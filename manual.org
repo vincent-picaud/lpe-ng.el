@@ -305,20 +305,19 @@ them.
 
 ** Tools
 
-| Tool                            | Arguments          | Effect                                                |
-|---------------------------------+--------------------+-------------------------------------------------------|
-| =lpe_ng_tangle_project=         | =file= (optional)  | tangle all the Org files, or only =file=              |
-| =lpe_ng_execute_named_block=    | =file=, =name=     | execute one named block, save the file                |
-| =lpe_ng_execute_project_blocks= | none               | execute all the blocks of the project, save the files |
-| =lpe_ng_publish_project=        | =force= (optional) | publish the project to HTML                           |
-| =lpe_ng_list_snippets=          | =mode= (optional)  | list the bundled snippets                             |
-| =lpe_ng_render_snippet=         | =snippet=, =file=  | return the text a snippet produces for a file         |
-| =lpe_ng_save_project_buffers=   | none               | save the modified buffers of the project              |
-| =lpe_ng_save_project_buffer=    | =file=             | save the modified buffer of one file                  |
-| =lpe_ng_revert_project_buffer=  | =file=, =discard=  | discard the unsaved changes of one buffer             |
-| =lpe_ng_execute_named_block_unsaved= | =file=, =name= | execute one named block, without saving          |
-| =lpe_ng_read_buffer=            | =file=, =lines= (optional) | return the text of a buffer, unsaved changes included |
-| =lpe_ng_read_julia_vterm_buffer= | =file=, =lines=, =name= (both optional) | return the end of the Julia terminal of a session |
+| Tool                                 | Arguments                      | Effect                                                |
+|--------------------------------------+--------------------------------+-------------------------------------------------------|
+| =lpe_ng_tangle_project=              | =file= (optional)              | tangle all the Org files, or only =file=              |
+| =lpe_ng_execute_named_block=         | =file=, =name=                 | execute one named block, save the file                |
+| =lpe_ng_execute_named_block_unsaved= | =file=, =name=                 | execute one named block, without saving               |
+| =lpe_ng_execute_project_blocks=      | none                           | execute all the blocks of the project, save the files |
+| =lpe_ng_publish_project=             | =force= (optional)             | publish the project to HTML                           |
+| =lpe_ng_list_snippets=               | =mode= (optional)              | list the bundled snippets                             |
+| =lpe_ng_render_snippet=              | =snippet=, =file=              | return the text a snippet produces for a file         |
+| =lpe_ng_read_buffer=                 | =file=, =lines= (optional)     | return the text of a buffer, unsaved changes included |
+| =lpe_ng_read_julia_vterm_buffer=     | =file=, =lines=, =name= (opt.) | return the end of the Julia terminal of a session     |
+| =lpe_ng_save_project_buffers=        | =file= (optional)              | save the buffer of =file=, or all modified buffers    |
+| =lpe_ng_revert_project_buffer=       | =file=, =discard=              | discard the unsaved changes of one buffer             |
 
 Session blocks (=julia-vterm=) are asynchronous: the tool returns a
 placeholder (=Executing... ID=), and the result replaces it later, in the
@@ -328,23 +327,32 @@ Use =lpe_ng_execute_named_block_unsaved= for these blocks: Claude Code
 follows the run with =lpe_ng_read_julia_vterm_buffer= and reads the
 result with =lpe_ng_read_buffer=, and you decide when to save.
 
-All the tools act on the project of the Claude Code session, and
-protect your work:
-- a tool that writes to the disk refuses to run when a buffer of the
-  project has unsaved changes, instead of saving them;
+All the tools act on the project of the Claude Code session (its
+directory, not the one of the buffer you are in), and protect your work:
+- a file outside the project is refused;
+- a tool that writes to the disk refuses to run when a buffer it would
+  touch has unsaved changes, instead of saving them;
 - =lpe_ng_execute_named_block_unsaved= accepts a modified buffer because
   it writes nothing to the disk; the read tools change nothing;
-- =lpe_ng_save_project_buffers= and =lpe_ng_save_project_buffer= are the
-  only tools that save them, on request, for the buffers of the current
-  project only;
+- =lpe_ng_save_project_buffers= is the only tool that saves them, on
+  request: the buffer of one file, or all the modified buffers of the
+  project;
 - =lpe_ng_revert_project_buffer= discards the unsaved changes of one
   buffer: it refuses unless =discard= is true, which Claude sets only
   when you have asked to discard them;
-- Babel confirmation is disabled inside the tools only;
-- the buffers a tool had to open are killed afterwards;
+- no tool asks you a question, which would block the call: Babel
+  confirmation is disabled inside the tools only, blocks with =:eval
+  query= are refused, and a buffer whose file changed on disk is
+  reloaded if it has no unsaved changes, refused otherwise;
+- a block whose =:eval= forbids the evaluation (=no=, =never=) is
+  reported as not evaluated;
+- the tools work on the whole buffer, and keep your point and narrowing;
+- the buffers a tool had to open are killed afterwards, except those
+  with unsaved changes or with a pending asynchronous result;
 - =lpe_ng_render_snippet= does not modify any file: Claude Code inserts
   the returned text itself.
 
 =lpe_ng_execute_project_blocks= runs every block of the project,
 including blocks with side effects (an installation script, for
-instance): =lpe_ng_execute_named_block= is the tool to use by default.
+instance): run blocks one by one with =lpe_ng_execute_named_block= or
+=lpe_ng_execute_named_block_unsaved= by default.

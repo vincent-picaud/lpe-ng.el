@@ -39,11 +39,10 @@ binding of `features' is not seen by `require'."
        (setq features (delq 'claude-code-ide features)))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-setup ()
-  "The twelve tools are declared once, with consistent arities."
+  "The eleven tools are declared once, with consistent arities."
   (lpe-ng-test-with-mocked-claude-code-ide
     (let ((names (lpe-ng-claude-code-ide-setup)))
       (should (equal names '("lpe_ng_save_project_buffers"
-                             "lpe_ng_save_project_buffer"
                              "lpe_ng_revert_project_buffer"
                              "lpe_ng_tangle_project"
                              "lpe_ng_execute_named_block"
@@ -56,7 +55,7 @@ binding of `features' is not seen by `require'."
                              "lpe_ng_render_snippet")))
       ;; a second call does not duplicate the tools, and keeps the others
       (lpe-ng-claude-code-ide-setup)
-      (should (= (length claude-code-ide-mcp-server-tools) 13))
+      (should (= (length claude-code-ide-mcp-server-tools) 12))
       (should (member (list :name "other_tool") claude-code-ide-mcp-server-tools))
       (dolist (spec (lpe-ng-claude-code-ide--tool-specs))
         (let* ((args (plist-get spec :args))
@@ -65,6 +64,33 @@ binding of `features' is not seen by `require'."
           (should (stringp (plist-get spec :description)))
           (should (= (car arity) n-required))
           (should (equal (cdr arity) (length args))))))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-tools-run-in-session-project ()
+  "A declared tool runs in the project of the session, not of the current buffer."
+  (let ((session-dir (file-name-as-directory (make-temp-file "lpe-ng-session-" t))))
+    (unwind-protect
+        (lpe-ng-test-with-mocked-claude-code-ide
+          (lpe-ng-claude-code-ide-setup)
+          (let* ((tool (cl-find "lpe_ng_list_snippets" claude-code-ide-mcp-server-tools
+                                :key (lambda (slots) (plist-get slots :name))
+                                :test #'equal))
+                 (wrapped (plist-get tool :function))
+                 (seen nil))
+            (cl-letf (((symbol-function 'lpe-ng-claude-code-ide-list-snippets)
+                       (lambda (&optional mode) (setq seen (list default-directory mode)) "ok")))
+              ;; with a session context: its project directory
+              (cl-letf (((symbol-function 'claude-code-ide-mcp-server-get-session-context)
+                         (lambda (&optional _id) (list :project-dir session-dir))))
+                (let ((default-directory temporary-file-directory))
+                  (should (equal (funcall wrapped "org-mode") "ok"))
+                  (should (equal seen (list session-dir "org-mode")))))
+              ;; without a session context: the directory is left as it is
+              (cl-letf (((symbol-function 'claude-code-ide-mcp-server-get-session-context)
+                         (lambda (&optional _id) nil)))
+                (let ((default-directory temporary-file-directory))
+                  (funcall wrapped nil)
+                  (should (equal seen (list temporary-file-directory nil))))))))
+      (delete-directory session-dir t))))
 ;; 2e375de2-5608-4965-b26c-ebb6303bf1ba ends here
 
 ;; [[file:test-claude-code-ide.org::9d3e7a52-1b6c-4f08-8e2a-5c7b0d4f6e13][9d3e7a52-1b6c-4f08-8e2a-5c7b0d4f6e13]]
@@ -88,7 +114,7 @@ binding of `features' is not seen by `require'."
 ;; 9d3e7a52-1b6c-4f08-8e2a-5c7b0d4f6e13 ends here
 
 ;; [[file:test-claude-code-ide.org::5f0b7c2e-9a14-4d68-a3e1-8c2d6b9f0e57][5f0b7c2e-9a14-4d68-a3e1-8c2d6b9f0e57]]
-(ert-deftest test-lpe-ng-claude-code-ide-save-project-buffer ()
+(ert-deftest test-lpe-ng-claude-code-ide-save-project-buffers-one-file ()
   "Only the buffer of the given file is saved; the other buffer stays modified."
   (lpe-ng-test-with-project root
     (lpe-ng-test--write root "a.org" "* Title\n")
@@ -104,16 +130,47 @@ binding of `features' is not seen by `require'."
               (goto-char (point-max))
               (insert "Kept\n"))
             (should (string-match-p "Saved"
-                                    (lpe-ng-claude-code-ide-save-project-buffer "a.org")))
+                                    (lpe-ng-claude-code-ide-save-project-buffers "a.org")))
             (should-not (buffer-modified-p buf))
             (should (string-match-p "Changed" (f-read (f-join root "a.org"))))
             (should (buffer-modified-p other))
             (should-not (string-match-p "Kept" (f-read (f-join root "b.org"))))
             (should (string-match-p "No modified buffer"
-                                    (lpe-ng-claude-code-ide-save-project-buffer "a.org"))))
+                                    (lpe-ng-claude-code-ide-save-project-buffers "a.org")))
+            (should (string-match-p "No buffer visits"
+                                    (lpe-ng-claude-code-ide-save-project-buffers "c.org"))))
         (with-current-buffer other (set-buffer-modified-p nil))
         (kill-buffer buf)
         (kill-buffer other)))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-save-new-file ()
+  "The buffer of a file that does not exist yet is saved."
+  (lpe-ng-test-with-project root
+    (let ((buf (find-file-noselect (f-join root "new.org"))))
+      (unwind-protect
+          (progn
+            (with-current-buffer buf (insert "* New\n"))
+            (should (string-match-p "Saved"
+                                    (lpe-ng-claude-code-ide-save-project-buffers "new.org")))
+            (should (equal (f-read-text (f-join root "new.org")) "* New\n")))
+        (lpe-ng-test--discard-buffer buf)))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-save-refuses-stale-file ()
+  "A buffer whose file changed on disk is not saved, with or without file."
+  (lpe-ng-test-with-project root
+    (let* ((file (lpe-ng-test--write root "a.org" "* Title\n"))
+           (buf (find-file-noselect file)))
+      (unwind-protect
+          (progn
+            (with-current-buffer buf (goto-char (point-max)) (insert "mine\n"))
+            (lpe-ng-test--change-on-disk file "* Written outside Emacs\n")
+            (should-error (lpe-ng-claude-code-ide-save-project-buffers "a.org")
+                          :type 'user-error)
+            (should-error (lpe-ng-claude-code-ide-save-project-buffers)
+                          :type 'user-error)
+            (should (buffer-modified-p buf))
+            (should (equal (f-read-text file) "* Written outside Emacs\n")))
+        (lpe-ng-test--discard-buffer buf)))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-revert-project-buffer ()
   "Unsaved changes are discarded only when discard is true (JSON true)."
@@ -146,6 +203,124 @@ binding of `features' is not seen by `require'."
   (when (buffer-live-p buffer)
     (with-current-buffer buffer (set-buffer-modified-p nil))
     (kill-buffer buffer)))
+
+(defun lpe-ng-test--change-on-disk (file content)
+  "Write CONTENT to FILE behind Emacs, with a later modification time."
+  (let ((write-region-inhibit-fsync t))
+    (write-region content nil file nil 'silent))
+  (set-file-times file (time-add (current-time) 10)))
+
+(defun org-babel-execute:lpe-ng-test-async (_body _params)
+  "Return the placeholder of an asynchronous session block, as ob-julia-vterm does."
+  "Executing... abcd1234")
+
+(defconst lpe-ng-test--async-block
+  (concat "#+name: blk\n"
+          "#+begin_src lpe-ng-test-async\n"
+          "  1\n"
+          "#+end_src\n")
+  "A named block of the fake asynchronous language.")
+
+(ert-deftest test-lpe-ng-claude-code-ide-pending-result-keeps-buffer ()
+  "A buffer holding a pending asynchronous result is not killed."
+  (lpe-ng-test-with-project root
+    (let ((file (lpe-ng-test--write root "a.org" lpe-ng-test--async-block)))
+      (should (string-match-p "Executing\\.\\.\\. abcd1234"
+                              (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk")))
+      (should (find-buffer-visiting file))
+      (should (string-match-p ": Executing\\.\\.\\. abcd1234" (f-read-text file)))
+      (lpe-ng-test--discard-buffer (find-buffer-visiting file)))
+    (let ((file (lpe-ng-test--write root "b.org" lpe-ng-test--async-block)))
+      (lpe-ng-claude-code-ide-execute-project-blocks)
+      (should (find-buffer-visiting file))
+      (mapc #'lpe-ng-test--discard-buffer
+            (delq nil (mapcar #'find-buffer-visiting
+                              (list file (f-join root "a.org"))))))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-outside-project ()
+  "A file outside the project is refused by every tool taking a file."
+  (lpe-ng-test-with-project root
+    (let ((outside (make-temp-file "lpe-ng-outside" nil ".org" lpe-ng-test--named-block)))
+      (unwind-protect
+          (progn
+            (dolist (call (list (lambda () (lpe-ng-claude-code-ide-execute-named-block outside "blk"))
+                                (lambda () (lpe-ng-claude-code-ide-execute-named-block-unsaved outside "blk"))
+                                (lambda () (lpe-ng-claude-code-ide-tangle-project outside))
+                                (lambda () (lpe-ng-claude-code-ide-read-buffer outside))
+                                (lambda () (lpe-ng-claude-code-ide-read-julia-vterm-buffer outside))
+                                (lambda () (lpe-ng-claude-code-ide-save-project-buffers outside))
+                                (lambda () (lpe-ng-claude-code-ide-revert-project-buffer outside t))
+                                (lambda () (lpe-ng-claude-code-ide-render-snippet "org-mode/<C_sh" "../x.org"))))
+              (should-error (funcall call) :type 'user-error))
+            (should (equal (f-read-text outside) lpe-ng-test--named-block)))
+        (delete-file outside)))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-eval-header-refused ()
+  "A block that :eval forbids, or that would ask the user, is refused."
+  (lpe-ng-test-with-project root
+    (dolist (eval '("no" "never" "query"))
+      (lpe-ng-test--write root "a.org"
+                          (format "#+name: blk\n#+begin_src emacs-lisp :eval %s\n  (+ 1 2)\n#+end_src\n"
+                                  eval))
+      (should-error (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk")
+                    :type 'user-error)
+      (should-not (string-match-p "RESULTS" (f-read-text (f-join root "a.org")))))
+    ;; no-export is evaluated outside an export
+    (lpe-ng-test--write root "b.org"
+                        "#+name: blk\n#+begin_src emacs-lisp :eval no-export\n  (+ 1 2)\n#+end_src\n")
+    (should (string-match-p "Result:\n3\\'"
+                            (lpe-ng-claude-code-ide-execute-named-block "b.org" "blk")))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-execute-keeps-point-and-narrowing ()
+  "A block outside the narrowing is found; point and narrowing are kept."
+  (lpe-ng-test-with-project root
+    (let* ((file (lpe-ng-test--write root "a.org"
+                                     (concat "* A\nfirst\n* B\n" lpe-ng-test--named-block)))
+           (buffer (find-file-noselect file)))
+      (unwind-protect
+          (with-current-buffer buffer
+            (goto-char (point-min))
+            (org-narrow-to-subtree)
+            (forward-line 1)
+            (let ((position (point))
+                  (narrowed (cons (point-min) (point-max))))
+              (should (string-match-p "Result:\n3\\'"
+                                      (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk")))
+              (should (= (point) position))
+              (should (equal (cons (point-min) (point-max)) narrowed))
+              (should (string-match-p "#\\+RESULTS: blk\n: 3" (f-read-text file)))
+              (should (string-match-p "first"
+                                      (lpe-ng-claude-code-ide-read-buffer "a.org")))
+              (should (string-match-p "RESULTS: blk"
+                                      (lpe-ng-claude-code-ide-read-buffer "a.org")))))
+        (lpe-ng-test--discard-buffer buffer)))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-stale-buffer ()
+  "An unmodified buffer whose file changed on disk is reloaded; a modified one is refused."
+  (lpe-ng-test-with-project root
+    (let* ((file (lpe-ng-test--write root "a.org" "* Old\n"))
+           (buffer (find-file-noselect file))
+           (new (concat "* New\n" lpe-ng-test--named-block)))
+      (unwind-protect
+          (progn
+            (lpe-ng-test--change-on-disk file new)
+            (should (string-match-p "Result:\n3\\'"
+                                    (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk")))
+            ;; the block came from the new content, reloaded before the run
+            (should (string-prefix-p "* New\n" (f-read-text file)))
+            (should (string-match-p "#\\+RESULTS: blk\n: 3" (f-read-text file)))
+            ;; modified buffer, file changed on disk: refused, nothing written
+            (with-current-buffer buffer (goto-char (point-max)) (insert "mine\n"))
+            (lpe-ng-test--change-on-disk file new)
+            (should-error (lpe-ng-claude-code-ide-execute-named-block-unsaved "a.org" "blk")
+                          :type 'user-error)
+            (should (equal (f-read-text file) new))
+            (should (buffer-modified-p buffer))
+            ;; reading the Julia session does not refuse, and changes nothing
+            (should (string-match-p "No julia-vterm buffer"
+                                    (lpe-ng-claude-code-ide-read-julia-vterm-buffer "a.org")))
+            (should (buffer-modified-p buffer)))
+        (lpe-ng-test--discard-buffer buffer)))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-execute-named-block-unsaved ()
   "The result reaches the buffer only; the unsaved changes and point are kept."

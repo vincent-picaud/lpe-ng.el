@@ -14,9 +14,11 @@ optional module:
 - =claude-code-ide= is not listed in =Package-Requires=, and the tests
   run without it.
 
-The tools let Claude Code tangle, execute and publish a project, and
-use the bundled snippets, inside the user's Emacs session, instead of
-calling =emacsclient --eval= or reproducing the snippets by hand.
+The tools let Claude Code tangle, execute and publish a project, use the
+bundled snippets, read the buffers as Emacs holds them (unsaved changes
+and Julia terminal included), and save or revert a buffer on request,
+inside the user's Emacs session, instead of calling =emacsclient --eval=
+or reproducing the snippets by hand.
 
 * Usage
 
@@ -32,39 +34,45 @@ The MCP tools server of =claude-code-ide= must be enabled
 (=claude-code-ide-enable-mcp-server= non-nil), and the Claude Code
 session must be started from Emacs (=M-x claude-code-ide=).
 
-Each tool runs in the context of the Claude Code session:
-=default-directory= is the project directory. File arguments are
-relative to the project root, or absolute.
+Each tool runs in the project of the Claude Code session:
+=default-directory= is bound to its project directory (see [[*Setup][Setup]]).
+File arguments are relative to the project root, or absolute, and must
+be in the project.
 
-| Tool                            | Arguments            | Effect                                                |
-|---------------------------------+----------------------+-------------------------------------------------------|
-| =lpe_ng_tangle_project=         | =file= (optional)    | tangle all the Org files, or only =file=              |
-| =lpe_ng_execute_named_block=    | =file=, =name=       | execute one named block, save the file                |
-| =lpe_ng_execute_project_blocks= | none                 | execute all the blocks of the project, save the files |
-| =lpe_ng_publish_project=        | =force= (optional)   | publish the project to HTML                           |
-| =lpe_ng_list_snippets=          | =mode= (optional)    | list the bundled snippets                             |
-| =lpe_ng_render_snippet=         | =snippet=, =file=    | return the text a snippet produces for a file         |
-| =lpe_ng_save_project_buffers=   | none                 | save the modified buffers of the project              |
-| =lpe_ng_save_project_buffer=    | =file=               | save the modified buffer of one file                  |
-| =lpe_ng_revert_project_buffer=  | =file=, =discard=    | discard the unsaved changes of one buffer             |
-| =lpe_ng_execute_named_block_unsaved= | =file=, =name=  | execute one named block, without saving               |
-| =lpe_ng_read_buffer=            | =file=, =lines= (optional) | return the text of a buffer, unsaved changes included |
-| =lpe_ng_read_julia_vterm_buffer= | =file=, =lines=, =name= (both optional) | return the end of the Julia terminal of a session |
+| Tool                                 | Arguments                     | Effect                                                |
+|--------------------------------------+-------------------------------+-------------------------------------------------------|
+| =lpe_ng_tangle_project=              | =file= (optional)             | tangle all the Org files, or only =file=              |
+| =lpe_ng_execute_named_block=         | =file=, =name=                | execute one named block, save the file                |
+| =lpe_ng_execute_named_block_unsaved= | =file=, =name=                | execute one named block, without saving               |
+| =lpe_ng_execute_project_blocks=      | none                          | execute all the blocks of the project, save the files |
+| =lpe_ng_publish_project=             | =force= (optional)            | publish the project to HTML                           |
+| =lpe_ng_list_snippets=               | =mode= (optional)             | list the bundled snippets                             |
+| =lpe_ng_render_snippet=              | =snippet=, =file=             | return the text a snippet produces for a file         |
+| =lpe_ng_read_buffer=                 | =file=, =lines= (optional)    | return the text of a buffer, unsaved changes included |
+| =lpe_ng_read_julia_vterm_buffer=     | =file=, =lines=, =name= (opt.) | return the end of the Julia terminal of a session    |
+| =lpe_ng_save_project_buffers=        | =file= (optional)             | save the buffer of =file=, or all modified buffers    |
+| =lpe_ng_revert_project_buffer=       | =file=, =discard=             | discard the unsaved changes of one buffer             |
 
 Safety rules shared by the tools:
-- the tools that write to the disk refuse to act when a buffer of the
-  project has unsaved changes, and say so; only the save tools
-  (=lpe_ng_save_project_buffers=, =lpe_ng_save_project_buffer=) write
-  them, and only on request;
+- a file outside the project is refused;
+- the tools that write to the disk refuse to act when a buffer they
+  would touch has unsaved changes, and say so; only
+  =lpe_ng_save_project_buffers= saves them, and only on request;
 - =lpe_ng_execute_named_block_unsaved= accepts a modified buffer because
   it writes nothing to the disk; the read tools change nothing;
 - =lpe_ng_revert_project_buffer= discards unsaved changes: it refuses
   unless its argument =discard= is true, which Claude sets only when the
   user has asked to discard them;
-- Babel confirmation (=org-confirm-babel-evaluate=) is disabled inside
-  the tools only, otherwise the call would wait for an answer nobody
-  can give;
-- the buffers a tool had to open are killed afterwards.
+- nothing may ask the user a question, since the tool call would wait
+  for an answer nobody gives: Babel confirmation
+  (=org-confirm-babel-evaluate=) is disabled inside the tools only,
+  blocks with =:eval query= are refused, and a buffer whose file changed
+  on disk is reloaded if it has no unsaved changes, refused otherwise;
+- the tools work on the whole buffer, and keep the point and the
+  narrowing of the user;
+- the buffers a tool had to open are killed afterwards, except those
+  with unsaved changes or with a pending asynchronous result
+  (=Executing... ID=), which would be lost.
 
 * Code
 
@@ -110,7 +118,10 @@ Safety rules shared by the tools:
 =lpe-ng-claude-code-ide--root= returns the project root, or signals a
 user error. =lpe-ng-claude-code-ide--expand= turns a file argument
 (relative to the root, or absolute) into an absolute path; unless
-=MAY-NOT-EXIST= is non-nil, the file must exist.
+=MAY-NOT-EXIST= is non-nil, the file must exist. The file must be in the
+project: an absolute path elsewhere, or a relative path that leaves the
+root (=../other.org=), is refused, so that no tool reads, runs or writes
+outside the project of the session.
 
 #+name: 4d0a8fb1-8df2-476a-ab0b-450e5163159a
 #+begin_src emacs-lisp
@@ -121,69 +132,117 @@ user error. =lpe-ng-claude-code-ide--expand= turns a file argument
 
   (defun lpe-ng-claude-code-ide--expand (file &optional may-not-exist)
     "Return FILE as an absolute path, FILE being relative to the project root.
-  An absolute FILE is kept as is. Signal a user error if FILE does not
-  exist, unless MAY-NOT-EXIST is non-nil."
-    (let ((path (expand-file-name file (lpe-ng-claude-code-ide--root))))
+  An absolute FILE is kept as is. Signal a user error if FILE is outside the
+  project, or if it does not exist, unless MAY-NOT-EXIST is non-nil."
+    (let* ((root (lpe-ng-claude-code-ide--root))
+           (path (expand-file-name file root)))
+      (unless (file-in-directory-p path root)
+        (user-error "Outside the project %s: %s" root path))
       (unless (or may-not-exist (file-exists-p path))
         (user-error "No such file: %s" path))
       path))
 #+end_src
 
-The next helpers protect the user's work. A tool refuses to run when a
-buffer it would touch has unsaved changes, and kills the buffers it
-opened.
+The next helpers protect the user's work.
+
+- A tool that writes to the disk refuses to run when a buffer it would
+  touch has unsaved changes.
+- A buffer whose file changed on disk since it was visited (the file was
+  written outside Emacs, by Claude Code for instance) is reloaded first
+  when it has no unsaved changes: nothing is lost. With unsaved changes,
+  the tool refuses: modifying or saving such a buffer would make Emacs
+  ask the user what to do, and the tool call would wait for that answer.
+- A tool works on the whole buffer, even when the user has narrowed it,
+  and leaves the point and the narrowing of the user as they were.
+- A buffer the tool had to open is killed afterwards, unless it has
+  unsaved changes or a pending asynchronous result. A session block
+  (=julia-vterm=) returns a placeholder (=Executing... ID=) and writes
+  its real result later, into the same buffer: killing that buffer would
+  lose the result, and would also stop the queue of the session.
 
 #+name: 2ccf81c8-688c-4f9b-8004-fb1e93050a82
 #+begin_src emacs-lisp
+  (defconst lpe-ng-claude-code-ide--pending-result-regexp
+    "^[ \t]*: Executing\\.\\.\\. "
+    "Regexp of the placeholder an asynchronous session block leaves as result.")
+
+  (defun lpe-ng-claude-code-ide--pending-result-p (buffer)
+    "Return non-nil if BUFFER holds the placeholder of an asynchronous result."
+    (with-current-buffer buffer
+      (save-excursion
+        (save-restriction
+          (widen)
+          (goto-char (point-min))
+          (re-search-forward lpe-ng-claude-code-ide--pending-result-regexp nil t)))))
+
+  (defun lpe-ng-claude-code-ide--killable-p (buffer)
+    "Return non-nil if a tool may kill BUFFER, which it opened itself.
+  BUFFER is kept when it has unsaved changes or a pending result."
+    (not (or (buffer-modified-p buffer)
+             (lpe-ng-claude-code-ide--pending-result-p buffer))))
+
+  (defun lpe-ng-claude-code-ide--refresh-stale-buffer (buffer)
+    "Reload BUFFER if its file changed on disk and BUFFER is not modified.
+  Signal a user error if the file changed on disk and BUFFER is modified."
+    (let ((file (buffer-file-name buffer)))
+      (when (and file (file-exists-p file)
+                 (not (verify-visited-file-modtime buffer)))
+        (when (buffer-modified-p buffer)
+          (user-error "%s changed on disk and its buffer has unsaved changes: ask the user to save or revert it first"
+                      file))
+        (with-current-buffer buffer
+          (revert-buffer t t t)))))
+
   (defun lpe-ng-claude-code-ide--check-no-modified-buffers (root)
-    "Signal a user error if a buffer visiting a file below ROOT is modified."
+    "Signal a user error if a buffer visiting a file below ROOT is modified.
+  The buffers below ROOT whose file changed on disk are reloaded."
     (let ((modified (cl-loop for buffer in (buffer-list)
                              when (and (buffer-modified-p buffer)
                                        (lpe-ng--buffer-in-project-p root buffer))
                              collect (buffer-file-name buffer))))
       (when modified
         (user-error "Unsaved changes in %s: ask the user to save or revert them first"
-                    (string-join modified ", ")))))
+                    (string-join modified ", ")))
+      (dolist (buffer (buffer-list))
+        (when (lpe-ng--buffer-in-project-p root buffer)
+          (lpe-ng-claude-code-ide--refresh-stale-buffer buffer)))))
 
   (defun lpe-ng-claude-code-ide--kill-new-buffers (buffers-before)
-    "Kill the unmodified file buffers that are not in BUFFERS-BEFORE."
+    "Kill the killable file buffers that are not in BUFFERS-BEFORE."
     (dolist (buffer (buffer-list))
       (when (and (buffer-file-name buffer)
                  (not (memq buffer buffers-before))
-                 (not (buffer-modified-p buffer)))
+                 (lpe-ng-claude-code-ide--killable-p buffer))
         (kill-buffer buffer))))
 
-  (defmacro lpe-ng-claude-code-ide--with-file-buffer (path &rest body)
-    "Run BODY in a buffer visiting PATH, then kill it if it was not open.
-  Signal a user error if PATH is already visited by a modified buffer."
-    (declare (indent 1))
-    (let ((was-open (make-symbol "was-open"))
-          (buffer (make-symbol "buffer")))
-      `(let* ((,was-open (find-buffer-visiting ,path))
-              (,buffer (or ,was-open (find-file-noselect ,path))))
-         (when (and ,was-open (buffer-modified-p ,was-open))
-           (user-error "Unsaved changes in %s: ask the user to save or revert them first"
-                       ,path))
-         (unwind-protect
-             (with-current-buffer ,buffer ,@body)
-           (unless (or ,was-open (buffer-modified-p ,buffer))
-             (kill-buffer ,buffer))))))
-
-  (defmacro lpe-ng-claude-code-ide--with-file-buffer-allow-modified (path &rest body)
-    "Run BODY in a buffer visiting PATH, even if that buffer is modified.
-  Point is restored. The buffer is killed afterwards only if it was not
-  open and is not modified. BODY must not save the buffer: this macro is
-  for the tools that leave the unsaved changes of the user alone."
-    (declare (indent 1))
-    (let ((was-open (make-symbol "was-open"))
-          (buffer (make-symbol "buffer")))
-      `(let* ((,was-open (find-buffer-visiting ,path))
-              (,buffer (or ,was-open (find-file-noselect ,path))))
-         (unwind-protect
-             (with-current-buffer ,buffer
-               (save-excursion ,@body))
-           (unless (or ,was-open (buffer-modified-p ,buffer))
-             (kill-buffer ,buffer))))))
+  (cl-defun lpe-ng-claude-code-ide--call-in-file-buffer (path function &key refuse-modified read-only)
+    "Call FUNCTION in a buffer visiting PATH, and return its value.
+  FUNCTION takes no argument. The buffer is widened during the call;
+  point and narrowing are restored afterwards. Unless READ-ONLY, a
+  buffer already visiting PATH is reloaded first if its file changed on
+  disk (see
+  `lpe-ng-claude-code-ide--refresh-stale-buffer'); READ-ONLY is for a
+  FUNCTION that changes nothing. With REFUSE-MODIFIED, signal a user error
+  if that buffer has unsaved changes. A buffer opened here is killed
+  afterwards if it is killable (see `lpe-ng-claude-code-ide--killable-p')."
+    (let* ((was-open (find-buffer-visiting path))
+           (buffer (or was-open (find-file-noselect path))))
+      (when was-open
+        (when (and refuse-modified (buffer-modified-p was-open))
+          (user-error "Unsaved changes in %s: ask the user to save or revert them first"
+                      path))
+        (unless read-only
+          (lpe-ng-claude-code-ide--refresh-stale-buffer was-open)))
+      (unwind-protect
+          (with-current-buffer buffer
+            (save-excursion
+              (save-restriction
+                (widen)
+                (funcall function))))
+        (when (and (not was-open)
+                   (buffer-live-p buffer)
+                   (lpe-ng-claude-code-ide--killable-p buffer))
+          (kill-buffer buffer)))))
 #+end_src
 
 =lpe-ng-claude-code-ide--json-true-p= converts a boolean received from
@@ -204,53 +263,61 @@ Each tool function returns a string, the answer sent to Claude Code.
 Its positional arguments follow the order of =:args= in its
 specification (see [[*Tool specifications][Tool specifications]]).
 
-*** Save the project buffers
+*** Save project buffers
 
 This tool is the only one that saves buffers the user has modified. It
-is meant for the case where another tool refuses because of unsaved
-changes. It saves only the buffers visiting files below the project
-root, without asking, with =save-some-buffers=, the same mechanism as
-=lpe-ng-babel-execute-project-files=.
+saves the buffer of one file when =file= is given, and nothing else;
+without =file=, it saves all the modified buffers visiting files below
+the project root, with =save-some-buffers=, the same mechanism as
+=lpe-ng-babel-execute-project-files=. A buffer whose file does not exist
+yet (a new page) is saved too.
+
+It refuses to save a buffer whose file changed on disk since it was
+visited: Emacs would ask the user whether to overwrite the file, and the
+tool call would wait for the answer.
 
 #+name: 6b1f0c3e-8a2d-4e7b-9c5f-3d2a1e0b7f41
 #+begin_src emacs-lisp
-  (defun lpe-ng-claude-code-ide-save-project-buffers ()
+  (defun lpe-ng-claude-code-ide--check-not-stale (buffers)
+    "Signal a user error if the file of one of BUFFERS changed on disk."
+    (let ((stale (cl-loop for buffer in buffers
+                          for file = (buffer-file-name buffer)
+                          when (and file (file-exists-p file)
+                                    (not (verify-visited-file-modtime buffer)))
+                          collect file)))
+      (when stale
+        (user-error "Changed on disk since visited, not saved: %s; ask the user what to keep"
+                    (string-join stale ", ")))))
+
+  (defun lpe-ng-claude-code-ide-save-project-buffers (&optional file)
     "Save the modified buffers of the current project, and return a summary.
-  Only the buffers visiting files below the project root are saved, without
-  asking. Return the saved files, or a message saying there are none."
-    (let* ((root (lpe-ng-claude-code-ide--root))
-           (modified (cl-loop for buffer in (buffer-list)
-                              when (and (buffer-modified-p buffer)
-                                        (lpe-ng--buffer-in-project-p root buffer))
-                              collect (buffer-file-name buffer))))
-      (save-some-buffers t (lambda () (lpe-ng--buffer-in-project-p root)))
-      (if modified
-          (format "Saved %d buffer(s): %s"
-                  (length modified) (string-join modified ", "))
-        (format "No modified buffer in %s" root))))
-#+end_src
-
-*** Save one project buffer
-
-This tool saves the buffer visiting one file, and nothing else. Unlike
-=lpe_ng_save_project_buffers=, it touches no other buffer. A file that no
-buffer visits is left alone.
-
-#+name: c3a9e1f4-7b2d-4a6e-8f10-9d5b2c7e4a18
-#+begin_src emacs-lisp
-  (defun lpe-ng-claude-code-ide-save-project-buffer (file)
-    "Save the buffer visiting FILE if it is modified, and return a summary.
-  FILE is relative to the project root, or absolute. Nothing is saved when
-  no buffer of the project visits FILE, or when its buffer is not modified."
-    (let* ((root (lpe-ng-claude-code-ide--root))
-           (path (lpe-ng-claude-code-ide--expand file))
-           (buffer (find-buffer-visiting path)))
-      (cond ((or (null buffer) (not (lpe-ng--buffer-in-project-p root buffer)))
-             (format "No buffer visits %s: nothing to save" path))
-            ((not (buffer-modified-p buffer))
-             (format "No modified buffer for %s" path))
-            (t (with-current-buffer buffer (save-buffer))
-               (format "Saved %s" path)))))
+  With FILE (relative to the project root, or absolute), save only the
+  buffer visiting FILE; a FILE without buffer, or with an unmodified
+  buffer, is left alone. Without FILE, save all the modified buffers
+  visiting files below the project root. Saving is done without asking;
+  refuse if the file of a buffer to save changed on disk."
+    (let ((root (lpe-ng-claude-code-ide--root)))
+      (if (and (stringp file) (not (string-empty-p file)))
+          (let* ((path (lpe-ng-claude-code-ide--expand file t))
+                 (buffer (find-buffer-visiting path)))
+            (cond ((or (null buffer) (not (lpe-ng--buffer-in-project-p root buffer)))
+                   (format "No buffer visits %s: nothing to save" path))
+                  ((not (buffer-modified-p buffer))
+                   (format "No modified buffer for %s" path))
+                  (t (lpe-ng-claude-code-ide--check-not-stale (list buffer))
+                     (with-current-buffer buffer (save-buffer))
+                     (format "Saved %s" path))))
+        (let ((modified (cl-loop for buffer in (buffer-list)
+                                 when (and (buffer-modified-p buffer)
+                                           (lpe-ng--buffer-in-project-p root buffer))
+                                 collect buffer)))
+          (lpe-ng-claude-code-ide--check-not-stale modified)
+          (save-some-buffers t (lambda () (lpe-ng--buffer-in-project-p root)))
+          (if modified
+              (format "Saved %d buffer(s): %s"
+                      (length modified)
+                      (mapconcat #'buffer-file-name modified ", "))
+            (format "No modified buffer in %s" root))))))
 #+end_src
 
 *** Revert one project buffer
@@ -291,8 +358,9 @@ has asked to discard the changes.
   The buffer is killed afterwards if it was not open before."
     (unless (string-suffix-p ".org" path)
       (user-error "Not an Org file: %s" path))
-    (lpe-ng-claude-code-ide--with-file-buffer path
-      (length (delq nil (org-babel-tangle-file path)))))
+    (lpe-ng-claude-code-ide--call-in-file-buffer
+     path (lambda () (length (delq nil (org-babel-tangle-file path))))
+     :refuse-modified t))
 
   (defun lpe-ng-claude-code-ide-tangle-project (&optional file)
     "Tangle the Org files of the current project, or only the Org FILE.
@@ -315,29 +383,50 @@ has asked to discard the changes.
 
 *** Execute one named block
 
+A block whose =:eval= header forbids the evaluation (=:eval no=, for
+instance, which the tangled =julia= blocks often carry) is not run, and
+=org-babel-execute-src-block= then returns =nil=, which would look like
+a successful run with a =nil= result. The tool signals it instead. It
+also refuses =:eval query=, which would ask the user. The
+header is read without evaluating the other arguments of the block
+(=:var=, for instance).
+
+For a session block (=julia-vterm=), this tool saves the placeholder
+=Executing... ID=, and the buffer becomes modified again when the result
+arrives: use the tool of the next section for such blocks.
+
 #+name: 1e37623f-463d-4926-ac1f-69a9ad6350f6
 #+begin_src emacs-lisp
   (defun lpe-ng-claude-code-ide--execute-block-here (name path)
     "Execute the source block named NAME in the current buffer, visiting PATH.
   Return the result of the block. Signal a user error if there is no such
-  block."
+  block, or if its :eval header forbids the evaluation."
     (let ((position (org-babel-find-named-block name)))
       (unless position
         (user-error "No source block named %s in %s" name path))
       (goto-char position)
+      (let ((eval (cdr (assq :eval (nth 2 (org-babel-get-src-block-info t))))))
+        ;; "query" would ask the user, and the tool call would wait for the answer
+        (when (member eval '("no" "never" "query"))
+          (user-error "Block %s in %s is not evaluated: its header says :eval %s"
+                      name path eval)))
       (let ((org-confirm-babel-evaluate nil))
         (org-babel-execute-src-block))))
 
   (defun lpe-ng-claude-code-ide-execute-named-block (file name)
     "Execute the source block named NAME in the Org FILE, and save FILE.
   FILE is relative to the project root, or absolute. Refuse if FILE has
-  unsaved changes. Return the result of the block."
+  unsaved changes. Return the result of the block, which is a placeholder
+  for an asynchronous session block."
     (let ((path (lpe-ng-claude-code-ide--expand file)))
-      (lpe-ng-claude-code-ide--with-file-buffer path
-        (let ((result (lpe-ng-claude-code-ide--execute-block-here name path)))
-          (when (buffer-modified-p)
-            (save-buffer))
-          (format "Executed block %s in %s.\nResult:\n%s" name path result)))))
+      (lpe-ng-claude-code-ide--call-in-file-buffer
+       path
+       (lambda ()
+         (let ((result (lpe-ng-claude-code-ide--execute-block-here name path)))
+           (when (buffer-modified-p)
+             (save-buffer))
+           (format "Executed block %s in %s.\nResult:\n%s" name path result)))
+       :refuse-modified t)))
 #+end_src
 
 *** Execute one named block without saving
@@ -354,7 +443,9 @@ in the buffer, next to the unsaved changes of the user, until someone
 saves or reverts it. A buffer modified by the execution stays open,
 since it holds the result. The result is read with
 =lpe_ng_read_buffer=, and the progress of a Julia session with
-=lpe_ng_read_julia_vterm_buffer=.
+=lpe_ng_read_julia_vterm_buffer=. The tool still refuses a buffer whose
+file changed on disk while it has unsaved changes: Emacs would ask the
+user what to do as soon as the result is inserted.
 
 #+name: 7c2e94a1-5d3f-4b86-a0c7-e16f8b3d2c59
 #+begin_src emacs-lisp
@@ -365,10 +456,12 @@ since it holds the result. The result is read with
   the buffer. Return the value of the block, which is a placeholder for an
   asynchronous session block."
     (let ((path (lpe-ng-claude-code-ide--expand file)))
-      (lpe-ng-claude-code-ide--with-file-buffer-allow-modified path
-        (format "Executed block %s in %s, without saving.\nResult:\n%s"
-                name path
-                (lpe-ng-claude-code-ide--execute-block-here name path)))))
+      (lpe-ng-claude-code-ide--call-in-file-buffer
+       path
+       (lambda ()
+         (format "Executed block %s in %s, without saving.\nResult:\n%s"
+                 name path
+                 (lpe-ng-claude-code-ide--execute-block-here name path))))))
 #+end_src
 
 *** Read a buffer
@@ -420,7 +513,9 @@ user's point is.
                   path
                   (if (buffer-modified-p) "unsaved changes" "no unsaved changes")
                   (lpe-ng-claude-code-ide--last-lines
-                   (buffer-substring-no-properties (point-min) (point-max))
+                   (save-restriction
+                     (widen)
+                     (buffer-substring-no-properties (point-min) (point-max)))
                    lines))))))
 
   (defun lpe-ng-claude-code-ide-read-julia-vterm-buffer (file &optional lines name)
@@ -431,13 +526,16 @@ user's point is.
   by default. When the session has no buffer, the answer says so. Signal a
   user error if there is no block named NAME."
     (let* ((path (lpe-ng-claude-code-ide--expand file))
-           (buffer (lpe-ng-claude-code-ide--with-file-buffer-allow-modified path
-                     (goto-char (or (and name
-                                         (or (org-babel-find-named-block name)
-                                             (user-error "No source block named %s in %s"
-                                                         name path)))
-                                    (point-min)))
-                     (lpe-ng--find-julia-vterm-buffer))))
+           (buffer (lpe-ng-claude-code-ide--call-in-file-buffer
+                    path
+                    (lambda ()
+                      (goto-char (or (and name
+                                          (or (org-babel-find-named-block name)
+                                              (user-error "No source block named %s in %s"
+                                                          name path)))
+                                     (point-min)))
+                      (lpe-ng--find-julia-vterm-buffer))
+                    :read-only t)))
       (if (null buffer)
           (format "No julia-vterm buffer for %s: the session is not started" path)
         (with-current-buffer buffer
@@ -611,14 +709,9 @@ not a constant, so that the tests can check it without
      (list :name "lpe_ng_save_project_buffers"
            :function #'lpe-ng-claude-code-ide-save-project-buffers
            :category "lpe-ng"
-           :description "Save the modified buffers of the current project to their files, without asking, in the user's Emacs session. Use it only when another lpe_ng tool refuses because of unsaved changes. It saves the user's own unsaved edits, so do it only as the user asked. Other projects' buffers are not saved. Returns the saved files."
-           :args nil)
-     (list :name "lpe_ng_save_project_buffer"
-           :function #'lpe-ng-claude-code-ide-save-project-buffer
-           :category "lpe-ng"
-           :description "Save the modified buffer visiting one file of the current project to its file, in the user's Emacs session, without asking. Use it only when the user asked to save this buffer. Does nothing if no buffer visits the file or if the buffer is not modified. Returns a summary."
-           :args (list (list :name "file" :type 'string
-                             :description "File, relative to the project root or absolute")))
+           :description "Save modified buffers of the current project to their files, without asking, in the user's Emacs session: only the buffer of the given file, or all the modified buffers of the project if no file is given. It saves the user's own unsaved edits, so do it only as the user asked, and prefer giving the file. Other projects' buffers are not saved. Refuses a buffer whose file changed on disk since it was visited. Returns the saved files."
+           :args (list (list :name "file" :type 'string :optional t
+                             :description "File whose buffer is saved, relative to the project root or absolute; all the modified buffers of the project if omitted")))
      (list :name "lpe_ng_revert_project_buffer"
            :function #'lpe-ng-claude-code-ide-revert-project-buffer
            :category "lpe-ng"
@@ -636,7 +729,7 @@ not a constant, so that the tests can check it without
      (list :name "lpe_ng_execute_named_block"
            :function #'lpe-ng-claude-code-ide-execute-named-block
            :category "lpe-ng"
-           :description "Execute ONE named Org Babel source block (its #+name:) in an Org file of the current project, without confirmation, and save the file. This is the default way to run a block. Refuses if the file has unsaved changes. Returns the result of the block."
+           :description "Execute ONE named Org Babel source block (its #+name:) in an Org file of the current project, without confirmation, and save the file. Use it for synchronous blocks (emacs-lisp, sh, julia without session, ...). For session blocks (julia-vterm), use lpe_ng_execute_named_block_unsaved instead: this tool would only save the placeholder Executing... ID. Refuses if the file has unsaved changes, and if the :eval header of the block forbids the evaluation (no, never, query). Returns the result of the block."
            :args (list (list :name "file" :type 'string
                              :description "Org file, relative to the project root or absolute")
                        (list :name "name" :type 'string
@@ -702,6 +795,39 @@ a user error and nothing else changes. The tools already declared
 under the same names are removed first, so that the function can be
 called again (after a reload, for instance) without duplicating them.
 
+The MCP server of =claude-code-ide= calls a tool function without
+setting =default-directory=: the project would then be the one of
+whatever buffer is current in Emacs at that moment, not the one of the
+Claude Code session. Each declared function is therefore wrapped, so
+that it runs with =default-directory= bound to the project directory of
+the session (=:project-dir= of
+=claude-code-ide-mcp-server-get-session-context=, which knows the
+session of the current request). Without a session context, the
+directory is left as it is. The specifications keep the plain
+functions, which the tests check.
+
+#+name: 0d6c9e4b-73a2-4f18-b5e0-9a1c8f2d7e63
+#+begin_src emacs-lisp
+  (declare-function claude-code-ide-mcp-server-get-session-context
+                    "claude-code-ide-mcp-server" (&optional session-id))
+
+  (defun lpe-ng-claude-code-ide--session-directory ()
+    "Return the project directory of the current Claude Code session, or nil."
+    (when (fboundp 'claude-code-ide-mcp-server-get-session-context)
+      (let ((dir (plist-get (claude-code-ide-mcp-server-get-session-context)
+                            :project-dir)))
+        (and (stringp dir) (file-directory-p dir)
+             (file-name-as-directory dir)))))
+
+  (defun lpe-ng-claude-code-ide--in-session (function)
+    "Return a function calling FUNCTION in the project directory of the session.
+  The returned function takes the same arguments as FUNCTION."
+    (lambda (&rest args)
+      (let ((default-directory (or (lpe-ng-claude-code-ide--session-directory)
+                                   default-directory)))
+        (apply function args))))
+#+end_src
+
 #+name: ecbc3792-5955-4cd5-9904-1f5eb76b0c98
 #+begin_src emacs-lisp
   ;;;###autoload
@@ -722,7 +848,9 @@ called again (after a reload, for instance) without duplicating them.
               (cl-remove-if (lambda (tool) (member (plist-get tool :name) names))
                             claude-code-ide-mcp-server-tools)))
       (dolist (spec specs)
-        (apply #'claude-code-ide-make-tool spec))
+        (apply #'claude-code-ide-make-tool
+               (plist-put (copy-sequence spec) :function
+                          (lpe-ng-claude-code-ide--in-session (plist-get spec :function)))))
       (when (called-interactively-p 'interactive)
         (message "lpe-ng: %d Claude Code tools declared" (length names)))
       names))
@@ -740,6 +868,8 @@ called again (after a reload, for instance) without duplicating them.
 | Element                         | Code                                           |
 |---------------------------------+------------------------------------------------|
 | Soft requirement of the package | =lpe-ng-claude-code-ide-setup=                 |
+| Project of the session          | =lpe-ng-claude-code-ide--in-session=, =lpe-ng-claude-code-ide--session-directory= |
+| Files inside the project        | =lpe-ng-claude-code-ide--expand=               |
 | Tool specifications             | =lpe-ng-claude-code-ide--tool-specs=           |
 | =lpe_ng_tangle_project=         | =lpe-ng-claude-code-ide-tangle-project=        |
 | =lpe_ng_execute_named_block=    | =lpe-ng-claude-code-ide-execute-named-block=   |
@@ -748,12 +878,12 @@ called again (after a reload, for instance) without duplicating them.
 | =lpe_ng_list_snippets=          | =lpe-ng-claude-code-ide-list-snippets=         |
 | =lpe_ng_render_snippet=         | =lpe-ng-claude-code-ide-render-snippet=        |
 | =lpe_ng_save_project_buffers=   | =lpe-ng-claude-code-ide-save-project-buffers=  |
-| =lpe_ng_save_project_buffer=    | =lpe-ng-claude-code-ide-save-project-buffer=   |
 | =lpe_ng_revert_project_buffer=  | =lpe-ng-claude-code-ide-revert-project-buffer= |
 | =lpe_ng_execute_named_block_unsaved= | =lpe-ng-claude-code-ide-execute-named-block-unsaved= |
 | =lpe_ng_read_buffer=            | =lpe-ng-claude-code-ide-read-buffer=           |
 | =lpe_ng_read_julia_vterm_buffer= | =lpe-ng-claude-code-ide-read-julia-vterm-buffer= |
-| Unsaved changes protection      | =lpe-ng-claude-code-ide--check-no-modified-buffers=, =lpe-ng-claude-code-ide--with-file-buffer= |
+| Unsaved changes protection      | =lpe-ng-claude-code-ide--check-no-modified-buffers=, =lpe-ng-claude-code-ide--call-in-file-buffer=, =lpe-ng-claude-code-ide--check-not-stale= |
+| Pending asynchronous results    | =lpe-ng-claude-code-ide--pending-result-p=, =lpe-ng-claude-code-ide--killable-p= |
 | Tests                           | =test/test-claude-code-ide.org=                |
 
 # Local Variables:
