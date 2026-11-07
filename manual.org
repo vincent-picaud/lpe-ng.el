@@ -251,8 +251,8 @@ unchanged.
 * Claude Code integration (optional)
 
 =lpe-ng= can expose some of its commands to [[https://claude.com/claude-code][Claude Code]] as MCP tools,
-through the package =claude-code-ide.el=. Claude Code can then tangle,
-execute and publish a project, and use the snippets, inside your Emacs
+through the package =claude-code-ide.el=. Claude Code can then tangle
+a project, execute its blocks, and use the snippets, inside your Emacs
 session.
 
 *This integration is optional: =lpe-ng= does not require
@@ -309,8 +309,6 @@ them.
 |--------------------------------------+--------------------------------+-------------------------------------------------------|
 | =lpe_ng_tangle_project=              | =file= (optional)              | tangle all the Org files, or only =file=              |
 | =lpe_ng_execute_named_block=         | =file=, =name=                 | execute one named block, save only its own result     |
-| =lpe_ng_execute_project_blocks=      | none                           | execute all the blocks of the project, save the files |
-| =lpe_ng_publish_project=             | =force= (optional)             | publish the project to HTML                           |
 | =lpe_ng_list_snippets=               | =mode= (optional)              | list the bundled snippets                             |
 | =lpe_ng_render_snippet=              | =snippet=, =file=              | return the text a snippet produces for a file         |
 | =lpe_ng_read_buffer=                 | =file=, =lines= (optional)     | return the text of a buffer, unsaved changes included |
@@ -355,7 +353,7 @@ directory, not the one of the buffer you are in), and protect your work:
 - =lpe_ng_render_snippet= does not modify any file: Claude Code inserts
   the returned text itself.
 
-=lpe_ng_execute_project_blocks= runs every block of the project,
-including blocks with side effects (an installation script, for
-instance): run blocks one by one with =lpe_ng_execute_named_block=
-by default.
+Publishing the project, and executing all its blocks, are not tools:
+use =lpe-ng-publish-project= and =lpe-ng-babel-execute-project-files=
+yourself. Claude Code runs blocks one by one, with
+=lpe_ng_execute_named_block=.

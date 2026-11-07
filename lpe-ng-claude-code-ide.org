@@ -14,7 +14,7 @@ optional module:
 - =claude-code-ide= is not listed in =Package-Requires=, and the tests
   run without it.
 
-The tools let Claude Code tangle, execute and publish a project, use the
+The tools let Claude Code tangle a project, execute its blocks, use the
 bundled snippets, read the buffers as Emacs holds them (unsaved changes
 and Julia terminal included), and save or revert a buffer on request,
 inside the user's Emacs session, instead of calling =emacsclient --eval=
@@ -43,8 +43,6 @@ be in the project.
 |--------------------------------------+-------------------------------+-------------------------------------------------------|
 | =lpe_ng_tangle_project=              | =file= (optional)             | tangle all the Org files, or only =file=              |
 | =lpe_ng_execute_named_block=         | =file=, =name=                | execute one named block, save only its own result     |
-| =lpe_ng_execute_project_blocks=      | none                          | execute all the blocks of the project, save the files |
-| =lpe_ng_publish_project=             | =force= (optional)            | publish the project to HTML                           |
 | =lpe_ng_list_snippets=               | =mode= (optional)             | list the bundled snippets                             |
 | =lpe_ng_render_snippet=              | =snippet=, =file=             | return the text a snippet produces for a file         |
 | =lpe_ng_read_buffer=                 | =file=, =lines= (optional)    | return the text of a buffer, unsaved changes included |
@@ -545,51 +543,6 @@ user's point is.
                    (or lines lpe-ng-claude-code-ide--julia-vterm-default-lines)))))))
 #+end_src
 
-*** Execute all the blocks of the project
-
-All the blocks are executed, including the ones with side effects (an
-installation script, for instance): the tool description says so, and
-=lpe_ng_execute_named_block= is the tool to use by default.
-
-#+name: 6de10bca-c583-4842-90be-c15cb4e8244f
-#+begin_src emacs-lisp
-  (defun lpe-ng-claude-code-ide-execute-project-blocks ()
-    "Execute all the source blocks of the current project, and save the files.
-  Refuse if a buffer of the project has unsaved changes. Return the
-  number of executed, failed and skipped blocks, and the error messages."
-    (let ((root (lpe-ng-claude-code-ide--root)))
-      (lpe-ng-claude-code-ide--check-no-modified-buffers root)
-      (let* ((buffers-before (buffer-list))
-             (report (let ((org-confirm-babel-evaluate nil))
-                       (lpe-ng--babel-execute-files
-                        (lpe-ng-files-ext-exclude-path "org")))))
-        (lpe-ng-claude-code-ide--kill-new-buffers buffers-before)
-        (concat
-         (format "%d block(s) executed successfully, %d block(s) with errors, %d block(s) skipped"
-                 (plist-get report :success)
-                 (plist-get report :errors)
-                 (plist-get report :skipped))
-         (when (plist-get report :messages)
-           (concat "\n" (string-join (plist-get report :messages) "\n")))))))
-#+end_src
-
-*** Publish the project
-
-#+name: 4e859c88-742f-46c3-927d-6741dae73f0a
-#+begin_src emacs-lisp
-  (defun lpe-ng-claude-code-ide-publish-project (&optional force)
-    "Publish the current project to HTML; republish everything if FORCE is true.
-  Refuse if a buffer of the project has unsaved changes. Return the path
-  of the published index."
-    (let ((root (lpe-ng-claude-code-ide--root)))
-      (lpe-ng-claude-code-ide--check-no-modified-buffers root)
-      (let ((buffers-before (buffer-list)))
-        (lpe-ng-publish-project (lpe-ng-claude-code-ide--json-true-p force))
-        (lpe-ng-claude-code-ide--kill-new-buffers buffers-before)
-        (format "Published %s to %s"
-                root (expand-file-name "index.html" (lpe-ng-publish-dir))))))
-#+end_src
-
 *** List the snippets
 
 A snippet is designated by its file name, relative to the snippet
@@ -751,17 +704,6 @@ not a constant, so that the tests can check it without
                              :description "Number of lines to return from the end of the terminal; 40 if omitted")
                        (list :name "name" :type 'string :optional t
                              :description "Name of a block (value of its #+name: line) whose session is read; the session of the file if omitted")))
-     (list :name "lpe_ng_execute_project_blocks"
-           :function #'lpe-ng-claude-code-ide-execute-project-blocks
-           :category "lpe-ng"
-           :description "Execute ALL the Org Babel source blocks of the current project, without confirmation, and save the files. WARNING: this also runs the blocks with side effects (installation scripts, ...). Prefer lpe_ng_execute_named_block. Result blocks (#+RESULTS:) are skipped. Refuses if a project buffer has unsaved changes. Returns the number of executed, failed and skipped blocks, and the error messages."
-           :args nil)
-     (list :name "lpe_ng_publish_project"
-           :function #'lpe-ng-claude-code-ide-publish-project
-           :category "lpe-ng"
-           :description "Publish the current project to HTML with lpe-ng (org-publish). The sitemap index.org of the project is regenerated. Refuses if a project buffer has unsaved changes. Returns the path of the published index.html."
-           :args (list (list :name "force" :type 'boolean :optional t
-                             :description "If true, republish every file, ignoring timestamps")))
      (list :name "lpe_ng_list_snippets"
            :function #'lpe-ng-claude-code-ide-list-snippets
            :category "lpe-ng"
@@ -864,8 +806,6 @@ functions, which the tests check.
 | Tool specifications             | =lpe-ng-claude-code-ide--tool-specs=           |
 | =lpe_ng_tangle_project=         | =lpe-ng-claude-code-ide-tangle-project=        |
 | =lpe_ng_execute_named_block=    | =lpe-ng-claude-code-ide-execute-named-block=   |
-| =lpe_ng_execute_project_blocks= | =lpe-ng-claude-code-ide-execute-project-blocks= |
-| =lpe_ng_publish_project=        | =lpe-ng-claude-code-ide-publish-project=       |
 | =lpe_ng_list_snippets=          | =lpe-ng-claude-code-ide-list-snippets=         |
 | =lpe_ng_render_snippet=         | =lpe-ng-claude-code-ide-render-snippet=        |
 | =lpe_ng_save_project_buffers=   | =lpe-ng-claude-code-ide-save-project-buffers=  |

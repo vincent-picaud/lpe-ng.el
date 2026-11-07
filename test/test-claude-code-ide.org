@@ -77,7 +77,7 @@ required ones, then the optional ones.
          (setq features (delq 'claude-code-ide features)))))
 
   (ert-deftest test-lpe-ng-claude-code-ide-setup ()
-    "The ten tools are declared once, with consistent arities."
+    "The eight tools are declared once, with consistent arities."
     (lpe-ng-test-with-mocked-claude-code-ide
       (let ((names (lpe-ng-claude-code-ide-setup)))
         (should (equal names '("lpe_ng_save_project_buffers"
@@ -86,13 +86,11 @@ required ones, then the optional ones.
                                "lpe_ng_execute_named_block"
                                "lpe_ng_read_buffer"
                                "lpe_ng_read_julia_vterm_buffer"
-                               "lpe_ng_execute_project_blocks"
-                               "lpe_ng_publish_project"
                                "lpe_ng_list_snippets"
                                "lpe_ng_render_snippet")))
         ;; a second call does not duplicate the tools, and keeps the others
         (lpe-ng-claude-code-ide-setup)
-        (should (= (length claude-code-ide-mcp-server-tools) 11))
+        (should (= (length claude-code-ide-mcp-server-tools) 9))
         (should (member (list :name "other_tool") claude-code-ide-mcp-server-tools))
         (dolist (spec (lpe-ng-claude-code-ide--tool-specs))
           (let* ((args (plist-get spec :args))
@@ -283,13 +281,7 @@ for the terminal.
           (should (string-match-p ": Executing\\.\\.\\. abcd1234"
                                   (with-current-buffer buffer (buffer-string))))
           (should (equal (f-read-text file) lpe-ng-test--async-block))
-          (lpe-ng-test--discard-buffer buffer)))
-      (let ((file (lpe-ng-test--write root "b.org" lpe-ng-test--async-block)))
-        (lpe-ng-claude-code-ide-execute-project-blocks)
-        (should (find-buffer-visiting file))
-        (mapc #'lpe-ng-test--discard-buffer
-              (delq nil (mapcar #'find-buffer-visiting
-                                (list file (f-join root "a.org"))))))))
+          (lpe-ng-test--discard-buffer buffer)))))
 
   (ert-deftest test-lpe-ng-claude-code-ide-outside-project ()
     "A file outside the project is refused by every tool taking a file."
@@ -566,24 +558,8 @@ for the terminal.
         (should-error (lpe-ng-claude-code-ide-execute-named-block "missing.org" "blk")
                       :type 'user-error))))
 
-  (ert-deftest test-lpe-ng-claude-code-ide-execute-project-blocks ()
-    "All blocks are executed, results are skipped, buffers are closed."
-    (lpe-ng-test-with-project root
-      (let ((file (lpe-ng-test--write root "a.org" lpe-ng-test--wrapped-block)))
-        ;; the result, inserted as a wrapped source block, is skipped
-        (should (string-match-p "\\`1 block(s) executed successfully, 0 block(s) with errors, 1 block(s) skipped\\'"
-                                (lpe-ng-claude-code-ide-execute-project-blocks)))
-        ;; and still skipped on a second run
-        (should (string-match-p "1 block(s) skipped"
-                                (lpe-ng-claude-code-ide-execute-project-blocks)))
-        (should-not (find-buffer-visiting file)))
-      (lpe-ng-test--write root "bad.org"
-                          "#+begin_src no-such-language\n  1\n#+end_src\n")
-      (should (string-match-p "1 block(s) with errors.*\nError .*bad.org"
-                              (lpe-ng-claude-code-ide-execute-project-blocks)))))
-
   (ert-deftest test-lpe-ng-claude-code-ide-refuses-unsaved-changes ()
-    "A modified buffer of the project is neither saved, tangled, nor published."
+    "A modified buffer of the project is neither saved nor tangled."
     (lpe-ng-test-with-project root
       (let* ((file (lpe-ng-test--write root "a.org" lpe-ng-test--named-block))
              (buffer (find-file-noselect file)))
@@ -591,24 +567,11 @@ for the terminal.
           (goto-char (point-max))
           (insert "unsaved\n"))
         (dolist (call (list #'lpe-ng-claude-code-ide-tangle-project
-                            (lambda () (lpe-ng-claude-code-ide-tangle-project "a.org"))
-                            #'lpe-ng-claude-code-ide-execute-project-blocks
-                            #'lpe-ng-claude-code-ide-publish-project))
+                            (lambda () (lpe-ng-claude-code-ide-tangle-project "a.org"))))
           (should-error (funcall call) :type 'user-error))
         (should (buffer-modified-p buffer))
         (should (equal (f-read-text file) lpe-ng-test--named-block))
         (with-current-buffer buffer (set-buffer-modified-p nil)))))
-
-  (ert-deftest test-lpe-ng-claude-code-ide-publish-project ()
-    "The JSON boolean force is converted before calling the publisher."
-    (lpe-ng-test-with-project root
-      (let (calls)
-        (cl-letf (((symbol-function 'lpe-ng-publish-project)
-                   (lambda (&optional force) (push force calls))))
-          (should (string-match-p "index.html\\'" (lpe-ng-claude-code-ide-publish-project)))
-          (lpe-ng-claude-code-ide-publish-project :json-false)
-          (lpe-ng-claude-code-ide-publish-project t))
-        (should (equal (nreverse calls) '(nil nil t))))))
 #+end_src
 
 ** Snippets

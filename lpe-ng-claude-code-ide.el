@@ -346,41 +346,6 @@ user error if there is no block named NAME."
                  (or lines lpe-ng-claude-code-ide--julia-vterm-default-lines)))))))
 ;; a94d1f6e-2b70-4c38-9e15-c7d03a8b6f24 ends here
 
-;; [[file:lpe-ng-claude-code-ide.org::6de10bca-c583-4842-90be-c15cb4e8244f][6de10bca-c583-4842-90be-c15cb4e8244f]]
-(defun lpe-ng-claude-code-ide-execute-project-blocks ()
-  "Execute all the source blocks of the current project, and save the files.
-Refuse if a buffer of the project has unsaved changes. Return the
-number of executed, failed and skipped blocks, and the error messages."
-  (let ((root (lpe-ng-claude-code-ide--root)))
-    (lpe-ng-claude-code-ide--check-no-modified-buffers root)
-    (let* ((buffers-before (buffer-list))
-           (report (let ((org-confirm-babel-evaluate nil))
-                     (lpe-ng--babel-execute-files
-                      (lpe-ng-files-ext-exclude-path "org")))))
-      (lpe-ng-claude-code-ide--kill-new-buffers buffers-before)
-      (concat
-       (format "%d block(s) executed successfully, %d block(s) with errors, %d block(s) skipped"
-               (plist-get report :success)
-               (plist-get report :errors)
-               (plist-get report :skipped))
-       (when (plist-get report :messages)
-         (concat "\n" (string-join (plist-get report :messages) "\n")))))))
-;; 6de10bca-c583-4842-90be-c15cb4e8244f ends here
-
-;; [[file:lpe-ng-claude-code-ide.org::4e859c88-742f-46c3-927d-6741dae73f0a][4e859c88-742f-46c3-927d-6741dae73f0a]]
-(defun lpe-ng-claude-code-ide-publish-project (&optional force)
-  "Publish the current project to HTML; republish everything if FORCE is true.
-Refuse if a buffer of the project has unsaved changes. Return the path
-of the published index."
-  (let ((root (lpe-ng-claude-code-ide--root)))
-    (lpe-ng-claude-code-ide--check-no-modified-buffers root)
-    (let ((buffers-before (buffer-list)))
-      (lpe-ng-publish-project (lpe-ng-claude-code-ide--json-true-p force))
-      (lpe-ng-claude-code-ide--kill-new-buffers buffers-before)
-      (format "Published %s to %s"
-              root (expand-file-name "index.html" (lpe-ng-publish-dir))))))
-;; 4e859c88-742f-46c3-927d-6741dae73f0a ends here
-
 ;; [[file:lpe-ng-claude-code-ide.org::32b0f764-aa9c-44bc-bbc0-03215d3952ca][32b0f764-aa9c-44bc-bbc0-03215d3952ca]]
 (defun lpe-ng-claude-code-ide--snippet-files ()
   "Return the bundled snippet files, relative to `lpe-ng--snippets-dir'."
@@ -512,17 +477,6 @@ yet. FILE is neither visited nor modified."
                            :description "Number of lines to return from the end of the terminal; 40 if omitted")
                      (list :name "name" :type 'string :optional t
                            :description "Name of a block (value of its #+name: line) whose session is read; the session of the file if omitted")))
-   (list :name "lpe_ng_execute_project_blocks"
-         :function #'lpe-ng-claude-code-ide-execute-project-blocks
-         :category "lpe-ng"
-         :description "Execute ALL the Org Babel source blocks of the current project, without confirmation, and save the files. WARNING: this also runs the blocks with side effects (installation scripts, ...). Prefer lpe_ng_execute_named_block. Result blocks (#+RESULTS:) are skipped. Refuses if a project buffer has unsaved changes. Returns the number of executed, failed and skipped blocks, and the error messages."
-         :args nil)
-   (list :name "lpe_ng_publish_project"
-         :function #'lpe-ng-claude-code-ide-publish-project
-         :category "lpe-ng"
-         :description "Publish the current project to HTML with lpe-ng (org-publish). The sitemap index.org of the project is regenerated. Refuses if a project buffer has unsaved changes. Returns the path of the published index.html."
-         :args (list (list :name "force" :type 'boolean :optional t
-                           :description "If true, republish every file, ignoring timestamps")))
    (list :name "lpe_ng_list_snippets"
          :function #'lpe-ng-claude-code-ide-list-snippets
          :category "lpe-ng"
