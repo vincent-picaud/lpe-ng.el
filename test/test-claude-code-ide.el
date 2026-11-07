@@ -39,14 +39,13 @@ binding of `features' is not seen by `require'."
        (setq features (delq 'claude-code-ide features)))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-setup ()
-  "The eleven tools are declared once, with consistent arities."
+  "The ten tools are declared once, with consistent arities."
   (lpe-ng-test-with-mocked-claude-code-ide
     (let ((names (lpe-ng-claude-code-ide-setup)))
       (should (equal names '("lpe_ng_save_project_buffers"
                              "lpe_ng_revert_project_buffer"
                              "lpe_ng_tangle_project"
                              "lpe_ng_execute_named_block"
-                             "lpe_ng_execute_named_block_unsaved"
                              "lpe_ng_read_buffer"
                              "lpe_ng_read_julia_vterm_buffer"
                              "lpe_ng_execute_project_blocks"
@@ -55,7 +54,7 @@ binding of `features' is not seen by `require'."
                              "lpe_ng_render_snippet")))
       ;; a second call does not duplicate the tools, and keeps the others
       (lpe-ng-claude-code-ide-setup)
-      (should (= (length claude-code-ide-mcp-server-tools) 12))
+      (should (= (length claude-code-ide-mcp-server-tools) 11))
       (should (member (list :name "other_tool") claude-code-ide-mcp-server-tools))
       (dolist (spec (lpe-ng-claude-code-ide--tool-specs))
         (let* ((args (plist-get spec :args))
@@ -222,14 +221,18 @@ binding of `features' is not seen by `require'."
   "A named block of the fake asynchronous language.")
 
 (ert-deftest test-lpe-ng-claude-code-ide-pending-result-keeps-buffer ()
-  "A buffer holding a pending asynchronous result is not killed."
+  "A pending asynchronous result is not saved, and its buffer is not killed."
   (lpe-ng-test-with-project root
     (let ((file (lpe-ng-test--write root "a.org" lpe-ng-test--async-block)))
-      (should (string-match-p "Executing\\.\\.\\. abcd1234"
+      (should (string-match-p "(not saved: asynchronous result.*\nResult:\nExecuting\\.\\.\\. abcd1234"
                               (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk")))
-      (should (find-buffer-visiting file))
-      (should (string-match-p ": Executing\\.\\.\\. abcd1234" (f-read-text file)))
-      (lpe-ng-test--discard-buffer (find-buffer-visiting file)))
+      (let ((buffer (find-buffer-visiting file)))
+        (should buffer)
+        (should (buffer-modified-p buffer))
+        (should (string-match-p ": Executing\\.\\.\\. abcd1234"
+                                (with-current-buffer buffer (buffer-string))))
+        (should (equal (f-read-text file) lpe-ng-test--async-block))
+        (lpe-ng-test--discard-buffer buffer)))
     (let ((file (lpe-ng-test--write root "b.org" lpe-ng-test--async-block)))
       (lpe-ng-claude-code-ide-execute-project-blocks)
       (should (find-buffer-visiting file))
@@ -244,7 +247,6 @@ binding of `features' is not seen by `require'."
       (unwind-protect
           (progn
             (dolist (call (list (lambda () (lpe-ng-claude-code-ide-execute-named-block outside "blk"))
-                                (lambda () (lpe-ng-claude-code-ide-execute-named-block-unsaved outside "blk"))
                                 (lambda () (lpe-ng-claude-code-ide-tangle-project outside))
                                 (lambda () (lpe-ng-claude-code-ide-read-buffer outside))
                                 (lambda () (lpe-ng-claude-code-ide-read-julia-vterm-buffer outside))
@@ -312,7 +314,7 @@ binding of `features' is not seen by `require'."
             ;; modified buffer, file changed on disk: refused, nothing written
             (with-current-buffer buffer (goto-char (point-max)) (insert "mine\n"))
             (lpe-ng-test--change-on-disk file new)
-            (should-error (lpe-ng-claude-code-ide-execute-named-block-unsaved "a.org" "blk")
+            (should-error (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk")
                           :type 'user-error)
             (should (equal (f-read-text file) new))
             (should (buffer-modified-p buffer))
@@ -322,8 +324,8 @@ binding of `features' is not seen by `require'."
             (should (buffer-modified-p buffer)))
         (lpe-ng-test--discard-buffer buffer)))))
 
-(ert-deftest test-lpe-ng-claude-code-ide-execute-named-block-unsaved ()
-  "The result reaches the buffer only; the unsaved changes and point are kept."
+(ert-deftest test-lpe-ng-claude-code-ide-execute-modified-buffer ()
+  "In a modified buffer, the result reaches the buffer only; the changes and point are kept."
   (lpe-ng-test-with-project root
     (let* ((file (lpe-ng-test--write root "a.org" lpe-ng-test--named-block))
            (buffer (find-file-noselect file)))
@@ -334,8 +336,8 @@ binding of `features' is not seen by `require'."
               (insert "unsaved\n")
               (goto-char (point-max)))
             (should (string-match-p
-                     "without saving\\.\nResult:\n3\\'"
-                     (lpe-ng-claude-code-ide-execute-named-block-unsaved "a.org" "blk")))
+                     "(not saved: the buffer had unsaved changes, which are kept)\\.\nResult:\n3\\'"
+                     (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk")))
             (with-current-buffer buffer
               (should (string-match-p "unsaved" (buffer-string)))
               (should (string-match-p "#\\+RESULTS: blk\n: 3" (buffer-string)))
@@ -343,27 +345,9 @@ binding of `features' is not seen by `require'."
               (should (= (point) (point-max))))
             (should (buffer-modified-p buffer))
             (should (equal (f-read-text file) lpe-ng-test--named-block))
-            (should-error (lpe-ng-claude-code-ide-execute-named-block-unsaved "a.org" "missing")
-                          :type 'user-error)
-            (should-error (lpe-ng-claude-code-ide-execute-named-block-unsaved "missing.org" "blk")
+            (should-error (lpe-ng-claude-code-ide-execute-named-block "a.org" "missing")
                           :type 'user-error))
         (lpe-ng-test--discard-buffer buffer)))))
-
-(ert-deftest test-lpe-ng-claude-code-ide-execute-unsaved-keeps-new-buffer ()
-  "A buffer opened by the tool stays open, since it holds the only result."
-  (lpe-ng-test-with-project root
-    (let ((file (lpe-ng-test--write root "a.org" lpe-ng-test--named-block)))
-      (lpe-ng-claude-code-ide-execute-named-block-unsaved "a.org" "blk")
-      (let ((buffer (find-buffer-visiting file)))
-        (unwind-protect
-            (progn
-              (should buffer)
-              (should (buffer-modified-p buffer))
-              (should (equal (f-read-text file) lpe-ng-test--named-block))
-              (let ((answer (lpe-ng-claude-code-ide-read-buffer "a.org")))
-                (should (string-match-p "(unsaved changes):" answer))
-                (should (string-match-p "#\\+RESULTS: blk\n: 3" answer))))
-          (lpe-ng-test--discard-buffer buffer))))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-read-buffer ()
   "The text of the buffer is returned, not the file, and nothing changes."
@@ -515,9 +499,13 @@ binding of `features' is not seen by `require'."
   "The named block is executed, its result returned and saved."
   (lpe-ng-test-with-project root
     (let ((file (lpe-ng-test--write root "a.org" lpe-ng-test--named-block)))
-      (should (string-match-p "Result:\n3\\'"
+      (should (string-match-p "(saved)\\.\nResult:\n3\\'"
                               (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk")))
       (should (string-match-p "#\\+RESULTS: blk\n: 3" (f-read-text file)))
+      (should-not (find-buffer-visiting file))
+      ;; the same result again: the buffer is saved again, or left unmodified
+      (should (string-match-p "(\\(saved\\|nothing to save\\))\\.\nResult:\n3\\'"
+                              (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk")))
       (should-not (find-buffer-visiting file))
       (should-error (lpe-ng-claude-code-ide-execute-named-block "a.org" "missing")
                     :type 'user-error)
@@ -541,7 +529,7 @@ binding of `features' is not seen by `require'."
                             (lpe-ng-claude-code-ide-execute-project-blocks)))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-refuses-unsaved-changes ()
-  "A modified buffer of the project is neither saved nor executed."
+  "A modified buffer of the project is neither saved, tangled, nor published."
   (lpe-ng-test-with-project root
     (let* ((file (lpe-ng-test--write root "a.org" lpe-ng-test--named-block))
            (buffer (find-file-noselect file)))
@@ -551,8 +539,7 @@ binding of `features' is not seen by `require'."
       (dolist (call (list #'lpe-ng-claude-code-ide-tangle-project
                           (lambda () (lpe-ng-claude-code-ide-tangle-project "a.org"))
                           #'lpe-ng-claude-code-ide-execute-project-blocks
-                          #'lpe-ng-claude-code-ide-publish-project
-                          (lambda () (lpe-ng-claude-code-ide-execute-named-block "a.org" "blk"))))
+                          #'lpe-ng-claude-code-ide-publish-project))
         (should-error (funcall call) :type 'user-error))
       (should (buffer-modified-p buffer))
       (should (equal (f-read-text file) lpe-ng-test--named-block))

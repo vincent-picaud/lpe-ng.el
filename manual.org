@@ -308,8 +308,7 @@ them.
 | Tool                                 | Arguments                      | Effect                                                |
 |--------------------------------------+--------------------------------+-------------------------------------------------------|
 | =lpe_ng_tangle_project=              | =file= (optional)              | tangle all the Org files, or only =file=              |
-| =lpe_ng_execute_named_block=         | =file=, =name=                 | execute one named block, save the file                |
-| =lpe_ng_execute_named_block_unsaved= | =file=, =name=                 | execute one named block, without saving               |
+| =lpe_ng_execute_named_block=         | =file=, =name=                 | execute one named block, save only its own result     |
 | =lpe_ng_execute_project_blocks=      | none                           | execute all the blocks of the project, save the files |
 | =lpe_ng_publish_project=             | =force= (optional)             | publish the project to HTML                           |
 | =lpe_ng_list_snippets=               | =mode= (optional)              | list the bundled snippets                             |
@@ -319,21 +318,25 @@ them.
 | =lpe_ng_save_project_buffers=        | =file= (optional)              | save the buffer of =file=, or all modified buffers    |
 | =lpe_ng_revert_project_buffer=       | =file=, =discard=              | discard the unsaved changes of one buffer             |
 
+=lpe_ng_execute_named_block= saves the file only when the run is the
+only change of its buffer: the buffer had no unsaved changes before, and
+the block is synchronous. Otherwise the result is only written to the
+buffer, your unsaved changes are kept, and you decide when to save. The
+answer of the tool says which case applied.
+
 Session blocks (=julia-vterm=) are asynchronous: the tool returns a
 placeholder (=Executing... ID=), and the result replaces it later, in the
-buffer only. With =lpe_ng_execute_named_block=, the placeholder is what
-gets saved, and the buffer is modified again when the result arrives.
-Use =lpe_ng_execute_named_block_unsaved= for these blocks: Claude Code
-follows the run with =lpe_ng_read_julia_vterm_buffer= and reads the
-result with =lpe_ng_read_buffer=, and you decide when to save.
+buffer only, so nothing is saved. Claude Code follows the run with
+=lpe_ng_read_julia_vterm_buffer= and reads the result with
+=lpe_ng_read_buffer=.
 
 All the tools act on the project of the Claude Code session (its
 directory, not the one of the buffer you are in), and protect your work:
 - a file outside the project is refused;
 - a tool that writes to the disk refuses to run when a buffer it would
   touch has unsaved changes, instead of saving them;
-- =lpe_ng_execute_named_block_unsaved= accepts a modified buffer because
-  it writes nothing to the disk; the read tools change nothing;
+- =lpe_ng_execute_named_block= accepts a modified buffer, but then
+  writes nothing to the disk; the read tools change nothing;
 - =lpe_ng_save_project_buffers= is the only tool that saves them, on
   request: the buffer of one file, or all the modified buffers of the
   project;
@@ -354,5 +357,5 @@ directory, not the one of the buffer you are in), and protect your work:
 
 =lpe_ng_execute_project_blocks= runs every block of the project,
 including blocks with side effects (an installation script, for
-instance): run blocks one by one with =lpe_ng_execute_named_block= or
-=lpe_ng_execute_named_block_unsaved= by default.
+instance): run blocks one by one with =lpe_ng_execute_named_block=
+by default.

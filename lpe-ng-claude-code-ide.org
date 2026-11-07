@@ -42,8 +42,7 @@ be in the project.
 | Tool                                 | Arguments                     | Effect                                                |
 |--------------------------------------+-------------------------------+-------------------------------------------------------|
 | =lpe_ng_tangle_project=              | =file= (optional)             | tangle all the Org files, or only =file=              |
-| =lpe_ng_execute_named_block=         | =file=, =name=                | execute one named block, save the file                |
-| =lpe_ng_execute_named_block_unsaved= | =file=, =name=                | execute one named block, without saving               |
+| =lpe_ng_execute_named_block=         | =file=, =name=                | execute one named block, save only its own result     |
 | =lpe_ng_execute_project_blocks=      | none                          | execute all the blocks of the project, save the files |
 | =lpe_ng_publish_project=             | =force= (optional)            | publish the project to HTML                           |
 | =lpe_ng_list_snippets=               | =mode= (optional)             | list the bundled snippets                             |
@@ -58,8 +57,10 @@ Safety rules shared by the tools:
 - the tools that write to the disk refuse to act when a buffer they
   would touch has unsaved changes, and say so; only
   =lpe_ng_save_project_buffers= saves them, and only on request;
-- =lpe_ng_execute_named_block_unsaved= accepts a modified buffer because
-  it writes nothing to the disk; the read tools change nothing;
+- =lpe_ng_execute_named_block= accepts a modified buffer, but then saves
+  nothing: the result stays in the buffer, next to the unsaved changes;
+  it saves the buffer only when the run is the only change, and the
+  block is synchronous; the read tools change nothing;
 - =lpe_ng_revert_project_buffer= discards unsaved changes: it refuses
   unless its argument =discard= is true, which Claude sets only when the
   user has asked to discard them;
@@ -391,12 +392,34 @@ also refuses =:eval query=, which would ask the user. The
 header is read without evaluating the other arguments of the block
 (=:var=, for instance).
 
-For a session block (=julia-vterm=), this tool saves the placeholder
-=Executing... ID=, and the buffer becomes modified again when the result
-arrives: use the tool of the next section for such blocks.
+The tool saves only what the run itself wrote, so that it never saves
+the work of the user without being asked:
+- the buffer had no unsaved changes before the run, and the block is
+  synchronous: the buffer is saved, and the result reaches the disk;
+- the buffer had unsaved changes before the run: they are kept, the
+  result is only written to the buffer, and nothing is saved;
+- the block is asynchronous (a session block, =julia-vterm=): its value
+  is the placeholder =Executing... ID=, and the real result replaces it
+  later, in the buffer only. Saving the placeholder would be useless,
+  and the buffer would become modified again when the result arrives:
+  nothing is saved. The progress of a Julia session is read with
+  =lpe_ng_read_julia_vterm_buffer=, and the result with
+  =lpe_ng_read_buffer=.
+
+The answer says which case applied. A buffer left modified by the run
+stays open, since it holds the result (see
+=lpe-ng-claude-code-ide--killable-p=); its changes are saved or reverted
+by the user, or by =lpe_ng_save_project_buffers= on request. The tool
+still refuses a buffer whose file changed on disk while it has unsaved
+changes: Emacs would ask the user what to do as soon as the result is
+inserted.
 
 #+name: 1e37623f-463d-4926-ac1f-69a9ad6350f6
 #+begin_src emacs-lisp
+  (defconst lpe-ng-claude-code-ide--pending-value-regexp
+    "\\`Executing\\.\\.\\. "
+    "Regexp of the value an asynchronous session block returns at once.")
+
   (defun lpe-ng-claude-code-ide--execute-block-here (name path)
     "Execute the source block named NAME in the current buffer, visiting PATH.
   Return the result of the block. Signal a user error if there is no such
@@ -414,54 +437,30 @@ arrives: use the tool of the next section for such blocks.
         (org-babel-execute-src-block))))
 
   (defun lpe-ng-claude-code-ide-execute-named-block (file name)
-    "Execute the source block named NAME in the Org FILE, and save FILE.
-  FILE is relative to the project root, or absolute. Refuse if FILE has
-  unsaved changes. Return the result of the block, which is a placeholder
-  for an asynchronous session block."
+    "Execute the source block named NAME in the Org FILE, and return its value.
+  FILE is relative to the project root, or absolute. The buffer of FILE is
+  saved only if it had no unsaved changes before the run and the block is
+  synchronous; otherwise the result is only written to the buffer, and the
+  unsaved changes are kept. The answer says whether the buffer was saved.
+  The value is a placeholder for an asynchronous session block."
     (let ((path (lpe-ng-claude-code-ide--expand file)))
       (lpe-ng-claude-code-ide--call-in-file-buffer
        path
        (lambda ()
-         (let ((result (lpe-ng-claude-code-ide--execute-block-here name path)))
-           (when (buffer-modified-p)
-             (save-buffer))
-           (format "Executed block %s in %s.\nResult:\n%s" name path result)))
-       :refuse-modified t)))
-#+end_src
-
-*** Execute one named block without saving
-
-A session block (=julia-vterm=, for instance) is asynchronous:
-=org-babel-execute-src-block= returns at once, with a placeholder
-(=Executing... ID=) written under =#+RESULTS:=, and the real result
-replaces it later, in the buffer only. So the tool above saves the
-placeholder, and the buffer becomes modified again when the result
-arrives; the next call is then refused.
-
-This tool saves nothing and accepts a modified buffer: the result stays
-in the buffer, next to the unsaved changes of the user, until someone
-saves or reverts it. A buffer modified by the execution stays open,
-since it holds the result. The result is read with
-=lpe_ng_read_buffer=, and the progress of a Julia session with
-=lpe_ng_read_julia_vterm_buffer=. The tool still refuses a buffer whose
-file changed on disk while it has unsaved changes: Emacs would ask the
-user what to do as soon as the result is inserted.
-
-#+name: 7c2e94a1-5d3f-4b86-a0c7-e16f8b3d2c59
-#+begin_src emacs-lisp
-  (defun lpe-ng-claude-code-ide-execute-named-block-unsaved (file name)
-    "Execute the source block named NAME in the Org FILE, without saving FILE.
-  FILE is relative to the project root, or absolute. The buffer of FILE may
-  have unsaved changes: they are kept, and the result is only written to
-  the buffer. Return the value of the block, which is a placeholder for an
-  asynchronous session block."
-    (let ((path (lpe-ng-claude-code-ide--expand file)))
-      (lpe-ng-claude-code-ide--call-in-file-buffer
-       path
-       (lambda ()
-         (format "Executed block %s in %s, without saving.\nResult:\n%s"
-                 name path
-                 (lpe-ng-claude-code-ide--execute-block-here name path))))))
+         (let* ((modified-before (buffer-modified-p))
+                (result (lpe-ng-claude-code-ide--execute-block-here name path))
+                (status
+                 (cond (modified-before
+                        "not saved: the buffer had unsaved changes, which are kept")
+                       ((string-match-p lpe-ng-claude-code-ide--pending-value-regexp
+                                        (format "%s" result))
+                        "not saved: asynchronous result, written later to the buffer")
+                       ((buffer-modified-p)
+                        (save-buffer)
+                        "saved")
+                       (t "nothing to save"))))
+           (format "Executed block %s in %s (%s).\nResult:\n%s"
+                   name path status result))))))
 #+end_src
 
 *** Read a buffer
@@ -729,15 +728,7 @@ not a constant, so that the tests can check it without
      (list :name "lpe_ng_execute_named_block"
            :function #'lpe-ng-claude-code-ide-execute-named-block
            :category "lpe-ng"
-           :description "Execute ONE named Org Babel source block (its #+name:) in an Org file of the current project, without confirmation, and save the file. Use it for synchronous blocks (emacs-lisp, sh, julia without session, ...). For session blocks (julia-vterm), use lpe_ng_execute_named_block_unsaved instead: this tool would only save the placeholder Executing... ID. Refuses if the file has unsaved changes, and if the :eval header of the block forbids the evaluation (no, never, query). Returns the result of the block."
-           :args (list (list :name "file" :type 'string
-                             :description "Org file, relative to the project root or absolute")
-                       (list :name "name" :type 'string
-                             :description "Name of the block (value of its #+name: line)")))
-     (list :name "lpe_ng_execute_named_block_unsaved"
-           :function #'lpe-ng-claude-code-ide-execute-named-block-unsaved
-           :category "lpe-ng"
-           :description "Execute ONE named Org Babel source block in an Org file of the current project, without confirmation and WITHOUT saving: the result is only written to the buffer, and the file on disk is unchanged. Accepts a buffer with unsaved changes, which are kept. Prefer it for session blocks (julia-vterm): they are asynchronous, the tool returns a placeholder (Executing... ID), and the result replaces it later in the buffer. Read the result with lpe_ng_read_buffer, and the progress with lpe_ng_read_julia_vterm_buffer. Returns the value of the block."
+           :description "Execute ONE named Org Babel source block (its #+name:) in an Org file of the current project, without confirmation. The file is saved only when its buffer had no unsaved changes before the run and the block is synchronous: the user's unsaved changes are kept and never saved, and the result then stays in the buffer only. Session blocks (julia-vterm) are asynchronous: the tool returns a placeholder (Executing... ID) and saves nothing; the result replaces the placeholder later, in the buffer. Follow the progress with lpe_ng_read_julia_vterm_buffer and read the result with lpe_ng_read_buffer. Refuses if the :eval header of the block forbids the evaluation (no, never, query). Returns the value of the block, and says whether the file was saved."
            :args (list (list :name "file" :type 'string
                              :description "Org file, relative to the project root or absolute")
                        (list :name "name" :type 'string
@@ -879,7 +870,6 @@ functions, which the tests check.
 | =lpe_ng_render_snippet=         | =lpe-ng-claude-code-ide-render-snippet=        |
 | =lpe_ng_save_project_buffers=   | =lpe-ng-claude-code-ide-save-project-buffers=  |
 | =lpe_ng_revert_project_buffer=  | =lpe-ng-claude-code-ide-revert-project-buffer= |
-| =lpe_ng_execute_named_block_unsaved= | =lpe-ng-claude-code-ide-execute-named-block-unsaved= |
 | =lpe_ng_read_buffer=            | =lpe-ng-claude-code-ide-read-buffer=           |
 | =lpe_ng_read_julia_vterm_buffer= | =lpe-ng-claude-code-ide-read-julia-vterm-buffer= |
 | Unsaved changes protection      | =lpe-ng-claude-code-ide--check-no-modified-buffers=, =lpe-ng-claude-code-ide--call-in-file-buffer=, =lpe-ng-claude-code-ide--check-not-stale= |

@@ -234,6 +234,10 @@ FILE is checked. Return a summary."
 ;; 23e905da-52c0-4f21-89fc-a5900acf1692 ends here
 
 ;; [[file:lpe-ng-claude-code-ide.org::1e37623f-463d-4926-ac1f-69a9ad6350f6][1e37623f-463d-4926-ac1f-69a9ad6350f6]]
+(defconst lpe-ng-claude-code-ide--pending-value-regexp
+  "\\`Executing\\.\\.\\. "
+  "Regexp of the value an asynchronous session block returns at once.")
+
 (defun lpe-ng-claude-code-ide--execute-block-here (name path)
   "Execute the source block named NAME in the current buffer, visiting PATH.
 Return the result of the block. Signal a user error if there is no such
@@ -251,36 +255,31 @@ block, or if its :eval header forbids the evaluation."
       (org-babel-execute-src-block))))
 
 (defun lpe-ng-claude-code-ide-execute-named-block (file name)
-  "Execute the source block named NAME in the Org FILE, and save FILE.
-FILE is relative to the project root, or absolute. Refuse if FILE has
-unsaved changes. Return the result of the block, which is a placeholder
-for an asynchronous session block."
+  "Execute the source block named NAME in the Org FILE, and return its value.
+FILE is relative to the project root, or absolute. The buffer of FILE is
+saved only if it had no unsaved changes before the run and the block is
+synchronous; otherwise the result is only written to the buffer, and the
+unsaved changes are kept. The answer says whether the buffer was saved.
+The value is a placeholder for an asynchronous session block."
   (let ((path (lpe-ng-claude-code-ide--expand file)))
     (lpe-ng-claude-code-ide--call-in-file-buffer
      path
      (lambda ()
-       (let ((result (lpe-ng-claude-code-ide--execute-block-here name path)))
-         (when (buffer-modified-p)
-           (save-buffer))
-         (format "Executed block %s in %s.\nResult:\n%s" name path result)))
-     :refuse-modified t)))
+       (let* ((modified-before (buffer-modified-p))
+              (result (lpe-ng-claude-code-ide--execute-block-here name path))
+              (status
+               (cond (modified-before
+                      "not saved: the buffer had unsaved changes, which are kept")
+                     ((string-match-p lpe-ng-claude-code-ide--pending-value-regexp
+                                      (format "%s" result))
+                      "not saved: asynchronous result, written later to the buffer")
+                     ((buffer-modified-p)
+                      (save-buffer)
+                      "saved")
+                     (t "nothing to save"))))
+         (format "Executed block %s in %s (%s).\nResult:\n%s"
+                 name path status result))))))
 ;; 1e37623f-463d-4926-ac1f-69a9ad6350f6 ends here
-
-;; [[file:lpe-ng-claude-code-ide.org::7c2e94a1-5d3f-4b86-a0c7-e16f8b3d2c59][7c2e94a1-5d3f-4b86-a0c7-e16f8b3d2c59]]
-(defun lpe-ng-claude-code-ide-execute-named-block-unsaved (file name)
-  "Execute the source block named NAME in the Org FILE, without saving FILE.
-FILE is relative to the project root, or absolute. The buffer of FILE may
-have unsaved changes: they are kept, and the result is only written to
-the buffer. Return the value of the block, which is a placeholder for an
-asynchronous session block."
-  (let ((path (lpe-ng-claude-code-ide--expand file)))
-    (lpe-ng-claude-code-ide--call-in-file-buffer
-     path
-     (lambda ()
-       (format "Executed block %s in %s, without saving.\nResult:\n%s"
-               name path
-               (lpe-ng-claude-code-ide--execute-block-here name path))))))
-;; 7c2e94a1-5d3f-4b86-a0c7-e16f8b3d2c59 ends here
 
 ;; [[file:lpe-ng-claude-code-ide.org::a94d1f6e-2b70-4c38-9e15-c7d03a8b6f24][a94d1f6e-2b70-4c38-9e15-c7d03a8b6f24]]
 (defconst lpe-ng-claude-code-ide--julia-vterm-default-lines 40
@@ -490,15 +489,7 @@ yet. FILE is neither visited nor modified."
    (list :name "lpe_ng_execute_named_block"
          :function #'lpe-ng-claude-code-ide-execute-named-block
          :category "lpe-ng"
-         :description "Execute ONE named Org Babel source block (its #+name:) in an Org file of the current project, without confirmation, and save the file. Use it for synchronous blocks (emacs-lisp, sh, julia without session, ...). For session blocks (julia-vterm), use lpe_ng_execute_named_block_unsaved instead: this tool would only save the placeholder Executing... ID. Refuses if the file has unsaved changes, and if the :eval header of the block forbids the evaluation (no, never, query). Returns the result of the block."
-         :args (list (list :name "file" :type 'string
-                           :description "Org file, relative to the project root or absolute")
-                     (list :name "name" :type 'string
-                           :description "Name of the block (value of its #+name: line)")))
-   (list :name "lpe_ng_execute_named_block_unsaved"
-         :function #'lpe-ng-claude-code-ide-execute-named-block-unsaved
-         :category "lpe-ng"
-         :description "Execute ONE named Org Babel source block in an Org file of the current project, without confirmation and WITHOUT saving: the result is only written to the buffer, and the file on disk is unchanged. Accepts a buffer with unsaved changes, which are kept. Prefer it for session blocks (julia-vterm): they are asynchronous, the tool returns a placeholder (Executing... ID), and the result replaces it later in the buffer. Read the result with lpe_ng_read_buffer, and the progress with lpe_ng_read_julia_vterm_buffer. Returns the value of the block."
+         :description "Execute ONE named Org Babel source block (its #+name:) in an Org file of the current project, without confirmation. The file is saved only when its buffer had no unsaved changes before the run and the block is synchronous: the user's unsaved changes are kept and never saved, and the result then stays in the buffer only. Session blocks (julia-vterm) are asynchronous: the tool returns a placeholder (Executing... ID) and saves nothing; the result replaces the placeholder later, in the buffer. Follow the progress with lpe_ng_read_julia_vterm_buffer and read the result with lpe_ng_read_buffer. Refuses if the :eval header of the block forbids the evaluation (no, never, query). Returns the value of the block, and says whether the file was saved."
          :args (list (list :name "file" :type 'string
                            :description "Org file, relative to the project root or absolute")
                      (list :name "name" :type 'string

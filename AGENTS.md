@@ -41,6 +41,13 @@ Goal: clean up and transfer the functionalities of `lpe.el` (see `lpe.org`) to `
 - **Next**: transfer and clean the functionalities of `lpe.el`
 - **TODO**: replace `f.el` functions with native Emacs functions where possible
 
+## Consistency with the Claude rules (`~/GitHub/Claude/`)
+- The user's Claude Code rules describe the MCP tools of this package in ONE place: section "8. Outils lpe-ng" of `~/GitHub/Claude/rules/org-mode.md` (in French). The other rule files do not name the tools; they refer to that section.
+- Keep that section consistent with `lpe-ng-claude-code-ide.org`. Any change to the tools (one added, removed or renamed, an argument changed, or a behavior the rules rely on: what is saved, what is refused, what needs the user's request) updates that section in the same piece of work. The same holds for the snippets named in section 3 of that file.
+- This rule is the permission to edit that section, and only that section, from this repository. A change needed elsewhere in `~/GitHub/Claude/` is reported to the user instead.
+- `~/GitHub/Claude/` is a separate repository, written in French: commit there only on request, separately, with a French commit message. Its `.md` files are tangled from `.org` sources: edit the block of `rules/org-mode.org`, and make the same change in `rules/org-mode.md`, since the `lpe_ng_*` tools of a session in this repository cannot tangle a file outside it. Tell the user, who can retangle there to check that nothing differs.
+- Report the update of the rules in the summary of the work.
+
 ## Tool Use (for AI agents)
 - Make exactly one tool call per response.
 - Wait for its result, inspect it, and only then make the next call.
