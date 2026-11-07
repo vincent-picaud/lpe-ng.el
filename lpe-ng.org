@@ -1207,14 +1207,48 @@ Open the =index.html= page of the published project in a browser.
 This function allows to display or kill an existing buffer associated
 to the current julia-vterm session.
 
+The session is searched in this order:
+1. when point is in a =julia-vterm= source block, the session of that
+   block: its own =:session= header (=#+begin_src julia-vterm :session
+   another=), or what it inherits;
+2. the =:session= of the =header-args:julia-vterm= or =header-args=
+   properties;
+3. =main=.
+
+The blank lines after a block are not part of it, although
+=org-element-context= says so. =none= is the default of
+=org-babel-default-header-args=, and means that the block does not name
+a session.
+
 #+name: 39d6b1a6-03a0-4b02-863d-4050f850b4e9
 #+begin_src emacs-lisp
+  (defun lpe-ng--julia-vterm-block-session ()
+    "Return the session of the julia-vterm source block at point, as a string.
+  Return nil when point is not in such a block, or when the block names no
+  session. A Lisp :session is evaluated; the other header arguments of the
+  block, such as :var, are not."
+    (let ((datum (org-element-context)))
+      (when (and (memq (org-element-type datum) '(src-block inline-src-block))
+                 (<= (point)
+                     (save-excursion
+                       (goto-char (org-element-property :end datum))
+                       (skip-chars-backward " \t\r\n")
+                       (point))))
+        (let ((info (org-babel-get-src-block-info t datum)))
+          (when (equal (car info) "julia-vterm")
+            (let* ((raw (cdr (assq :session (nth 2 info))))
+                   (session (if (stringp raw) (org-babel-read raw) raw)))
+              (unless (member session '(nil "none"))
+                (format "%s" session))))))))
+
   (defun lpe-ng--find-julia-vterm-buffer ()
-    "Returns julia-vterm buffer for current buffer :session.
-  If no :session found try with \"*julia:main*\".
+    "Returns julia-vterm buffer for the session at point.
+  The session is the one of the julia-vterm block at point, if any, else
+  the :session of the file. If no :session found try with \"*julia:main*\".
   If the buffer does not exist returns nil"
     (when (derived-mode-p 'org-mode)
-      (let ((julia-vterm-buffer (or (lpe-ng--org-entry-get "header-args:julia-vterm" :session)
+      (let ((julia-vterm-buffer (or (lpe-ng--julia-vterm-block-session)
+                                    (lpe-ng--org-entry-get "header-args:julia-vterm" :session)
   				  (lpe-ng--org-entry-get "header-args" :session))))
         (unless julia-vterm-buffer
   	(setq julia-vterm-buffer "main"))

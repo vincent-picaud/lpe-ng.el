@@ -39,7 +39,7 @@ binding of `features' is not seen by `require'."
        (setq features (delq 'claude-code-ide features)))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-setup ()
-  "The nine tools are declared once, with consistent arities."
+  "The twelve tools are declared once, with consistent arities."
   (lpe-ng-test-with-mocked-claude-code-ide
     (let ((names (lpe-ng-claude-code-ide-setup)))
       (should (equal names '("lpe_ng_save_project_buffers"
@@ -47,13 +47,16 @@ binding of `features' is not seen by `require'."
                              "lpe_ng_revert_project_buffer"
                              "lpe_ng_tangle_project"
                              "lpe_ng_execute_named_block"
+                             "lpe_ng_execute_named_block_unsaved"
+                             "lpe_ng_read_buffer"
+                             "lpe_ng_read_julia_vterm_buffer"
                              "lpe_ng_execute_project_blocks"
                              "lpe_ng_publish_project"
                              "lpe_ng_list_snippets"
                              "lpe_ng_render_snippet")))
       ;; a second call does not duplicate the tools, and keeps the others
       (lpe-ng-claude-code-ide-setup)
-      (should (= (length claude-code-ide-mcp-server-tools) 10))
+      (should (= (length claude-code-ide-mcp-server-tools) 13))
       (should (member (list :name "other_tool") claude-code-ide-mcp-server-tools))
       (dolist (spec (lpe-ng-claude-code-ide--tool-specs))
         (let* ((args (plist-get spec :args))
@@ -136,6 +139,160 @@ binding of `features' is not seen by `require'."
             (should-not (string-match-p "Changed" (f-read (f-join root "a.org")))))
         (kill-buffer buf)))))
 ;; 5f0b7c2e-9a14-4d68-a3e1-8c2d6b9f0e57 ends here
+
+;; [[file:test-claude-code-ide.org::3b8f6d10-c47e-4a92-85d1-f02e9a7b6c34][3b8f6d10-c47e-4a92-85d1-f02e9a7b6c34]]
+(defun lpe-ng-test--discard-buffer (buffer)
+  "Kill BUFFER if it is live, without saving it."
+  (when (buffer-live-p buffer)
+    (with-current-buffer buffer (set-buffer-modified-p nil))
+    (kill-buffer buffer)))
+
+(ert-deftest test-lpe-ng-claude-code-ide-execute-named-block-unsaved ()
+  "The result reaches the buffer only; the unsaved changes and point are kept."
+  (lpe-ng-test-with-project root
+    (let* ((file (lpe-ng-test--write root "a.org" lpe-ng-test--named-block))
+           (buffer (find-file-noselect file)))
+      (unwind-protect
+          (progn
+            (with-current-buffer buffer
+              (goto-char (point-max))
+              (insert "unsaved\n")
+              (goto-char (point-max)))
+            (should (string-match-p
+                     "without saving\\.\nResult:\n3\\'"
+                     (lpe-ng-claude-code-ide-execute-named-block-unsaved "a.org" "blk")))
+            (with-current-buffer buffer
+              (should (string-match-p "unsaved" (buffer-string)))
+              (should (string-match-p "#\\+RESULTS: blk\n: 3" (buffer-string)))
+              ;; point stays at the end of the buffer, not on the block
+              (should (= (point) (point-max))))
+            (should (buffer-modified-p buffer))
+            (should (equal (f-read-text file) lpe-ng-test--named-block))
+            (should-error (lpe-ng-claude-code-ide-execute-named-block-unsaved "a.org" "missing")
+                          :type 'user-error)
+            (should-error (lpe-ng-claude-code-ide-execute-named-block-unsaved "missing.org" "blk")
+                          :type 'user-error))
+        (lpe-ng-test--discard-buffer buffer)))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-execute-unsaved-keeps-new-buffer ()
+  "A buffer opened by the tool stays open, since it holds the only result."
+  (lpe-ng-test-with-project root
+    (let ((file (lpe-ng-test--write root "a.org" lpe-ng-test--named-block)))
+      (lpe-ng-claude-code-ide-execute-named-block-unsaved "a.org" "blk")
+      (let ((buffer (find-buffer-visiting file)))
+        (unwind-protect
+            (progn
+              (should buffer)
+              (should (buffer-modified-p buffer))
+              (should (equal (f-read-text file) lpe-ng-test--named-block))
+              (let ((answer (lpe-ng-claude-code-ide-read-buffer "a.org")))
+                (should (string-match-p "(unsaved changes):" answer))
+                (should (string-match-p "#\\+RESULTS: blk\n: 3" answer))))
+          (lpe-ng-test--discard-buffer buffer))))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-read-buffer ()
+  "The text of the buffer is returned, not the file, and nothing changes."
+  (lpe-ng-test-with-project root
+    (let* ((file (lpe-ng-test--write root "a.org" "one\ntwo\nthree\n"))
+           (buffer nil))
+      (should (string-match-p "\\`No buffer visits .*a\\.org"
+                              (lpe-ng-claude-code-ide-read-buffer "a.org")))
+      (should-not (find-buffer-visiting file))
+      (setq buffer (find-file-noselect file))
+      (unwind-protect
+          (progn
+            (should (string-match-p "(no unsaved changes):\none\ntwo\nthree\n\\'"
+                                    (lpe-ng-claude-code-ide-read-buffer "a.org")))
+            (with-current-buffer buffer
+              (goto-char (point-max))
+              (insert "four\n"))
+            (should (string-match-p "(unsaved changes):\none\ntwo\nthree\nfour\n\\'"
+                                    (lpe-ng-claude-code-ide-read-buffer "a.org")))
+            (should (string-match-p "(unsaved changes):\nthree\nfour\\'"
+                                    (lpe-ng-claude-code-ide-read-buffer "a.org" 2)))
+            (should (string-match-p ":\none\ntwo\nthree\nfour\\'"
+                                    (lpe-ng-claude-code-ide-read-buffer "a.org" 100)))
+            (should-error (lpe-ng-claude-code-ide-read-buffer "a.org" 0)
+                          :type 'user-error)
+            (should (buffer-modified-p buffer))
+            (should (equal (f-read-text file) "one\ntwo\nthree\n")))
+        (lpe-ng-test--discard-buffer buffer)))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-read-julia-vterm-buffer ()
+  "The terminal of the session of the file is found, as for the popup."
+  (lpe-ng-test-with-project root
+    (let ((file (lpe-ng-test--write
+                 root "a.org"
+                 "#+property: header-args:julia-vterm :session sess\n\n* Title\n"))
+          (terminal (get-buffer-create "*julia:sess*")))
+      (unwind-protect
+          (progn
+            (with-current-buffer terminal
+              (dotimes (i 50) (insert (format "line %d\n" i)))
+              (insert "\n\n"))
+            (let ((answer (lpe-ng-claude-code-ide-read-julia-vterm-buffer "a.org")))
+              (should (string-match-p "\\`Buffer \\*julia:sess\\*:\nline 10\n" answer))
+              (should (string-match-p "\nline 49\\'" answer)))
+            (should (string-match-p ":\nline 48\nline 49\\'"
+                                    (lpe-ng-claude-code-ide-read-julia-vterm-buffer "a.org" 2)))
+            ;; the Org buffer opened to read the session is closed again
+            (should-not (find-buffer-visiting file))
+            ;; a modified Org buffer is accepted, and left as it is
+            (let ((buffer (find-file-noselect file)))
+              (unwind-protect
+                  (progn
+                    (with-current-buffer buffer
+                      (goto-char (point-max))
+                      (insert "unsaved\n"))
+                    (should (string-match-p
+                             "line 49"
+                             (lpe-ng-claude-code-ide-read-julia-vterm-buffer "a.org")))
+                    (should (buffer-modified-p buffer)))
+                (lpe-ng-test--discard-buffer buffer))))
+        (kill-buffer terminal))
+      (should (string-match-p "\\`No julia-vterm buffer for .*a\\.org"
+                              (lpe-ng-claude-code-ide-read-julia-vterm-buffer "a.org"))))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-read-julia-vterm-block-session ()
+  "With a block name, the session of that block is read; without, the one of the file."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "a.org"
+                        (concat "#+property: header-args:julia-vterm :session from_file\n\n"
+                                "#+name: own\n"
+                                "#+begin_src julia-vterm :session from_block\n"
+                                "  1\n"
+                                "#+end_src\n"))
+    (let ((from-file (get-buffer-create "*julia:from_file*"))
+          (from-block (get-buffer-create "*julia:from_block*")))
+      (unwind-protect
+          (progn
+            (should (string-match-p "\\`Buffer \\*julia:from_file\\*"
+                                    (lpe-ng-claude-code-ide-read-julia-vterm-buffer "a.org")))
+            (should (string-match-p "\\`Buffer \\*julia:from_block\\*"
+                                    (lpe-ng-claude-code-ide-read-julia-vterm-buffer "a.org" nil "own")))
+            (should-error (lpe-ng-claude-code-ide-read-julia-vterm-buffer "a.org" nil "missing")
+                          :type 'user-error))
+        (kill-buffer from-file)
+        (kill-buffer from-block)))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-read-julia-vterm-session-forms ()
+  "Without :session, the session is main; a Lisp :session is evaluated in the file."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "plain.org" "* Title\n")
+    (lpe-ng-test--write root "lisp.org"
+                        (concat "#+property: header-args:julia-vterm "
+                                ":session (f-base (buffer-file-name))\n\n* Title\n"))
+    (let ((main (get-buffer-create "*julia:main*"))
+          (named (get-buffer-create "*julia:lisp*")))
+      (unwind-protect
+          (progn
+            (should (string-match-p "\\`Buffer \\*julia:main\\*"
+                                    (lpe-ng-claude-code-ide-read-julia-vterm-buffer "plain.org")))
+            (should (string-match-p "\\`Buffer \\*julia:lisp\\*"
+                                    (lpe-ng-claude-code-ide-read-julia-vterm-buffer "lisp.org"))))
+        (kill-buffer main)
+        (kill-buffer named)))))
+;; 3b8f6d10-c47e-4a92-85d1-f02e9a7b6c34 ends here
 
 ;; [[file:test-claude-code-ide.org::ee8dc1b5-4462-4396-896d-c341f7c07c8d][ee8dc1b5-4462-4396-896d-c341f7c07c8d]]
 (defconst lpe-ng-test--named-block

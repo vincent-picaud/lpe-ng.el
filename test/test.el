@@ -410,6 +410,103 @@
             (should (eq (lpe-ng--find-julia-vterm-buffer) buf)))
         (kill-buffer buf)))))
 
+(defconst lpe-ng-test--session-blocks
+  (concat "#+property: header-args:julia-vterm :session from_file\n"
+          "\nBefore.\n\n"
+          "#+begin_src julia-vterm :session from_block\n"
+          "  own_session\n"
+          "#+end_src\n"
+          "\n\n"
+          "After.\n\n"
+          "#+begin_src julia-vterm\n"
+          "  inherited_session\n"
+          "#+end_src\n\n"
+          "#+begin_src emacs-lisp :session other_language\n"
+          "  other_language_block\n"
+          "#+end_src\n\n"
+          "#+begin_src julia-vterm :session (concat \"from_\" \"lisp\") :var x=(error \"evaluated\")\n"
+          "  lisp_session\n"
+          "#+end_src\n")
+  "Blocks with their own session, in a file with a session of its own.")
+
+(defmacro lpe-ng-test-with-session-buffers (names &rest body)
+  "Run BODY in an Org buffer holding `lpe-ng-test--session-blocks'.
+A terminal buffer *julia:NAME* exists for each of NAMES meanwhile."
+  (declare (indent 1))
+  `(let ((terminals (mapcar (lambda (name) (get-buffer-create (format "*julia:%s*" name)))
+                            ,names)))
+     (unwind-protect
+         (with-temp-buffer
+           (insert lpe-ng-test--session-blocks)
+           (org-mode)
+           ,@body)
+       (mapc #'kill-buffer (cl-remove-if-not #'buffer-live-p terminals)))))
+
+(defun lpe-ng-test--session-name-at (regexp)
+  "Return the name of the julia-vterm buffer found at the match of REGEXP."
+  (goto-char (point-min))
+  (re-search-forward regexp)
+  (let ((buffer (lpe-ng--find-julia-vterm-buffer)))
+    (and buffer (buffer-name buffer))))
+
+(ert-deftest test-lpe-ng--find-julia-vterm-buffer-block-session ()
+  "The session follows the position of point in the buffer."
+  (lpe-ng-test-with-session-buffers '("from_file" "from_block" "from_lisp" "main")
+    ;; in the block, on the #+begin_src line and on the #+end_src line
+    (should (equal (lpe-ng-test--session-name-at "own_session") "*julia:from_block*"))
+    (should (equal (lpe-ng-test--session-name-at ":session from_block") "*julia:from_block*"))
+    (re-search-forward "#\\+end_src")
+    (should (equal (buffer-name (lpe-ng--find-julia-vterm-buffer)) "*julia:from_block*"))
+    ;; on the blank line just after the block: back to the file
+    (forward-line 1)
+    (should (looking-at-p "$"))
+    (should (equal (buffer-name (lpe-ng--find-julia-vterm-buffer)) "*julia:from_file*"))
+    ;; outside any block
+    (should (equal (lpe-ng-test--session-name-at "Before") "*julia:from_file*"))
+    (should (equal (lpe-ng-test--session-name-at "After") "*julia:from_file*"))
+    ;; a block without :session inherits the session of the file
+    (should (equal (lpe-ng-test--session-name-at "inherited_session") "*julia:from_file*"))
+    ;; the :session of a block of another language does not count
+    (should (equal (lpe-ng-test--session-name-at "other_language_block") "*julia:from_file*"))
+    ;; a Lisp :session is evaluated, and the :var of the block is not
+    (should (equal (lpe-ng-test--session-name-at "lisp_session") "*julia:from_lisp*"))))
+
+(ert-deftest test-lpe-ng--find-julia-vterm-buffer-block-without-session ()
+  "Without any :session, a julia-vterm block uses main, not the \"none\" default."
+  (let ((main (get-buffer-create "*julia:main*")))
+    (unwind-protect
+        (with-temp-buffer
+          (insert "#+begin_src julia-vterm\n  code\n#+end_src\n")
+          (org-mode)
+          (goto-char (point-min))
+          (search-forward "code")
+          (should (eq (lpe-ng--find-julia-vterm-buffer) main)))
+      (kill-buffer main))))
+
+(ert-deftest test-lpe-ng--find-julia-vterm-buffer-block-session-not-started ()
+  "A block whose session has no buffer gives nil, not the buffer of the file."
+  (lpe-ng-test-with-session-buffers '("from_file")
+    (should-not (lpe-ng-test--session-name-at "own_session"))))
+
+(ert-deftest test-lpe-ng-kill-julia-vterm-block-session ()
+  "The buffer of the session of the block at point is killed, and only it."
+  (lpe-ng-test-with-session-buffers '("from_file" "from_block")
+    (goto-char (point-min))
+    (search-forward "own_session")
+    (lpe-ng-kill-julia-vterm)
+    (should-not (get-buffer "*julia:from_block*"))
+    (should (get-buffer "*julia:from_file*"))))
+
+(ert-deftest test-lpe-ng-popup-julia-vterm-block-session ()
+  "The buffer of the session of the block at point is displayed."
+  (lpe-ng-test-with-session-buffers '("from_file" "from_block")
+    (goto-char (point-min))
+    (search-forward "own_session")
+    (let ((current-prefix-arg '(4)))
+      (lpe-ng-popup-julia-vterm))
+    (should (get-buffer-window "*julia:from_block*"))
+    (should-not (get-buffer-window "*julia:from_file*"))))
+
 (ert-deftest test-lpe-ng-popup-julia-vterm-prefix-keeps-window ()
   "With a prefix argument, the julia-vterm buffer is displayed but the current window stays selected."
   (let ((buf (get-buffer-create "*julia:main*"))

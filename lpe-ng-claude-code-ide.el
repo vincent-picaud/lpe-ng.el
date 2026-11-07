@@ -22,6 +22,7 @@
 ;;; Code:
 (require 'lpe-ng)
 (require 'cl-lib)
+(require 'subr-x)
 (require 'ob-core)
 
 ;; Defined by the optional package claude-code-ide, which is NOT loaded
@@ -77,6 +78,22 @@ Signal a user error if PATH is already visited by a modified buffer."
                      ,path))
        (unwind-protect
            (with-current-buffer ,buffer ,@body)
+         (unless (or ,was-open (buffer-modified-p ,buffer))
+           (kill-buffer ,buffer))))))
+
+(defmacro lpe-ng-claude-code-ide--with-file-buffer-allow-modified (path &rest body)
+  "Run BODY in a buffer visiting PATH, even if that buffer is modified.
+Point is restored. The buffer is killed afterwards only if it was not
+open and is not modified. BODY must not save the buffer: this macro is
+for the tools that leave the unsaved changes of the user alone."
+  (declare (indent 1))
+  (let ((was-open (make-symbol "was-open"))
+        (buffer (make-symbol "buffer")))
+    `(let* ((,was-open (find-buffer-visiting ,path))
+            (,buffer (or ,was-open (find-file-noselect ,path))))
+       (unwind-protect
+           (with-current-buffer ,buffer
+             (save-excursion ,@body))
          (unless (or ,was-open (buffer-modified-p ,buffer))
            (kill-buffer ,buffer))))))
 ;; 2ccf81c8-688c-4f9b-8004-fb1e93050a82 ends here
@@ -171,22 +188,102 @@ FILE is checked. Return a summary."
 ;; 23e905da-52c0-4f21-89fc-a5900acf1692 ends here
 
 ;; [[file:lpe-ng-claude-code-ide.org::1e37623f-463d-4926-ac1f-69a9ad6350f6][1e37623f-463d-4926-ac1f-69a9ad6350f6]]
+(defun lpe-ng-claude-code-ide--execute-block-here (name path)
+  "Execute the source block named NAME in the current buffer, visiting PATH.
+Return the result of the block. Signal a user error if there is no such
+block."
+  (let ((position (org-babel-find-named-block name)))
+    (unless position
+      (user-error "No source block named %s in %s" name path))
+    (goto-char position)
+    (let ((org-confirm-babel-evaluate nil))
+      (org-babel-execute-src-block))))
+
 (defun lpe-ng-claude-code-ide-execute-named-block (file name)
   "Execute the source block named NAME in the Org FILE, and save FILE.
 FILE is relative to the project root, or absolute. Refuse if FILE has
 unsaved changes. Return the result of the block."
   (let ((path (lpe-ng-claude-code-ide--expand file)))
     (lpe-ng-claude-code-ide--with-file-buffer path
-      (let ((position (org-babel-find-named-block name)))
-        (unless position
-          (user-error "No source block named %s in %s" name path))
-        (goto-char position)
-        (let* ((org-confirm-babel-evaluate nil)
-               (result (org-babel-execute-src-block)))
-          (when (buffer-modified-p)
-            (save-buffer))
-          (format "Executed block %s in %s.\nResult:\n%s" name path result))))))
+      (let ((result (lpe-ng-claude-code-ide--execute-block-here name path)))
+        (when (buffer-modified-p)
+          (save-buffer))
+        (format "Executed block %s in %s.\nResult:\n%s" name path result)))))
 ;; 1e37623f-463d-4926-ac1f-69a9ad6350f6 ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::7c2e94a1-5d3f-4b86-a0c7-e16f8b3d2c59][7c2e94a1-5d3f-4b86-a0c7-e16f8b3d2c59]]
+(defun lpe-ng-claude-code-ide-execute-named-block-unsaved (file name)
+  "Execute the source block named NAME in the Org FILE, without saving FILE.
+FILE is relative to the project root, or absolute. The buffer of FILE may
+have unsaved changes: they are kept, and the result is only written to
+the buffer. Return the value of the block, which is a placeholder for an
+asynchronous session block."
+  (let ((path (lpe-ng-claude-code-ide--expand file)))
+    (lpe-ng-claude-code-ide--with-file-buffer-allow-modified path
+      (format "Executed block %s in %s, without saving.\nResult:\n%s"
+              name path
+              (lpe-ng-claude-code-ide--execute-block-here name path)))))
+;; 7c2e94a1-5d3f-4b86-a0c7-e16f8b3d2c59 ends here
+
+;; [[file:lpe-ng-claude-code-ide.org::a94d1f6e-2b70-4c38-9e15-c7d03a8b6f24][a94d1f6e-2b70-4c38-9e15-c7d03a8b6f24]]
+(defconst lpe-ng-claude-code-ide--julia-vterm-default-lines 40
+  "Number of lines returned by default from a julia-vterm buffer.")
+
+(defun lpe-ng-claude-code-ide--last-lines (text lines)
+  "Return the last LINES lines of TEXT, or all of TEXT if LINES is nil.
+With LINES, the trailing blank lines of TEXT are not counted. Signal a
+user error if LINES is not a positive number."
+  (if (null lines)
+      text
+    (unless (and (numberp lines) (>= lines 1))
+      (user-error "lines must be a positive number: %s" lines))
+    (string-join (last (split-string (string-trim-right text) "\n")
+                       (truncate lines))
+                 "\n")))
+
+(defun lpe-ng-claude-code-ide-read-buffer (file &optional lines)
+  "Return the text of the buffer visiting FILE, with its unsaved changes.
+FILE is relative to the project root, or absolute. With LINES, return
+only the last LINES lines. The first line of the answer says whether the
+buffer has unsaved changes. Nothing is read from the disk: when no buffer
+of the project visits FILE, the answer says so."
+  (let* ((root (lpe-ng-claude-code-ide--root))
+         (path (lpe-ng-claude-code-ide--expand file t))
+         (buffer (find-buffer-visiting path)))
+    (if (or (null buffer) (not (lpe-ng--buffer-in-project-p root buffer)))
+        (format "No buffer visits %s: read the file instead" path)
+      (with-current-buffer buffer
+        (format "Buffer of %s (%s):\n%s"
+                path
+                (if (buffer-modified-p) "unsaved changes" "no unsaved changes")
+                (lpe-ng-claude-code-ide--last-lines
+                 (buffer-substring-no-properties (point-min) (point-max))
+                 lines))))))
+
+(defun lpe-ng-claude-code-ide-read-julia-vterm-buffer (file &optional lines name)
+  "Return the end of the julia-vterm buffer of a session of the Org FILE.
+FILE is relative to the project root, or absolute. The session is the one
+of the block named NAME, or the one of FILE without NAME. LINES is the
+number of lines to return, `lpe-ng-claude-code-ide--julia-vterm-default-lines'
+by default. When the session has no buffer, the answer says so. Signal a
+user error if there is no block named NAME."
+  (let* ((path (lpe-ng-claude-code-ide--expand file))
+         (buffer (lpe-ng-claude-code-ide--with-file-buffer-allow-modified path
+                   (goto-char (or (and name
+                                       (or (org-babel-find-named-block name)
+                                           (user-error "No source block named %s in %s"
+                                                       name path)))
+                                  (point-min)))
+                   (lpe-ng--find-julia-vterm-buffer))))
+    (if (null buffer)
+        (format "No julia-vterm buffer for %s: the session is not started" path)
+      (with-current-buffer buffer
+        (format "Buffer %s:\n%s"
+                (buffer-name buffer)
+                (lpe-ng-claude-code-ide--last-lines
+                 (buffer-substring-no-properties (point-min) (point-max))
+                 (or lines lpe-ng-claude-code-ide--julia-vterm-default-lines)))))))
+;; a94d1f6e-2b70-4c38-9e15-c7d03a8b6f24 ends here
 
 ;; [[file:lpe-ng-claude-code-ide.org::6de10bca-c583-4842-90be-c15cb4e8244f][6de10bca-c583-4842-90be-c15cb4e8244f]]
 (defun lpe-ng-claude-code-ide-execute-project-blocks ()
@@ -341,6 +438,32 @@ yet. FILE is neither visited nor modified."
                            :description "Org file, relative to the project root or absolute")
                      (list :name "name" :type 'string
                            :description "Name of the block (value of its #+name: line)")))
+   (list :name "lpe_ng_execute_named_block_unsaved"
+         :function #'lpe-ng-claude-code-ide-execute-named-block-unsaved
+         :category "lpe-ng"
+         :description "Execute ONE named Org Babel source block in an Org file of the current project, without confirmation and WITHOUT saving: the result is only written to the buffer, and the file on disk is unchanged. Accepts a buffer with unsaved changes, which are kept. Prefer it for session blocks (julia-vterm): they are asynchronous, the tool returns a placeholder (Executing... ID), and the result replaces it later in the buffer. Read the result with lpe_ng_read_buffer, and the progress with lpe_ng_read_julia_vterm_buffer. Returns the value of the block."
+         :args (list (list :name "file" :type 'string
+                           :description "Org file, relative to the project root or absolute")
+                     (list :name "name" :type 'string
+                           :description "Name of the block (value of its #+name: line)")))
+   (list :name "lpe_ng_read_buffer"
+         :function #'lpe-ng-claude-code-ide-read-buffer
+         :category "lpe-ng"
+         :description "Return the text of the Emacs buffer visiting a file of the current project, including its unsaved changes, and say whether it has any. Use it to see what the user sees, or the result of a block run without saving; a plain file read only sees the disk. Changes nothing. If no buffer visits the file, says so: read the file instead."
+         :args (list (list :name "file" :type 'string
+                           :description "File, relative to the project root or absolute")
+                     (list :name "lines" :type 'number :optional t
+                           :description "Return only the last lines of the buffer; the whole buffer if omitted")))
+   (list :name "lpe_ng_read_julia_vterm_buffer"
+         :function #'lpe-ng-claude-code-ide-read-julia-vterm-buffer
+         :category "lpe-ng"
+         :description "Return the end of the julia-vterm terminal buffer of the session of an Org file of the current project: the buffer lpe-ng-popup-julia-vterm shows, which visits no file. Use it to follow a running block and to see Julia errors. The session is the one of the block given by name, else the :session of the file, else main. Pass the name of the block you ran when it may have its own :session. Changes nothing. If the session has no buffer, says so."
+         :args (list (list :name "file" :type 'string
+                           :description "Org file whose session is read, relative to the project root or absolute")
+                     (list :name "lines" :type 'number :optional t
+                           :description "Number of lines to return from the end of the terminal; 40 if omitted")
+                     (list :name "name" :type 'string :optional t
+                           :description "Name of a block (value of its #+name: line) whose session is read; the session of the file if omitted")))
    (list :name "lpe_ng_execute_project_blocks"
          :function #'lpe-ng-claude-code-ide-execute-project-blocks
          :category "lpe-ng"
