@@ -406,23 +406,58 @@ SNIPPET is a path relative to `lpe-ng--snippets-dir' or a unique base name."
       (user-error "Malformed snippet (no \"# --\" line): %s" path))
     (buffer-substring-no-properties (point) (point-max))))
 
-(defun lpe-ng-claude-code-ide-render-snippet (snippet file)
+(defun lpe-ng-claude-code-ide--choice-list (choices)
+  "Return CHOICES as a list of strings.
+CHOICES is nil (or the JSON null), a string, or a list or a vector (a
+JSON array) of strings."
+  (let ((list (cond ((memq choices '(nil :null)) nil)
+                    ((stringp choices) (list choices))
+                    ((sequencep choices) (append choices nil))
+                    (t (user-error "Choices must be strings: %S" choices)))))
+    (unless (cl-every #'stringp list)
+      (user-error "Choices must be strings: %S" choices))
+    list))
+
+(defun lpe-ng-claude-code-ide-render-snippet (snippet file &optional choices)
   "Return the text the SNIPPET produces when expanded in FILE.
 FILE is relative to the project root, or absolute; it may not exist
-yet. FILE is neither visited nor modified."
-  (let ((template (lpe-ng-claude-code-ide--snippet-template
-                   (lpe-ng-claude-code-ide--snippet-path snippet)))
-        (path (lpe-ng-claude-code-ide--expand file t))
-        (create-lockfiles nil))
+yet. FILE is neither visited nor modified.
+
+The snippet never asks the user anything. CHOICES (a string, or a list
+or vector of strings) answers its `yas-choose-value' questions, in
+order; a question left without answer takes its first option. Signal
+a user error if an answer is not one of the options, if answers are
+left over, or if the snippet reads anything else from the minibuffer."
+  (let* ((template (lpe-ng-claude-code-ide--snippet-template
+                    (lpe-ng-claude-code-ide--snippet-path snippet)))
+         (path (lpe-ng-claude-code-ide--expand file t))
+         (answers (lpe-ng-claude-code-ide--choice-list choices))
+         (problem nil)
+         (create-lockfiles nil)
+         (yas-prompt-functions
+          (list (lambda (_prompt options &rest _)
+                  (let ((answer (if answers (pop answers) (car options))))
+                    (unless (or problem (member answer options))
+                      (setq problem
+                            (format "Invalid choice %s: expected one of %s" answer
+                                    (mapconcat (lambda (o) (format "%s" o)) options ", "))))
+                    answer)))))
     (with-temp-buffer
       (setq default-directory (file-name-directory path))
       (setq buffer-file-name path)
       (unwind-protect
           (progn
             (yas-minor-mode 1)
-            (yas-expand-snippet template (point-min) (point-min))
+            (catch 'lpe-ng-claude-code-ide--minibuffer
+              (minibuffer-with-setup-hook
+                  (lambda ()
+                    (setq problem "The snippet reads from the minibuffer: it cannot be rendered without the user")
+                    (throw 'lpe-ng-claude-code-ide--minibuffer nil))
+                (yas-expand-snippet template (point-min) (point-min))))
             (yas-exit-all-snippets)
-            (buffer-substring-no-properties (point-min) (point-max)))
+            (cond (problem (user-error "%s" problem))
+                  (answers (user-error "Unused choices: %s" (string-join answers ", ")))
+                  (t (buffer-substring-no-properties (point-min) (point-max)))))
         (set-buffer-modified-p nil)
         (setq buffer-file-name nil)))))
 ;; 5e41c72b-bfef-4202-9203-a490495fbc39 ends here
@@ -486,11 +521,13 @@ yet. FILE is neither visited nor modified."
    (list :name "lpe_ng_render_snippet"
          :function #'lpe-ng-claude-code-ide-render-snippet
          :category "lpe-ng"
-         :description "Return the text an lpe-ng snippet produces when expanded in a given file (fresh block uuid, title and tangle names computed for that file). The file is not modified: insert the returned text yourself. Fields keep their default text."
+         :description "Return the text an lpe-ng snippet produces when expanded in a given file (fresh block uuid, title and tangle names computed for that file). The file is not modified: insert the returned text yourself. Fields keep their default text. The user is never asked anything: the choices a snippet offers (png or svg in the <CG snippets, for instance) take the values of choices, in order, else their first option. Fails on an invalid or unused choice, or if the snippet would read anything else from the user."
          :args (list (list :name "snippet" :type 'string
                            :description "Snippet file, for instance org-mode/<C_julia, or its base name <C_julia if unique")
                      (list :name "file" :type 'string
-                           :description "Target file, relative to the project root or absolute; it may not exist yet")))))
+                           :description "Target file, relative to the project root or absolute; it may not exist yet")
+                     (list :name "choices" :type 'array :items (list :type "string") :optional t
+                           :description "Answers to the choices of the snippet, in order, for instance [\"svg\"]; the first option of each choice if omitted")))))
 ;; b5f95e39-1a0c-4c5d-b2a7-074de0cad559 ends here
 
 ;; [[file:lpe-ng-claude-code-ide.org::0d6c9e4b-73a2-4f18-b5e0-9a1c8f2d7e63][0d6c9e4b-73a2-4f18-b5e0-9a1c8f2d7e63]]

@@ -607,6 +607,43 @@ for the terminal.
                                 (lpe-ng-claude-code-ide-render-snippet "lpeblock" "a.el")))
         (should-error (lpe-ng-claude-code-ide-render-snippet "no-such-snippet" "a.org")
                       :type 'user-error))))
+
+  (ert-deftest test-lpe-ng-claude-code-ide-render-snippet-choices ()
+    "The choices of a snippet are answered without prompting the user."
+    (lpe-ng-test-with-project root
+      (cl-letf (((symbol-function 'completing-read)
+                 (lambda (&rest _) (error "The user was prompted"))))
+        (let ((default (lpe-ng-claude-code-ide-render-snippet "<CG_dot" "a.org"))
+              (svg (lpe-ng-claude-code-ide-render-snippet "<CG_dot" "a.org" ["svg"]))
+              (png (lpe-ng-claude-code-ide-render-snippet "<CG_dot" "a.org" '("png")))
+              (string (lpe-ng-claude-code-ide-render-snippet "<CG_dot" "a.org" "svg")))
+          ;; first option by default; the field and its mirror get the answer
+          (should (string-match-p ":file (lpe-ng-to-generated-rel \"png\")" default))
+          (should (string-match-p ":file (lpe-ng-to-generated-rel \"svg\")" svg))
+          (should (string-match-p ":file (lpe-ng-to-generated-rel \"png\")" png))
+          (should (string-match-p ":file (lpe-ng-to-generated-rel \"svg\")" string))
+          (should-not (string-match-p "png" svg)))
+        ;; no answer at all: [] and JSON null
+        (should (lpe-ng-claude-code-ide-render-snippet "<C_julia" "a.org" []))
+        (should (lpe-ng-claude-code-ide-render-snippet "<C_julia" "a.org" :null))
+        ;; invalid, left over, or non-string answers
+        (should-error (lpe-ng-claude-code-ide-render-snippet "<CG_dot" "a.org" ["pdf"])
+                      :type 'user-error)
+        (should-error (lpe-ng-claude-code-ide-render-snippet "<CG_dot" "a.org" ["svg" "png"])
+                      :type 'user-error)
+        (should-error (lpe-ng-claude-code-ide-render-snippet "<C_julia" "a.org" ["svg"])
+                      :type 'user-error)
+        (should-error (lpe-ng-claude-code-ide-render-snippet "<CG_dot" "a.org" [1])
+                      :type 'user-error))
+      ;; a snippet that enters the minibuffer is stopped: entering it is
+      ;; simulated, since batch mode reads stdin without a minibuffer
+      (let ((lpe-ng--snippets-dir (f-join root "snippets")))
+        (make-directory (f-join lpe-ng--snippets-dir "org-mode") t)
+        (f-write-text "# -*- mode: snippet -*-\n# key: <Q\n# name: question\n# --\nA `(progn (run-hooks 'minibuffer-setup-hook) \"x\")`\n"
+                      'utf-8 (f-join lpe-ng--snippets-dir "org-mode" "<Q"))
+        (should (equal (cadr (should-error (lpe-ng-claude-code-ide-render-snippet "<Q" "a.org")
+                                           :type 'user-error))
+                       "The snippet reads from the minibuffer: it cannot be rendered without the user")))))
 #+end_src
 
 # Local Variables:
