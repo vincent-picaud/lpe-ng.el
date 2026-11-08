@@ -1147,20 +1147,37 @@ to
 
 *** =lpe-ng-publish-project=
 
-Publish the current lpe-ng project. It has no side effect on Org's
-global state: the variables it needs are bound with =let=, so their
-previous values are restored when publishing ends, even on error or
-interruption.
+Publish the current lpe-ng project. The variables it needs are bound
+with =let=, so their previous values are restored when publishing ends,
+even on error or interruption.
 
 - Note :: with a prefix argument, everything is republished, ignoring
   the publish cache and timestamps.
 
+*Links =id:= between files of the project.* The export resolves an
+=id:= link with =org-id-find=, which looks the ID up in Org's ID
+database (=org-id-locations=). When the ID is unknown, Org rescans only
+the agenda files, the files of =org-id-extra-files=, the files already
+in the database and the Org files open in Emacs: a file of the project
+that is none of them gives a broken link (=[BROKEN LINK: ...]=), with or
+without prefix argument, since this does not depend on the publish
+cache. The Org files of the project are therefore added to
+=org-id-extra-files= while publishing, after the user's own value.
+
+- CAVEAT :: when Org rescans the files, it saves its ID database
+  (=org-id-locations-file=): after publishing, the database also holds
+  the IDs of the project. This is the only change to Org's global state.
+
 #+name: e2d7f584-e0b7-405c-b2ed-f08b300f9080
 #+begin_src emacs-lisp
   (defun lpe-ng-publish-project (&optional force)
-    "Publish the current lpe-ng project, leaving Org's global state untouched.
+    "Publish the current lpe-ng project.
   With prefix argument FORCE, republish everything, ignoring the
-  publish cache and timestamps."
+  publish cache and timestamps.
+  The Org files of the project are added to `org-id-extra-files' while
+  publishing, so that the id: links between them are resolved. Org's
+  variables are restored afterwards; only its ID database, saved when
+  Org rescans the files, keeps the IDs of the project."
     (interactive "P")
     (let ((org-publish-project-alist org-publish-project-alist)
           (org-publish-use-timestamps-flag org-publish-use-timestamps-flag)
@@ -1170,7 +1187,16 @@ interruption.
           (org-cite-global-bibliography
            (if lpe-ng-bibliography-file
                (list (expand-file-name lpe-ng-bibliography-file))
-             org-cite-global-bibliography)))
+             org-cite-global-bibliography))
+          ;; The project's Org files, then the user's own extra files.
+          ;; `org-id-extra-files' may be a symbol naming the list, by
+          ;; default one of org-agenda, which may not be loaded.
+          (org-id-extra-files
+           (append (lpe-ng-files-ext-exclude-path "org")
+                   (if (symbolp org-id-extra-files)
+                       (and (boundp org-id-extra-files)
+                            (symbol-value org-id-extra-files))
+                     org-id-extra-files))))
       (let ((project-name (lpe-ng--publish-initialize)))
         (message "Publishing %s%s..." project-name (if force " (forced)" ""))
         (org-publish project-name force)

@@ -248,6 +248,17 @@ unchanged.
   (setq lpe-ng-bibliography-file "~/Documents/refs/main.bib")
 #+end_src
 
+** Links between files (=id:=)
+
+An =id:= link to another Org file of the project (written with
+=org-store-link= and =org-insert-link=) is resolved when the project is
+published, even if that file is not open and Org does not know its ID
+yet. =lpe-ng-publish-project= adds the Org files of the project to
+=org-id-extra-files= while publishing, so that Org finds their IDs.
+
+Org then saves its ID database (=org-id-locations-file=): after
+publishing, it also holds the IDs of the project.
+
 * Claude Code integration (optional)
 
 =lpe-ng= can expose some of its commands to [[https://claude.com/claude-code][Claude Code]] as MCP tools,

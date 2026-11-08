@@ -639,6 +639,69 @@ A terminal buffer *julia:NAME* exists for each of NAMES meanwhile."
           (lpe-ng-publish-project))
         (should (equal seen '("user.bib")))))))
 
+(defvar lpe-ng-test--extra-files nil
+  "A list of extra ID files, named by a symbol in `org-id-extra-files'.")
+
+(ert-deftest test-lpe-ng-publish-project-id-extra-files ()
+  "The project's Org files are added to `org-id-extra-files' while publishing."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "a.org" "* A\n")
+    (lpe-ng-test--write root "sub/b.org" "* B\n")
+    (let ((files (lpe-ng-files-ext-exclude-path "org"))
+          seen)
+      (cl-letf (((symbol-function 'org-publish)
+                 (lambda (_name _force) (setq seen org-id-extra-files))))
+        ;; a list: kept after the project's files, and restored
+        (let ((org-id-extra-files '("/elsewhere/user.org")))
+          (lpe-ng-publish-project)
+          (should (equal seen (append files '("/elsewhere/user.org"))))
+          (should (equal org-id-extra-files '("/elsewhere/user.org"))))
+        ;; a symbol naming the list (the default of Org)
+        (let ((lpe-ng-test--extra-files '("/elsewhere/named.org"))
+              (org-id-extra-files 'lpe-ng-test--extra-files))
+          (lpe-ng-publish-project)
+          (should (equal seen (append files '("/elsewhere/named.org")))))
+        ;; a symbol that is not bound (org-agenda not loaded)
+        (let ((org-id-extra-files 'lpe-ng-test--unbound-extra-files))
+          (lpe-ng-publish-project)
+          (should (equal seen files)))))))
+
+(ert-deftest test-lpe-ng-publish-project-resolves-id-links ()
+  "An id: link to a closed file of the project is resolved, even when Org
+does not know its ID yet. Org Publish really runs here, with a temporary
+ID database and timestamp directory."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "sub/a.org"
+                        (concat ":PROPERTIES:\n:ID:       aaaaaaaa-1111-4111-8111-111111111111\n"
+                                ":END:\n#+title: A\n\nText A.\n"))
+    (lpe-ng-test--write root "sub/b.org"
+                        (concat ":PROPERTIES:\n:ID:       bbbbbbbb-2222-4222-8222-222222222222\n"
+                                ":END:\n#+title: B\n\nText B.\n"))
+    (lpe-ng-test--write root "sub/README.org"
+                        (concat "#+title: README\n\n"
+                                "- [[id:aaaaaaaa-1111-4111-8111-111111111111][A]]\n"
+                                "- [[id:bbbbbbbb-2222-4222-8222-222222222222][B]]\n"))
+    (let ((org-id-locations-file (expand-file-name "org-id-locations" root))
+          (org-id-locations nil)
+          (org-id-files nil)
+          (org-id-track-globally t)
+          (org-agenda-files nil)
+          (org-id-extra-files nil)
+          (org-export-with-broken-links 'mark)
+          (org-publish-timestamp-directory (expand-file-name "timestamps/" root))
+          (org-publish-cache nil)
+          (lpe-ng-bibliography-file nil)
+          (inhibit-message t)
+          ;; a.org is open, b.org is not: Org knows neither ID
+          (open (find-file-noselect (expand-file-name "sub/a.org" root))))
+      (unwind-protect
+          (progn
+            (lpe-ng-publish-project t)
+            (let ((html (f-read-text (expand-file-name "sub/README.html" (lpe-ng-publish-dir)))))
+              (should-not (string-match-p "BROKEN LINK" html))
+              (should (string-match-p "href=\"b\\.html" html))))
+        (kill-buffer open)))))
+
 (ert-deftest test-lpe-ng-browse-published-project ()
   "The index.html page of the published project is opened."
   (lpe-ng-test-with-project root

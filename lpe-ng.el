@@ -752,9 +752,13 @@ With prefix argument GIT-MV, rename the file with \"git mv\"."
 
 ;; [[file:lpe-ng.org::e2d7f584-e0b7-405c-b2ed-f08b300f9080][e2d7f584-e0b7-405c-b2ed-f08b300f9080]]
 (defun lpe-ng-publish-project (&optional force)
-  "Publish the current lpe-ng project, leaving Org's global state untouched.
+  "Publish the current lpe-ng project.
 With prefix argument FORCE, republish everything, ignoring the
-publish cache and timestamps."
+publish cache and timestamps.
+The Org files of the project are added to `org-id-extra-files' while
+publishing, so that the id: links between them are resolved. Org's
+variables are restored afterwards; only its ID database, saved when
+Org rescans the files, keeps the IDs of the project."
   (interactive "P")
   (let ((org-publish-project-alist org-publish-project-alist)
         (org-publish-use-timestamps-flag org-publish-use-timestamps-flag)
@@ -764,7 +768,16 @@ publish cache and timestamps."
         (org-cite-global-bibliography
          (if lpe-ng-bibliography-file
              (list (expand-file-name lpe-ng-bibliography-file))
-           org-cite-global-bibliography)))
+           org-cite-global-bibliography))
+        ;; The project's Org files, then the user's own extra files.
+        ;; `org-id-extra-files' may be a symbol naming the list, by
+        ;; default one of org-agenda, which may not be loaded.
+        (org-id-extra-files
+         (append (lpe-ng-files-ext-exclude-path "org")
+                 (if (symbolp org-id-extra-files)
+                     (and (boundp org-id-extra-files)
+                          (symbol-value org-id-extra-files))
+                   org-id-extra-files))))
     (let ((project-name (lpe-ng--publish-initialize)))
       (message "Publishing %s%s..." project-name (if force " (forced)" ""))
       (org-publish project-name force)
