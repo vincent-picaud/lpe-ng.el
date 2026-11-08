@@ -77,7 +77,7 @@
 ;; 541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
 
 ;; [[file:lpe-ng.org::2f4d3eea-a43a-47f0-8897-118a249908fa][2f4d3eea-a43a-47f0-8897-118a249908fa]]
-(defcustom lpe-ng-excluded-paths '("lpe-setup" ".git")
+(defcustom lpe-ng-excluded-paths '("lpe-setup" ".git" "tmp")
   "List of paths to ignore in operation like tangle or execute."
   :type '(repeat string)
   :group 'lpe-ng)

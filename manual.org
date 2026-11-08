@@ -223,14 +223,16 @@ variable to customize the directory and the function to use it.
 ** Excluded paths
 
 =lpe-ng-excluded-paths= lists the paths that project-wide operations
-ignore, such as tangling or executing all blocks. Its default value is
-='("lpe-setup" ".git")=. Each path is relative to the project root.
+ignore, such as tangling, executing all blocks or publishing. Its
+default value is ='("lpe-setup" ".git" "tmp")=. Each path is relative
+to the project root. =tmp= holds working files (diagnostic scripts,
+outputs, logs), which are neither tangled, nor executed, nor published.
 
 Setting the variable replaces the default list, so keep the entries you
 want. For example, to also ignore a git submodule:
 
 #+begin_src emacs-lisp
-  (setq lpe-ng-excluded-paths '("lpe-setup" ".git" "vendor/some-submodule"))
+  (setq lpe-ng-excluded-paths '("lpe-setup" ".git" "tmp" "vendor/some-submodule"))
 #+end_src
 
 ** Bibliography

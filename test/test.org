@@ -313,14 +313,14 @@ root, whatever the current =default-directory= is.
 *** Collecting files
 
 Hidden directories are ignored, and the default excluded paths are
-=lpe-ng-excluded-paths= (=lpe-setup= ...).
+=lpe-ng-excluded-paths= (=lpe-setup=, =tmp= ...).
 
 #+name: 3d97c8d5-459c-40c9-b7a6-893f8174d5cb
 #+begin_src emacs-lisp
   (ert-deftest test-lpe-ng-files-ext ()
     "Collect project files by extension, with and without exclusions."
     (lpe-ng-test-with-project root
-      (dolist (file '("a.org" "sub/b.org" ".hidden/c.org" "lpe-setup/d.org" "notes.txt"))
+      (dolist (file '("a.org" "sub/b.org" ".hidden/c.org" "lpe-setup/d.org" "tmp/e.org" "notes.txt"))
         (lpe-ng-test--write root file))
       (cl-flet ((org-files (&rest args)
                   (lpe-ng-test--sorted (apply #'lpe-ng-files-ext-exclude-path args)))
@@ -328,12 +328,12 @@ Hidden directories are ignored, and the default excluded paths are
                   (lpe-ng-test--sorted (lpe-ng-test--abs root rels))))
         ;; no exclusion, hidden files are still ignored
         (should (equal (lpe-ng-test--sorted (lpe-ng-files-ext "org"))
-                       (abs "a.org" "sub/b.org" "lpe-setup/d.org")))
-        ;; default exclusions (and default extension)
+                       (abs "a.org" "sub/b.org" "lpe-setup/d.org" "tmp/e.org")))
+        ;; default exclusions (and default extension): lpe-setup and tmp
         (should (equal (org-files "org") (abs "a.org" "sub/b.org")))
         (should (equal (org-files) (org-files "org")))
         ;; explicit exclusions replace the default ones
-        (should (equal (org-files "org" '("sub")) (abs "a.org" "lpe-setup/d.org")))
+        (should (equal (org-files "org" '("sub")) (abs "a.org" "lpe-setup/d.org" "tmp/e.org")))
         ;; nil falls back to the default exclusions
         (should (equal (org-files "org" nil) (org-files "org"))))))
 #+end_src
@@ -711,7 +711,14 @@ not Org Publish itself.
         (should (assoc name org-publish-project-alist))
         ;; a second call replaces the entries instead of adding new ones
         (lpe-ng--publish-initialize)
-        (should (= (length org-publish-project-alist) 3)))))
+        (should (= (length org-publish-project-alist) 3))
+        ;; the excluded paths (tmp/ by default) and doc/ are not published
+        (dolist (project (list (concat name "-org") (concat name "-data")))
+          (let ((exclude (plist-get (cdr (assoc project org-publish-project-alist)) :exclude)))
+            (should (string-match-p exclude "tmp/notes.org"))
+            (should (string-match-p exclude "tmp/figure.png"))
+            (should (string-match-p exclude "doc/index.org"))
+            (should-not (string-match-p exclude "sandbox/notes.org")))))))
 
   (ert-deftest test-lpe-ng-publish-project ()
     "Publishing calls `org-publish' and leaves the user's projects untouched."

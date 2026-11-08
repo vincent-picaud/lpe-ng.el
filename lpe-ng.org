@@ -114,9 +114,12 @@ Here is the list of subdirectories we usually ignore. The user can add
 extra directories to ignore. These paths must be relative to project
 root dir.
 
+=tmp= holds working files (diagnostic scripts, outputs, logs): they are
+neither tangled, nor executed, nor published.
+
 #+name: 2f4d3eea-a43a-47f0-8897-118a249908fa
 #+begin_src emacs-lisp
-  (defcustom lpe-ng-excluded-paths '("lpe-setup" ".git")
+  (defcustom lpe-ng-excluded-paths '("lpe-setup" ".git" "tmp")
     "List of paths to ignore in operation like tangle or execute."
     :type '(repeat string)
     :group 'lpe-ng)
