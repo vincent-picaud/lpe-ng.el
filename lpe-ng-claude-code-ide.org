@@ -43,6 +43,7 @@ be in the project.
 |----------------------------------+-------------------------------------+------------------------------------------------------------------|
 | =lpe_ng_tangle_project=          | =file= (optional)                   | tangle all the Org files, or only =file=                         |
 | =lpe_ng_execute_named_block=     | =file=, =name=                      | execute one named block, save only its own result                |
+| =lpe_ng_org_lint=                | =file= (optional)                   | run org-lint on =file=, or on all the Org files; return the issues |
 | =lpe_ng_list_snippets=           | =mode= (optional)                   | list the bundled snippets                                        |
 | =lpe_ng_render_snippet=          | =snippet=, =file=, =choices= (opt.) | return the text a snippet produces for a file, without prompting |
 | =lpe_ng_read_buffer=             | =file=, =lines= (optional)          | return the text of a buffer, unsaved changes included            |
@@ -378,6 +379,53 @@ has asked to discard the changes.
           (lpe-ng-claude-code-ide--kill-new-buffers buffers-before)
           (format "Tangled %d block(s) from %d Org file(s) in %s"
                   n-blocks n-files root)))))
+#+end_src
+
+*** Lint an Org file
+
+=lpe-ng-claude-code-ide-org-lint= runs =org-lint= on one Org file, or on
+all the Org files of the project. The file on disk is what is checked: a
+buffer with unsaved changes is refused, as for tangling, so that the
+report describes the saved file. The reports are returned as text, one
+line per issue.
+
+#+name: 72652d35-3775-4f81-ae67-01148c365165
+#+begin_src emacs-lisp
+  (defun lpe-ng-claude-code-ide--org-lint-file (path)
+    "Return the org-lint report of the Org file PATH, as a string.
+  The report has one line per issue, or says that the file is clean.
+  Refuse if the buffer of PATH has unsaved changes. The buffer is not
+  modified."
+    (unless (string-suffix-p ".org" path)
+      (user-error "Not an Org file: %s" path))
+    (require 'org-lint)
+    (let ((issues
+           (lpe-ng-claude-code-ide--call-in-file-buffer
+            path
+            (lambda ()
+              (mapcar (lambda (report)
+                        (let ((entry (nth 1 report)))
+                          (format "%s:%s: %s [%s]" path (aref entry 0)
+                                  (aref entry 2)
+                                  (org-lint-checker-name (aref entry 3)))))
+                      (org-lint)))
+            :refuse-modified t)))
+      (if issues
+          (format "%d org-lint issue(s) in %s:\n%s"
+                  (length issues) path (string-join issues "\n"))
+        (format "No org-lint issue in %s." path))))
+
+  (defun lpe-ng-claude-code-ide-org-lint (&optional file)
+    "Run org-lint on the Org FILE, or on all the Org files of the project.
+  FILE is relative to the project root, or absolute. Return the reports.
+  Refuse if a buffer it would check has unsaved changes."
+    (if file
+        (lpe-ng-claude-code-ide--org-lint-file
+         (lpe-ng-claude-code-ide--expand file))
+      (lpe-ng-claude-code-ide--check-no-modified-buffers
+       (lpe-ng-claude-code-ide--root))
+      (mapconcat #'lpe-ng-claude-code-ide--org-lint-file
+                 (lpe-ng-files-ext-exclude-path "org") "\n")))
 #+end_src
 
 *** Execute one named block
@@ -735,6 +783,12 @@ not a constant, so that the tests can check it without
                              :description "Org file, relative to the project root or absolute")
                        (list :name "name" :type 'string
                              :description "Name of the block (value of its #+name: line)")))
+     (list :name "lpe_ng_org_lint"
+           :function #'lpe-ng-claude-code-ide-org-lint
+           :category "lpe-ng"
+           :description "Run org-lint, the Org syntax checker, on an Org file of the current project, or on all its Org files if file is omitted. Returns one line per issue (file, line, description, checker), or says that the file is clean. Use it after every change to an Org file, and fix the issues before going on. Reads the file on disk: refuses if its buffer has unsaved changes, and asks the user to save them first. Changes nothing."
+           :args (list (list :name "file" :type 'string :optional t
+                             :description "Org file, relative to the project root or absolute; all the Org files of the project if omitted")))
      (list :name "lpe_ng_read_buffer"
            :function #'lpe-ng-claude-code-ide-read-buffer
            :category "lpe-ng"
@@ -856,6 +910,7 @@ functions, which the tests check.
 | Files inside the project        | =lpe-ng-claude-code-ide--expand=               |
 | Tool specifications             | =lpe-ng-claude-code-ide--tool-specs=           |
 | =lpe_ng_tangle_project=         | =lpe-ng-claude-code-ide-tangle-project=        |
+| =lpe_ng_org_lint=               | =lpe-ng-claude-code-ide-org-lint=              |
 | =lpe_ng_execute_named_block=    | =lpe-ng-claude-code-ide-execute-named-block=   |
 | =lpe_ng_list_snippets=          | =lpe-ng-claude-code-ide-list-snippets=         |
 | =lpe_ng_render_snippet=         | =lpe-ng-claude-code-ide-render-snippet=        |

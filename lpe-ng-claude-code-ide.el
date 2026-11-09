@@ -233,6 +233,44 @@ FILE is checked. Return a summary."
                 n-blocks n-files root)))))
 ;; 23e905da-52c0-4f21-89fc-a5900acf1692 ends here
 
+;; [[file:lpe-ng-claude-code-ide.org::72652d35-3775-4f81-ae67-01148c365165][72652d35-3775-4f81-ae67-01148c365165]]
+(defun lpe-ng-claude-code-ide--org-lint-file (path)
+  "Return the org-lint report of the Org file PATH, as a string.
+The report has one line per issue, or says that the file is clean.
+Refuse if the buffer of PATH has unsaved changes. The buffer is not
+modified."
+  (unless (string-suffix-p ".org" path)
+    (user-error "Not an Org file: %s" path))
+  (require 'org-lint)
+  (let ((issues
+         (lpe-ng-claude-code-ide--call-in-file-buffer
+          path
+          (lambda ()
+            (mapcar (lambda (report)
+                      (let ((entry (nth 1 report)))
+                        (format "%s:%s: %s [%s]" path (aref entry 0)
+                                (aref entry 2)
+                                (org-lint-checker-name (aref entry 3)))))
+                    (org-lint)))
+          :refuse-modified t)))
+    (if issues
+        (format "%d org-lint issue(s) in %s:\n%s"
+                (length issues) path (string-join issues "\n"))
+      (format "No org-lint issue in %s." path))))
+
+(defun lpe-ng-claude-code-ide-org-lint (&optional file)
+  "Run org-lint on the Org FILE, or on all the Org files of the project.
+FILE is relative to the project root, or absolute. Return the reports.
+Refuse if a buffer it would check has unsaved changes."
+  (if file
+      (lpe-ng-claude-code-ide--org-lint-file
+       (lpe-ng-claude-code-ide--expand file))
+    (lpe-ng-claude-code-ide--check-no-modified-buffers
+     (lpe-ng-claude-code-ide--root))
+    (mapconcat #'lpe-ng-claude-code-ide--org-lint-file
+               (lpe-ng-files-ext-exclude-path "org") "\n")))
+;; 72652d35-3775-4f81-ae67-01148c365165 ends here
+
 ;; [[file:lpe-ng-claude-code-ide.org::1e37623f-463d-4926-ac1f-69a9ad6350f6][1e37623f-463d-4926-ac1f-69a9ad6350f6]]
 (defconst lpe-ng-claude-code-ide--pending-value-regexp
   "\\`Executing\\.\\.\\. "
@@ -494,6 +532,12 @@ left over, or if the snippet reads anything else from the minibuffer."
                            :description "Org file, relative to the project root or absolute")
                      (list :name "name" :type 'string
                            :description "Name of the block (value of its #+name: line)")))
+   (list :name "lpe_ng_org_lint"
+         :function #'lpe-ng-claude-code-ide-org-lint
+         :category "lpe-ng"
+         :description "Run org-lint, the Org syntax checker, on an Org file of the current project, or on all its Org files if file is omitted. Returns one line per issue (file, line, description, checker), or says that the file is clean. Use it after every change to an Org file, and fix the issues before going on. Reads the file on disk: refuses if its buffer has unsaved changes, and asks the user to save them first. Changes nothing."
+         :args (list (list :name "file" :type 'string :optional t
+                           :description "Org file, relative to the project root or absolute; all the Org files of the project if omitted")))
    (list :name "lpe_ng_read_buffer"
          :function #'lpe-ng-claude-code-ide-read-buffer
          :category "lpe-ng"

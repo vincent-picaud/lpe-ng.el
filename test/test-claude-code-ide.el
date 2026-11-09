@@ -39,20 +39,21 @@ binding of `features' is not seen by `require'."
        (setq features (delq 'claude-code-ide features)))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-setup ()
-  "The eight tools are declared once, with consistent arities."
+  "The nine tools are declared once, with consistent arities."
   (lpe-ng-test-with-mocked-claude-code-ide
     (let ((names (lpe-ng-claude-code-ide-setup)))
       (should (equal names '("lpe_ng_save_project_buffers"
                              "lpe_ng_revert_project_buffer"
                              "lpe_ng_tangle_project"
                              "lpe_ng_execute_named_block"
+                             "lpe_ng_org_lint"
                              "lpe_ng_read_buffer"
                              "lpe_ng_read_julia_vterm_buffer"
                              "lpe_ng_list_snippets"
                              "lpe_ng_render_snippet")))
       ;; a second call does not duplicate the tools, and keeps the others
       (lpe-ng-claude-code-ide-setup)
-      (should (= (length claude-code-ide-mcp-server-tools) 9))
+      (should (= (length claude-code-ide-mcp-server-tools) 10))
       (should (member (list :name "other_tool") claude-code-ide-mcp-server-tools))
       (dolist (spec (lpe-ng-claude-code-ide--tool-specs))
         (let* ((args (plist-get spec :args))
@@ -519,6 +520,48 @@ binding of `features' is not seen by `require'."
       (should (equal (f-read-text file) lpe-ng-test--named-block))
       (with-current-buffer buffer (set-buffer-modified-p nil)))))
 ;; ee8dc1b5-4462-4396-896d-c341f7c07c8d ends here
+
+;; [[file:test-claude-code-ide.org::0b7f3c52-9d1e-4a6b-8e2f-5c4d3a2b1f60][0b7f3c52-9d1e-4a6b-8e2f-5c4d3a2b1f60]]
+(ert-deftest test-lpe-ng-claude-code-ide-org-lint ()
+  "An issue is reported with its file, a clean file is reported clean, and no buffer is left."
+  (lpe-ng-test-with-project root
+    (let ((bad (lpe-ng-test--write root "bad.org"
+                                   "#+begin_src\n  (+ 1 1)\n#+end_src\n"))
+          (good (lpe-ng-test--write root "good.org" "* Title\n\nText.\n")))
+      (should (string-match-p "org-lint issue(s) in .*bad\\.org:\n.*:1: "
+                              (lpe-ng-claude-code-ide-org-lint "bad.org")))
+      (should (string-match-p "\\`No org-lint issue in .*good\\.org\\.\\'"
+                              (lpe-ng-claude-code-ide-org-lint "good.org")))
+      (should-not (find-buffer-visiting bad))
+      (should-not (find-buffer-visiting good)))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-org-lint-refuses-unsaved ()
+  "A buffer with unsaved changes is refused, and it is left as it is."
+  (lpe-ng-test-with-project root
+    (let* ((file (lpe-ng-test--write root "a.org" "* Title\n"))
+           (buffer (find-file-noselect file)))
+      (unwind-protect
+          (progn
+            (with-current-buffer buffer
+              (goto-char (point-max))
+              (insert "more\n"))
+            (should-error (lpe-ng-claude-code-ide-org-lint "a.org")
+                          :type 'user-error)
+            (should (buffer-modified-p buffer))
+            (should (equal (f-read-text file) "* Title\n")))
+        (when (buffer-live-p buffer)
+          (with-current-buffer buffer (set-buffer-modified-p nil))
+          (kill-buffer buffer))))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-org-lint-project ()
+  "Without FILE, every Org file of the project is checked."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "bad.org" "#+begin_src\n  (+ 1 1)\n#+end_src\n")
+    (lpe-ng-test--write root "good.org" "* Title\n")
+    (let ((report (lpe-ng-claude-code-ide-org-lint)))
+      (should (string-match-p "org-lint issue(s) in .*bad\\.org:" report))
+      (should (string-match-p "No org-lint issue in .*good\\.org\\." report)))))
+;; 0b7f3c52-9d1e-4a6b-8e2f-5c4d3a2b1f60 ends here
 
 ;; [[file:test-claude-code-ide.org::c896d9e1-2b70-4a8f-92a1-0771e89f4e4a][c896d9e1-2b70-4a8f-92a1-0771e89f4e4a]]
 (ert-deftest test-lpe-ng-claude-code-ide-list-snippets ()
