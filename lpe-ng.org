@@ -1497,13 +1497,13 @@ must be committed, otherwise it is not installed with the package.
 ** Improvements [2/7]
 
 - [ ] Add a =lint= target to the =Makefile=, running =org-lint= on
-  every Org file, as required by =AGENTS.md=.
+  every Org file, as required by =CLAUDE.md=.
 - [X] Make the =test= target depend on =snippets=, so that the snippet
   files are never out of date when the tests run.
 - [ ] Add a =LICENSE= file: the package header announces a public
   package, but no license is provided.
 - [ ] Replace the remaining =f= functions with native Emacs functions
-  (see =AGENTS.md=, TODO).
+  (see =CLAUDE.md=, TODO).
 - [ ] Clean up =README.org=: keep a short presentation and point to
   =manual.org=.
 - [X] Document the =defcustom= variables (=lpe-ng-generated-dir=,
@@ -1515,7 +1515,7 @@ must be committed, otherwise it is not installed with the package.
 ** Feature ideas [1/7]
 
 - [ ] =lpe-ng-new-project=: create a project skeleton (=lpe-ng.org=,
-  =test/=, =.gitignore=, =Makefile=, =AGENTS.md=).
+  =test/=, =.gitignore=, =Makefile=, =CLAUDE.md=).
 - [X] Report duplicate =#+name:= values, which break tangling and
   results: done with =lpe-ng-org-check-duplicate-block-names=.
 - [ ] =lpe-ng-lint-project=: run =org-lint= on all project files and show
