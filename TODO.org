@@ -1,11 +1,11 @@
 #+title: TODO list
 
-* Todo list [0/1]
+* Todo list [2/2]
 
-- [ ] add a variable & function that returns the =sandbox= directory
+- [X] add a variable & function that returns the =sandbox= directory
   (défault value is sandbox) (to be like the =lpe-ng-generated-dir=
   var & function)
-- [ ] modify the <C "julia-vterm use local package" rename it
+- [X] modify the <C "julia-vterm use local package" rename it
   "julia-vterm use sandbox environement", it must be expanded as
   #+begin_example
   ,#+begin_src julia-vterm :var dir=(lpe-ng-sandbox-dir)

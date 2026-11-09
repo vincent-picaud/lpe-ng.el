@@ -125,7 +125,8 @@ completion list:
 
 - =julia page= has the =Tests= section, for Julia code tangled to =.jl=.
 - =julia-vterm page= has no =Tests= section. Its code block runs in a
-  =julia-vterm= session, and it activates the local package of the project.
+  =julia-vterm= session, and it activates the sandbox environment of the
+  project (see =lpe-ng-sandbox-dir=).
 - =C page= has a C source and a C header, tangled to =.c= and =.h=.
 
 The =:tangle= and =:session= values of the property lines are Lisp
@@ -219,6 +220,7 @@ variable to customize the directory and the function to use it.
 | =lpe-ng-test-dir=      | ="test"=      | Directory for the tangled tests                     |
 | =lpe-ng-data-dir=      | ="data"=      | Directory for data files                            |
 | =lpe-ng-publish-dir=   | ="doc"=       | Directory where Org Publish writes the HTML         |
+| =lpe-ng-sandbox-dir=   | ="sandbox"=   | Directory for demos and prototypes                  |
 
 ** Excluded paths
 

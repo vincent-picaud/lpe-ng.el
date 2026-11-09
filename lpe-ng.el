@@ -56,6 +56,11 @@
   "Directory name (relative to project root) for org-mode publish."
   :type 'string
   :group 'lpe-ng)
+
+(defcustom lpe-ng-sandbox-dir "sandbox"
+  "Directory name (relative to project root) for demos and prototypes."
+  :type 'string
+  :group 'lpe-ng)
 ;; ab98c7f3-87d4-4bb0-b15a-681f3450493e ends here
 
 ;; [[file:lpe-ng.org::541e4d04-9cd7-484e-8d09-ae1e2310b0f6][541e4d04-9cd7-484e-8d09-ae1e2310b0f6]]
@@ -74,6 +79,10 @@
 (defun lpe-ng-publish-dir ()
   "Return absolute path to doc dir."
   (f-expand lpe-ng-publish-dir (lpe-ng-project-root)))
+
+(defun lpe-ng-sandbox-dir ()
+  "Return absolute path to sandbox dir."
+  (f-expand lpe-ng-sandbox-dir (lpe-ng-project-root)))
 ;; 541e4d04-9cd7-484e-8d09-ae1e2310b0f6 ends here
 
 ;; [[file:lpe-ng.org::2f4d3eea-a43a-47f0-8897-118a249908fa][2f4d3eea-a43a-47f0-8897-118a249908fa]]

@@ -265,7 +265,7 @@ snippet, through a noweb reference.
 #+name: 8f3b0bff-b4fe-4a60-935b-443036411bfd
 #+begin_src yasnippet :noweb-ref julia-vterm-local-package-head
   ,#+name: `(org-id-uuid)`
-  ,#+begin_src julia-vterm :var dir=(file-name-directory buffer-file-name)
+  ,#+begin_src julia-vterm :var dir=(lpe-ng-sandbox-dir)
      using Pkg
      Pkg.activate(dir)
 
@@ -274,10 +274,10 @@ snippet, through a noweb reference.
 #+end_src
 
 #+name: 0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe
-#+begin_src yasnippet :tangle snippets/org-mode/<C_julia-vterm_loc_package :mkdirp t :comments no :noweb yes
+#+begin_src yasnippet :tangle snippets/org-mode/<C_julia-vterm_sandbox_env :mkdirp t :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <C
-  # name: julia-vterm use local package
+  # name: julia-vterm use sandbox environment
   # --
   <<julia-vterm-local-package-head>>
 

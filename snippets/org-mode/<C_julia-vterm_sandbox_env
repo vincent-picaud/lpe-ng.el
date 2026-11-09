@@ -1,9 +1,9 @@
 # -*- mode: snippet -*-
 # key: <C
-# name: julia-vterm use local package
+# name: julia-vterm use sandbox environment
 # --
 #+name: `(org-id-uuid)`
-#+begin_src julia-vterm :var dir=(file-name-directory buffer-file-name)
+#+begin_src julia-vterm :var dir=(lpe-ng-sandbox-dir)
    using Pkg
    Pkg.activate(dir)
 

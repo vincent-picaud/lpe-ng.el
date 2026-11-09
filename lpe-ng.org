@@ -84,6 +84,11 @@ Some directories often present in project with their default value.
     "Directory name (relative to project root) for org-mode publish."
     :type 'string
     :group 'lpe-ng)
+
+  (defcustom lpe-ng-sandbox-dir "sandbox"
+    "Directory name (relative to project root) for demos and prototypes."
+    :type 'string
+    :group 'lpe-ng)
 #+end_src
 
 **** As functions 
@@ -107,6 +112,10 @@ Some directories often present in project with their default value.
   (defun lpe-ng-publish-dir ()
     "Return absolute path to doc dir."
     (f-expand lpe-ng-publish-dir (lpe-ng-project-root)))
+
+  (defun lpe-ng-sandbox-dir ()
+    "Return absolute path to sandbox dir."
+    (f-expand lpe-ng-sandbox-dir (lpe-ng-project-root)))
     #+end_src
 
 *** Ignored paths                                                :customization:

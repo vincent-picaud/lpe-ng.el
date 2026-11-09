@@ -200,7 +200,8 @@
     (dolist (spec '((lpe-ng-generated-dir . "generated")
                     (lpe-ng-test-dir . "test")
                     (lpe-ng-data-dir . "data")
-                    (lpe-ng-publish-dir . "doc")))
+                    (lpe-ng-publish-dir . "doc")
+                    (lpe-ng-sandbox-dir . "sandbox")))
       (should (equal (f-relative (funcall (car spec)) root) (cdr spec))))))
 ;; 16207f98-db8f-4a61-acb8-bee6f9bbcab1 ends here
 

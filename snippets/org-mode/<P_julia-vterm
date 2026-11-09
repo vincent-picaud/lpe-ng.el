@@ -10,7 +10,7 @@ $0
 
 * Code
 #+name: `(org-id-uuid)`
-#+begin_src julia-vterm :var dir=(file-name-directory buffer-file-name)
+#+begin_src julia-vterm :var dir=(lpe-ng-sandbox-dir)
    using Pkg
    Pkg.activate(dir)
 
