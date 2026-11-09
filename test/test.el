@@ -241,6 +241,41 @@
         (should-error (lpe-ng-to-generated "png"))))))
 ;; 3b3e0f20-e898-48a1-b0c2-2aea17ef24db ends here
 
+;; [[file:test.org::c80cc67a-5525-41aa-bcc5-965f5fbb4a12][c80cc67a-5525-41aa-bcc5-965f5fbb4a12]]
+(ert-deftest test-lpe-ng--get-babel-block-name-err-linting ()
+  "Without a name: an error, or the placeholder while linting."
+  (lpe-ng-test-with-org-buffer lpe-ng-test--unnamed-block "(+ 1 1)"
+    (should-error (lpe-ng--get-babel-block-name-err))
+    (let ((lpe-ng--linting t))
+      (should (equal (lpe-ng--get-babel-block-name-err)
+                     lpe-ng--linting-block-name))))
+  (lpe-ng-test-with-org-buffer lpe-ng-test--julia-block "println"
+    (let ((lpe-ng--linting t))
+      (should (equal (lpe-ng--get-babel-block-name-err) "my-block")))))
+
+(ert-deftest test-lpe-ng--org-lint-advice ()
+  "The advice of `org-lint' is installed and binds `lpe-ng--linting'."
+  (should (advice-member-p #'lpe-ng--org-lint-advice 'org-lint))
+  (let (seen)
+    (lpe-ng--org-lint-advice (lambda () (setq seen lpe-ng--linting)))
+    (should (eq seen t)))
+  (should-not lpe-ng--linting))
+
+(ert-deftest test-lpe-ng-org-lint-generated-header ()
+  "`org-lint' does not fail on a header calling `lpe-ng-to-generated-rel'."
+  (require 'org-lint)
+  (lpe-ng-test-with-project root
+    (lpe-ng-test-with-org-buffer
+        (concat "#+title: Example\n\n"
+                "#+name: my-figure\n"
+                "#+begin_src emacs-lisp :file (lpe-ng-to-generated-rel \"png\")\n"
+                "  (+ 1 1)\n"
+                "#+end_src\n")
+        "#+title"
+      (let ((buffer-file-name (f-join root "example.org")))
+        (should (listp (org-lint '(wrong-header-argument))))))))
+;; c80cc67a-5525-41aa-bcc5-965f5fbb4a12 ends here
+
 ;; [[file:test.org::3d97c8d5-459c-40c9-b7a6-893f8174d5cb][3d97c8d5-459c-40c9-b7a6-893f8174d5cb]]
 (ert-deftest test-lpe-ng-files-ext ()
   "Collect project files by extension, with and without exclusions."

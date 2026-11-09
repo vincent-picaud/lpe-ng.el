@@ -131,15 +131,68 @@ If EXT is nil, use the one deduced by language."
     (nth 4 info)))
 ;; d28621dd-df48-45fb-8dc0-e87d3c30fd21 ends here
 
+;; [[file:lpe-ng.org::91e330e9-275b-4046-9887-a1daa153a310][91e330e9-275b-4046-9887-a1daa153a310]]
+(defvar lpe-ng--linting nil
+  "Non-nil while `org-lint' runs.  Never set it by hand.
+
+Why this variable exists: `org-lint' evaluates the Lisp forms of the
+Babel header arguments.  Its checker `org-lint-wrong-header-argument'
+calls `org-babel-parse-header-arguments' without NO-EVAL, with point
+at the beginning of the buffer instead of inside the source block.  A
+header such as :file (lpe-ng-to-generated-rel \"png\") then calls
+`lpe-ng--get-babel-block-name-err' while point is not on a named
+block, and the error it raises aborts the whole `org-lint' run.
+
+Effect: while this variable is non-nil and the block at point has no
+name, `lpe-ng--get-babel-block-name-err' returns
+`lpe-ng--linting-block-name' instead of raising its error.  The file
+names built from this placeholder are never used, since `org-lint'
+executes no block; `lpe-ng-to-generated' may still create the
+generated/ subdirectory of the Org file.  When this variable is nil,
+as during evaluation, export or tangling, the error is raised as
+before.
+
+The advice `lpe-ng--org-lint-advice' binds this variable to t around
+every call to `org-lint': \\[org-lint], and the `lpe_ng_org_lint' tool
+of `lpe-ng-claude-code-ide'.")
+
+(defconst lpe-ng--linting-block-name "lint-placeholder"
+  "Block name returned by `lpe-ng--get-babel-block-name-err' inside `org-lint'.
+See `lpe-ng--linting'.")
+;; 91e330e9-275b-4046-9887-a1daa153a310 ends here
+
 ;; [[file:lpe-ng.org::a7a8f8ec-e590-45dd-9e04-31be5135d33a][a7a8f8ec-e590-45dd-9e04-31be5135d33a]]
 (defun lpe-ng--get-babel-block-name-err ()
+  "Return the name of the Babel block at point, or raise an error.
+When the block has no name and `lpe-ng--linting' is non-nil, that is
+inside `org-lint', return `lpe-ng--linting-block-name' instead of
+raising the error.  See `lpe-ng--linting' for the reason."
   (let ((babel-block-name (lpe-ng--get-babel-block-name)))
-    (unless babel-block-name
-      (error "Babel src block does not have #+name %s:%d)"
-             (or (buffer-file-name) (buffer-name))
-             (line-number-at-pos (point))))
-    babel-block-name))
+    (cond (babel-block-name babel-block-name)
+          (lpe-ng--linting lpe-ng--linting-block-name)
+          (t (error "Babel src block does not have #+name %s:%d)"
+                    (or (buffer-file-name) (buffer-name))
+                    (line-number-at-pos (point)))))))
 ;; a7a8f8ec-e590-45dd-9e04-31be5135d33a ends here
+
+;; [[file:lpe-ng.org::9eaa5e0b-90fb-4985-bed7-634ee0ebf2ac][9eaa5e0b-90fb-4985-bed7-634ee0ebf2ac]]
+(defun lpe-ng--org-lint-advice (orig-fun &rest args)
+  "Call `org-lint' (ORIG-FUN) with ARGS and `lpe-ng--linting' bound to t.
+See `lpe-ng--linting' for the reason."
+  (let ((lpe-ng--linting t))
+    (apply orig-fun args)))
+
+(advice-add 'org-lint :around #'lpe-ng--org-lint-advice)
+;; 9eaa5e0b-90fb-4985-bed7-634ee0ebf2ac ends here
+
+;; [[file:lpe-ng.org::714ecfbd-6694-4a4a-9e30-2a123927c0d4][714ecfbd-6694-4a4a-9e30-2a123927c0d4]]
+(defun lpe-ng-unload-function ()
+  "Remove the advice of `org-lint' installed by `lpe-ng'.
+Called by `unload-feature'.  Return nil, so that `unload-feature' also
+performs its standard unloading."
+  (advice-remove 'org-lint #'lpe-ng--org-lint-advice)
+  nil)
+;; 714ecfbd-6694-4a4a-9e30-2a123927c0d4 ends here
 
 ;; [[file:lpe-ng.org::ae8e4a05-45d0-42ef-8256-5e81617c49cc][ae8e4a05-45d0-42ef-8256-5e81617c49cc]]
 (defun lpe-ng--org-entry-get (prop &optional str)
