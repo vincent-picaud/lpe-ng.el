@@ -367,6 +367,62 @@
                      "#+title: New\n")))))
 ;; 3802855c-dfb2-4e9c-8777-efc30bd48ab0 ends here
 
+;; [[file:test.org::24e7851c-724a-4d07-b700-d77e19719554][24e7851c-724a-4d07-b700-d77e19719554]]
+(ert-deftest test-lpe-ng-copy-full-path ()
+  "The absolute path of the visited file is copied to the kill ring."
+  (lpe-ng-test-with-project root
+    (let ((file (lpe-ng-test--write root "page.org" "* Test\n"))
+          (kill-ring nil)
+          (kill-ring-yank-pointer nil))
+      (with-current-buffer (find-file-noselect file)
+        (lpe-ng-copy-full-path))
+      (should (equal (car kill-ring) (expand-file-name file)))
+      (should (f-absolute-p (car kill-ring))))))
+
+(ert-deftest test-lpe-ng-copy-full-path-errors ()
+  "A buffer that visits no file signals a user error and copies nothing."
+  (let ((kill-ring nil)
+        (kill-ring-yank-pointer nil))
+    (with-temp-buffer
+      (should-error (lpe-ng-copy-full-path) :type 'user-error))
+    (should-not kill-ring)))
+;; 24e7851c-724a-4d07-b700-d77e19719554 ends here
+
+;; [[file:test.org::4c1037a6-55e9-41d4-8c99-71e26f925f20][4c1037a6-55e9-41d4-8c99-71e26f925f20]]
+(ert-deftest test-lpe-ng-delete-visited-file ()
+  "After confirmation, the visited file goes to the trash and its buffer is killed."
+  (lpe-ng-test-with-project root
+    (let* ((file (lpe-ng-test--write root "gone.org" "* Test\n"))
+           (buf (find-file-noselect file))
+           (trashed nil))
+      (cl-letf (((symbol-function 'y-or-n-p) (lambda (_prompt) t))
+                ((symbol-function 'move-file-to-trash)
+                 (lambda (f) (setq trashed f) (delete-file f))))
+        (with-current-buffer buf
+          (lpe-ng-delete-visited-file)))
+      (should (equal trashed (expand-file-name file)))
+      (should-not (f-exists-p file))
+      (should-not (buffer-live-p buf)))))
+
+(ert-deftest test-lpe-ng-delete-visited-file-declined ()
+  "Nothing is trashed when the confirmation is declined."
+  (lpe-ng-test-with-project root
+    (let* ((file (lpe-ng-test--write root "kept.org" "* Test\n"))
+           (buf (find-file-noselect file)))
+      (cl-letf (((symbol-function 'y-or-n-p) (lambda (_prompt) nil))
+                ((symbol-function 'move-file-to-trash)
+                 (lambda (_f) (error "Must not trash the file"))))
+        (with-current-buffer buf
+          (lpe-ng-delete-visited-file)))
+      (should (f-exists-p file))
+      (should (buffer-live-p buf)))))
+
+(ert-deftest test-lpe-ng-delete-visited-file-errors ()
+  "A buffer that visits no file signals a user error."
+  (with-temp-buffer
+    (should-error (lpe-ng-delete-visited-file) :type 'user-error)))
+;; 4c1037a6-55e9-41d4-8c99-71e26f925f20 ends here
+
 ;; [[file:test.org::1b070039-4297-4754-8044-7ec0f1f9e29a][1b070039-4297-4754-8044-7ec0f1f9e29a]]
 (ert-deftest test-lpe-ng-property-tangle-follows-file-name ()
   "The :tangle of a julia property line is computed from the file name."

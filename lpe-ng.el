@@ -680,6 +680,36 @@ With prefix argument GIT-MV, rename the file with \"git mv\"."
       (message "Renamed to %s" new-name))))
 ;; 83358da7-f6f2-447c-9151-09ae47004e0b ends here
 
+;; [[file:lpe-ng.org::f36c8c1a-8ed9-497e-8c72-f41a644fdf2f][f36c8c1a-8ed9-497e-8c72-f41a644fdf2f]]
+(defun lpe-ng-copy-full-path ()
+  "Copy the full path of the file visited by the current buffer to the kill ring.
+The path is absolute, as returned by `expand-file-name'. Signal a
+`user-error' if the buffer is not visiting a file."
+  (interactive)
+  (let ((file (expand-file-name
+               (or (buffer-file-name)
+                   (user-error "Buffer is not visiting a file")))))
+    (kill-new file)
+    (message "Copied %s" file)))
+;; f36c8c1a-8ed9-497e-8c72-f41a644fdf2f ends here
+
+;; [[file:lpe-ng.org::375fe478-c62b-4945-9b36-1d78d9a50e8a][375fe478-c62b-4945-9b36-1d78d9a50e8a]]
+(defun lpe-ng-delete-visited-file (&optional buffer)
+  "Move the file visited by BUFFER to the trash, and kill BUFFER.
+BUFFER defaults to the current buffer. Ask for confirmation first. Signal a
+`user-error' if BUFFER is not visiting a file."
+  (interactive)
+  (let* ((buffer (or buffer (current-buffer)))
+         (file (expand-file-name
+                (or (buffer-file-name buffer)
+                    (user-error "Buffer %s is not visiting a file"
+                                (buffer-name buffer))))))
+    (when (and (y-or-n-p (format "Move %s to the trash? " file))
+               (kill-buffer buffer))
+      (move-file-to-trash file)
+      (message "Moved %s to the trash" file))))
+;; 375fe478-c62b-4945-9b36-1d78d9a50e8a ends here
+
 ;; [[file:lpe-ng.org::8ad4bf8a-8c86-47a7-8542-2334c42f5714][8ad4bf8a-8c86-47a7-8542-2334c42f5714]]
 (defun lpe-ng--publish-initialize ()
   "Initialize Org Publish projects for the lpe-ng project in `default-directory'."

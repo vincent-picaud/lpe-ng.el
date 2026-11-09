@@ -1002,6 +1002,54 @@ requires the file to be tracked by Git.
         (message "Renamed to %s" new-name))))
 #+end_src
 
+*** =lpe-ng-copy-full-path=
+
+This function copies the full path of the file visited by the current
+buffer to the kill ring. The path is absolute, as returned by
+=expand-file-name=, and symbolic links are not resolved. A buffer that
+visits no file signals a user error.
+
+#+name: f36c8c1a-8ed9-497e-8c72-f41a644fdf2f
+#+begin_src emacs-lisp
+  (defun lpe-ng-copy-full-path ()
+    "Copy the full path of the file visited by the current buffer to the kill ring.
+  The path is absolute, as returned by `expand-file-name'. Signal a
+  `user-error' if the buffer is not visiting a file."
+    (interactive)
+    (let ((file (expand-file-name
+                 (or (buffer-file-name)
+                     (user-error "Buffer is not visiting a file")))))
+      (kill-new file)
+      (message "Copied %s" file)))
+#+end_src
+
+*** =lpe-ng-delete-visited-file=
+
+This function moves the file visited by a buffer to the trash, and kills
+the buffer. The buffer defaults to the current one. The user is asked for
+confirmation first. If the confirmation is declined, or if the buffer
+cannot be killed (for example when the user refuses to discard its
+unsaved changes), nothing is deleted. A buffer that visits no file
+signals a user error.
+
+#+name: 375fe478-c62b-4945-9b36-1d78d9a50e8a
+#+begin_src emacs-lisp
+  (defun lpe-ng-delete-visited-file (&optional buffer)
+    "Move the file visited by BUFFER to the trash, and kill BUFFER.
+  BUFFER defaults to the current buffer. Ask for confirmation first. Signal a
+  `user-error' if BUFFER is not visiting a file."
+    (interactive)
+    (let* ((buffer (or buffer (current-buffer)))
+           (file (expand-file-name
+                  (or (buffer-file-name buffer)
+                      (user-error "Buffer %s is not visiting a file"
+                                  (buffer-name buffer))))))
+      (when (and (y-or-n-p (format "Move %s to the trash? " file))
+                 (kill-buffer buffer))
+        (move-file-to-trash file)
+        (message "Moved %s to the trash" file))))
+#+end_src
+
 ** Publication
 
 The project is published as HTML with Org Publish. The Org Publish
