@@ -203,6 +203,21 @@ not modified."
              (format "Reverted %s to the contents of its file" path)))))
 ;; e8f2d6b0-3c9a-4d1e-b7f5-2a6c8e0d9b43 ends here
 
+;; [[file:lpe-ng-claude-code-ide.org::bc44257c-353b-48f1-96a3-0241cd7059e0][bc44257c-353b-48f1-96a3-0241cd7059e0]]
+(defun lpe-ng-claude-code-ide-list-unsaved-buffers ()
+  "Return the files of the modified buffers of the current project, and a summary.
+The files are relative to the project root. Nothing is saved, reverted or
+reloaded. Return a summary saying so when no buffer of the project is modified."
+  (let* ((root (lpe-ng-claude-code-ide--root))
+         (files (cl-loop for buffer in (buffer-list)
+                         when (and (buffer-modified-p buffer)
+                                   (lpe-ng--buffer-in-project-p root buffer))
+                         collect (file-relative-name (buffer-file-name buffer) root))))
+    (if files
+        (format "%d unsaved buffer(s): %s" (length files) (string-join files ", "))
+      (format "No unsaved buffer in %s" root))))
+;; bc44257c-353b-48f1-96a3-0241cd7059e0 ends here
+
 ;; [[file:lpe-ng-claude-code-ide.org::23e905da-52c0-4f21-89fc-a5900acf1692][23e905da-52c0-4f21-89fc-a5900acf1692]]
 (defun lpe-ng-claude-code-ide--tangle-file (path)
   "Tangle the Org file PATH, and return the number of tangled blocks.
@@ -518,6 +533,11 @@ left over, or if the snippet reads anything else from the minibuffer."
                            :description "File, relative to the project root or absolute")
                      (list :name "discard" :type 'boolean
                            :description "Must be true: confirms that the unsaved changes may be discarded")))
+   (list :name "lpe_ng_list_unsaved_buffers"
+         :function #'lpe-ng-claude-code-ide-list-unsaved-buffers
+         :category "lpe-ng"
+         :description "List the files of the modified buffers of the current project in the user's Emacs session, that is the files with unsaved changes, relative to the project root. Changes nothing: nothing is saved, reverted or reloaded. Use it to tell the user which files hold unsaved changes, for instance when a tool refuses because of them. Returns the number of files and their names, or says that no buffer is modified."
+         :args nil)
    (list :name "lpe_ng_tangle_project"
          :function #'lpe-ng-claude-code-ide-tangle-project
          :category "lpe-ng"

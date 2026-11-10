@@ -50,6 +50,7 @@ be in the project.
 | =lpe_ng_read_julia_vterm_buffer= | =file=, =lines=, =name= (opt.)      | return the end of the Julia terminal of a session                |
 | =lpe_ng_save_project_buffers=    | =file= (optional)                   | save the buffer of =file=, or all modified buffers               |
 | =lpe_ng_revert_project_buffer=   | =file=, =discard=                   | discard the unsaved changes of one buffer                        |
+| =lpe_ng_list_unsaved_buffers=    | none                                | list the files whose buffer has unsaved changes                  |
 
 Safety rules shared by the tools:
 - a file outside the project is refused;
@@ -346,6 +347,29 @@ has asked to discard the changes.
              (user-error "Refusing to discard the unsaved changes of %s: discard must be true" path))
             (t (with-current-buffer buffer (revert-buffer t t))
                (format "Reverted %s to the contents of its file" path)))))
+#+end_src
+
+*** List the unsaved buffers
+
+This tool only reports which files have unsaved changes, so that the
+user can decide what to do with them. It changes nothing, and it lists
+only the buffers of the project of the session: a buffer that visits no
+file (a scratch buffer, for instance) is not listed.
+
+#+name: bc44257c-353b-48f1-96a3-0241cd7059e0
+#+begin_src emacs-lisp
+  (defun lpe-ng-claude-code-ide-list-unsaved-buffers ()
+    "Return the files of the modified buffers of the current project, and a summary.
+  The files are relative to the project root. Nothing is saved, reverted or
+  reloaded. Return a summary saying so when no buffer of the project is modified."
+    (let* ((root (lpe-ng-claude-code-ide--root))
+           (files (cl-loop for buffer in (buffer-list)
+                           when (and (buffer-modified-p buffer)
+                                     (lpe-ng--buffer-in-project-p root buffer))
+                           collect (file-relative-name (buffer-file-name buffer) root))))
+      (if files
+          (format "%d unsaved buffer(s): %s" (length files) (string-join files ", "))
+        (format "No unsaved buffer in %s" root))))
 #+end_src
 
 *** Tangle the project
@@ -769,6 +793,11 @@ not a constant, so that the tests can check it without
                              :description "File, relative to the project root or absolute")
                        (list :name "discard" :type 'boolean
                              :description "Must be true: confirms that the unsaved changes may be discarded")))
+     (list :name "lpe_ng_list_unsaved_buffers"
+           :function #'lpe-ng-claude-code-ide-list-unsaved-buffers
+           :category "lpe-ng"
+           :description "List the files of the modified buffers of the current project in the user's Emacs session, that is the files with unsaved changes, relative to the project root. Changes nothing: nothing is saved, reverted or reloaded. Use it to tell the user which files hold unsaved changes, for instance when a tool refuses because of them. Returns the number of files and their names, or says that no buffer is modified."
+           :args nil)
      (list :name "lpe_ng_tangle_project"
            :function #'lpe-ng-claude-code-ide-tangle-project
            :category "lpe-ng"
@@ -916,6 +945,7 @@ functions, which the tests check.
 | =lpe_ng_render_snippet=         | =lpe-ng-claude-code-ide-render-snippet=        |
 | =lpe_ng_save_project_buffers=   | =lpe-ng-claude-code-ide-save-project-buffers=  |
 | =lpe_ng_revert_project_buffer=  | =lpe-ng-claude-code-ide-revert-project-buffer= |
+| =lpe_ng_list_unsaved_buffers=   | =lpe-ng-claude-code-ide-list-unsaved-buffers=  |
 | =lpe_ng_read_buffer=            | =lpe-ng-claude-code-ide-read-buffer=           |
 | =lpe_ng_read_julia_vterm_buffer= | =lpe-ng-claude-code-ide-read-julia-vterm-buffer= |
 | Unsaved changes protection      | =lpe-ng-claude-code-ide--check-no-modified-buffers=, =lpe-ng-claude-code-ide--call-in-file-buffer=, =lpe-ng-claude-code-ide--check-not-stale= |

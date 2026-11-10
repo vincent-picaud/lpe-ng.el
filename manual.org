@@ -331,6 +331,7 @@ them.
 | =lpe_ng_read_julia_vterm_buffer=     | =file=, =lines=, =name= (opt.) | return the end of the Julia terminal of a session     |
 | =lpe_ng_save_project_buffers=        | =file= (optional)              | save the buffer of =file=, or all modified buffers    |
 | =lpe_ng_revert_project_buffer=       | =file=, =discard=              | discard the unsaved changes of one buffer             |
+| =lpe_ng_list_unsaved_buffers=        | none                           | list the files whose buffer has unsaved changes       |
 
 =lpe_ng_execute_named_block= saves the file only when the run is the
 only change of its buffer: the buffer had no unsaved changes before, and

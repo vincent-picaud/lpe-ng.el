@@ -39,11 +39,12 @@ binding of `features' is not seen by `require'."
        (setq features (delq 'claude-code-ide features)))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-setup ()
-  "The nine tools are declared once, with consistent arities."
+  "The ten tools are declared once, with consistent arities."
   (lpe-ng-test-with-mocked-claude-code-ide
     (let ((names (lpe-ng-claude-code-ide-setup)))
       (should (equal names '("lpe_ng_save_project_buffers"
                              "lpe_ng_revert_project_buffer"
+                             "lpe_ng_list_unsaved_buffers"
                              "lpe_ng_tangle_project"
                              "lpe_ng_execute_named_block"
                              "lpe_ng_org_lint"
@@ -53,7 +54,7 @@ binding of `features' is not seen by `require'."
                              "lpe_ng_render_snippet")))
       ;; a second call does not duplicate the tools, and keeps the others
       (lpe-ng-claude-code-ide-setup)
-      (should (= (length claude-code-ide-mcp-server-tools) 10))
+      (should (= (length claude-code-ide-mcp-server-tools) 11))
       (should (member (list :name "other_tool") claude-code-ide-mcp-server-tools))
       (dolist (spec (lpe-ng-claude-code-ide--tool-specs))
         (let* ((args (plist-get spec :args))
@@ -194,6 +195,37 @@ binding of `features' is not seen by `require'."
             (should-not (string-match-p "Changed" (f-read (f-join root "a.org")))))
         (kill-buffer buf)))))
 ;; 5f0b7c2e-9a14-4d68-a3e1-8c2d6b9f0e57 ends here
+
+;; [[file:test-claude-code-ide.org::7c1e4a9d-2b58-4f63-8d0e-6a3b9c5f1e28][7c1e4a9d-2b58-4f63-8d0e-6a3b9c5f1e28]]
+(ert-deftest test-lpe-ng-claude-code-ide-list-unsaved-buffers ()
+  "Only the modified buffers of the project are listed, and nothing is saved."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "a.org" "* Title\n")
+    (lpe-ng-test--write root "b.org" "* Other\n")
+    (let ((buf (find-file-noselect (f-join root "a.org")))
+          (other (find-file-noselect (f-join root "b.org"))))
+      (unwind-protect
+          (progn
+            (should (string-match-p "No unsaved buffer in"
+                                    (lpe-ng-claude-code-ide-list-unsaved-buffers)))
+            (with-current-buffer buf
+              (goto-char (point-max))
+              (insert "Changed\n"))
+            (should (equal (lpe-ng-claude-code-ide-list-unsaved-buffers)
+                           "1 unsaved buffer(s): a.org"))
+            (should (buffer-modified-p buf))
+            (should-not (string-match-p "Changed" (f-read (f-join root "a.org"))))
+            (with-current-buffer other
+              (goto-char (point-max))
+              (insert "Changed\n"))
+            ;; the order of the files follows `buffer-list': not checked
+            (let ((answer (lpe-ng-claude-code-ide-list-unsaved-buffers)))
+              (should (string-prefix-p "2 unsaved buffer(s): " answer))
+              (should (string-match-p "a\\.org" answer))
+              (should (string-match-p "b\\.org" answer))))
+        (kill-buffer buf)
+        (kill-buffer other)))))
+;; 7c1e4a9d-2b58-4f63-8d0e-6a3b9c5f1e28 ends here
 
 ;; [[file:test-claude-code-ide.org::3b8f6d10-c47e-4a92-85d1-f02e9a7b6c34][3b8f6d10-c47e-4a92-85d1-f02e9a7b6c34]]
 (defun lpe-ng-test--discard-buffer (buffer)
