@@ -323,6 +323,7 @@ them.
 | Tool                                 | Arguments                      | Effect                                                |
 |--------------------------------------+--------------------------------+-------------------------------------------------------|
 | =lpe_ng_tangle_project=              | =file= (optional)              | tangle all the Org files, or only =file=              |
+| =lpe_ng_org_lint=                    | =file= (optional)              | lint one Org file, or all the Org files               |
 | =lpe_ng_execute_named_block=         | =file=, =name=                 | execute one named block, save only its own result     |
 | =lpe_ng_list_snippets=               | =mode= (optional)              | list the bundled snippets                             |
 | =lpe_ng_render_snippet=              | =snippet=, =file=              | return the text a snippet produces for a file         |
@@ -372,3 +373,10 @@ Publishing the project, and executing all its blocks, are not tools:
 use =lpe-ng-publish-project= and =lpe-ng-babel-execute-project-files=
 yourself. Claude Code runs blocks one by one, with
 =lpe_ng_execute_named_block=.
+
+- NOTE :: prefer these tools to a script run with =emacs --batch=. A
+  tool call is short, and its answer is short too: linting =lpe-ng.org=
+  with =lpe_ng_org_lint= returned one line, whereas a batch script took
+  about 230 characters to write and printed two lines, one of them
+  loading noise. A batch run also reads the files on disk only, so it
+  misses the unsaved changes of your session.

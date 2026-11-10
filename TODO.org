@@ -14,23 +14,6 @@
   #+begin_example
   ,#+begin_src julia-vterm :var dir=(file-name-directory buffer-file-name)
   #+end_example
-- [ ] my typical token consumption is
-  #+begin_example
-  96%  Start fresh when you switch tasks · run /clear
-  33%  Turn off emacs-tools when you don't need it
-  32%  Give simple subagents a cheaper model
-  10%  Trim ~/GitHub/EP_LS.jl/CLAUDE.md · 6k tokens per request
-
-  MCP servers             % of usage
-  emacs-tools                    33%
-  #+end_example
-  - some clarifications concerning MCP tool consumption are
-  required. Also ask if SKILL + =emacs --batch= script for action like
-  tangle, org-lint that do not require Emacs integration could reduce
-  token consumption.
-  - can Claude/ be reduced in size, or some rules set be transferred in skills ?
-
-
 
 # Local Variables:
 # jinx-languages: "en"
