@@ -218,6 +218,31 @@ reloaded. Return a summary saying so when no buffer of the project is modified."
       (format "No unsaved buffer in %s" root))))
 ;; bc44257c-353b-48f1-96a3-0241cd7059e0 ends here
 
+;; [[file:lpe-ng-claude-code-ide.org::ecf4bfaa-16a3-4c41-9e98-2f8f14ddd25f][ecf4bfaa-16a3-4c41-9e98-2f8f14ddd25f]]
+(defun lpe-ng-claude-code-ide-kill-session-buffer (file)
+  "Kill the buffer visiting FILE, saving it first if modified; return a summary.
+FILE is relative to the project root, or absolute. Nothing happens when
+no buffer of the project visits FILE. Refuse if the buffer holds a pending
+asynchronous result, or if it is modified and its file changed on disk."
+  (let* ((root (lpe-ng-claude-code-ide--root))
+         (path (lpe-ng-claude-code-ide--expand file t))
+         (buffer (find-buffer-visiting path)))
+    (cond ((or (null buffer) (not (lpe-ng--buffer-in-project-p root buffer)))
+           (format "No buffer visits %s: nothing to kill" path))
+          ((lpe-ng-claude-code-ide--pending-result-p buffer)
+           (user-error "%s holds a pending asynchronous result (Executing...): not killed"
+                       path))
+          (t (let ((saved (buffer-modified-p buffer)))
+               (when saved
+                 (lpe-ng-claude-code-ide--check-not-stale (list buffer))
+                 (with-current-buffer buffer (save-buffer)))
+               (unless (kill-buffer buffer)
+                 (user-error "The buffer of %s was not killed%s" path
+                             (if saved " (it was saved)" "")))
+               (format (if saved "Saved and killed the buffer of %s" "Killed the buffer of %s")
+                       path))))))
+;; ecf4bfaa-16a3-4c41-9e98-2f8f14ddd25f ends here
+
 ;; [[file:lpe-ng-claude-code-ide.org::23e905da-52c0-4f21-89fc-a5900acf1692][23e905da-52c0-4f21-89fc-a5900acf1692]]
 (defun lpe-ng-claude-code-ide--tangle-file (path)
   "Tangle the Org file PATH, and return the number of tangled blocks.
@@ -538,6 +563,12 @@ left over, or if the snippet reads anything else from the minibuffer."
          :category "lpe-ng"
          :description "List the files of the modified buffers of the current project in the user's Emacs session, that is the files with unsaved changes, relative to the project root. Changes nothing: nothing is saved, reverted or reloaded. Use it to tell the user which files hold unsaved changes, for instance when a tool refuses because of them. Returns the number of files and their names, or says that no buffer is modified."
          :args nil)
+   (list :name "lpe_ng_kill_session_buffer"
+         :function #'lpe-ng-claude-code-ide-kill-session-buffer
+         :category "lpe-ng"
+         :description "Kill (close) the Emacs buffer visiting one file of the current project, in the user's Emacs session. If the buffer has unsaved changes, they are saved to the file first, without asking: do it only as the user asked. Refuses, and keeps the buffer, if it holds a pending asynchronous result (Executing... ID), or if it is modified and its file changed on disk since it was visited. Does nothing if no buffer visits the file. Returns a summary saying whether the buffer was saved."
+         :args (list (list :name "file" :type 'string
+                           :description "File whose buffer is killed, relative to the project root or absolute")))
    (list :name "lpe_ng_tangle_project"
          :function #'lpe-ng-claude-code-ide-tangle-project
          :category "lpe-ng"

@@ -51,6 +51,7 @@ be in the project.
 | =lpe_ng_save_project_buffers=    | =file= (optional)                   | save the buffer of =file=, or all modified buffers               |
 | =lpe_ng_revert_project_buffer=   | =file=, =discard=                   | discard the unsaved changes of one buffer                        |
 | =lpe_ng_list_unsaved_buffers=    | none                                | list the files whose buffer has unsaved changes                  |
+| =lpe_ng_kill_session_buffer=     | =file=                              | save the buffer of =file= if it is modified, then kill it        |
 
 Safety rules shared by the tools:
 - a file outside the project is refused;
@@ -370,6 +371,44 @@ file (a scratch buffer, for instance) is not listed.
       (if files
           (format "%d unsaved buffer(s): %s" (length files) (string-join files ", "))
         (format "No unsaved buffer in %s" root))))
+#+end_src
+
+*** Kill one project buffer
+
+This tool closes the buffer visiting one file of the project. A modified
+buffer is saved first, so that no change is lost: like
+=lpe_ng_save_project_buffers=, it saves the user's own edits, and is
+used only on request. It refuses, and keeps the buffer:
+- when the file of a modified buffer changed on disk since it was
+  visited: saving would make Emacs ask whether to overwrite it;
+- when the buffer holds a pending asynchronous result
+  (=Executing... ID=): killing it would lose the result, and stop the
+  queue of the session.
+
+#+name: ecf4bfaa-16a3-4c41-9e98-2f8f14ddd25f
+#+begin_src emacs-lisp
+  (defun lpe-ng-claude-code-ide-kill-session-buffer (file)
+    "Kill the buffer visiting FILE, saving it first if modified; return a summary.
+  FILE is relative to the project root, or absolute. Nothing happens when
+  no buffer of the project visits FILE. Refuse if the buffer holds a pending
+  asynchronous result, or if it is modified and its file changed on disk."
+    (let* ((root (lpe-ng-claude-code-ide--root))
+           (path (lpe-ng-claude-code-ide--expand file t))
+           (buffer (find-buffer-visiting path)))
+      (cond ((or (null buffer) (not (lpe-ng--buffer-in-project-p root buffer)))
+             (format "No buffer visits %s: nothing to kill" path))
+            ((lpe-ng-claude-code-ide--pending-result-p buffer)
+             (user-error "%s holds a pending asynchronous result (Executing...): not killed"
+                         path))
+            (t (let ((saved (buffer-modified-p buffer)))
+                 (when saved
+                   (lpe-ng-claude-code-ide--check-not-stale (list buffer))
+                   (with-current-buffer buffer (save-buffer)))
+                 (unless (kill-buffer buffer)
+                   (user-error "The buffer of %s was not killed%s" path
+                               (if saved " (it was saved)" "")))
+                 (format (if saved "Saved and killed the buffer of %s" "Killed the buffer of %s")
+                         path))))))
 #+end_src
 
 *** Tangle the project
@@ -798,6 +837,12 @@ not a constant, so that the tests can check it without
            :category "lpe-ng"
            :description "List the files of the modified buffers of the current project in the user's Emacs session, that is the files with unsaved changes, relative to the project root. Changes nothing: nothing is saved, reverted or reloaded. Use it to tell the user which files hold unsaved changes, for instance when a tool refuses because of them. Returns the number of files and their names, or says that no buffer is modified."
            :args nil)
+     (list :name "lpe_ng_kill_session_buffer"
+           :function #'lpe-ng-claude-code-ide-kill-session-buffer
+           :category "lpe-ng"
+           :description "Kill (close) the Emacs buffer visiting one file of the current project, in the user's Emacs session. If the buffer has unsaved changes, they are saved to the file first, without asking: do it only as the user asked. Refuses, and keeps the buffer, if it holds a pending asynchronous result (Executing... ID), or if it is modified and its file changed on disk since it was visited. Does nothing if no buffer visits the file. Returns a summary saying whether the buffer was saved."
+           :args (list (list :name "file" :type 'string
+                             :description "File whose buffer is killed, relative to the project root or absolute")))
      (list :name "lpe_ng_tangle_project"
            :function #'lpe-ng-claude-code-ide-tangle-project
            :category "lpe-ng"
@@ -946,6 +991,7 @@ functions, which the tests check.
 | =lpe_ng_save_project_buffers=   | =lpe-ng-claude-code-ide-save-project-buffers=  |
 | =lpe_ng_revert_project_buffer=  | =lpe-ng-claude-code-ide-revert-project-buffer= |
 | =lpe_ng_list_unsaved_buffers=   | =lpe-ng-claude-code-ide-list-unsaved-buffers=  |
+| =lpe_ng_kill_session_buffer=    | =lpe-ng-claude-code-ide-kill-session-buffer=   |
 | =lpe_ng_read_buffer=            | =lpe-ng-claude-code-ide-read-buffer=           |
 | =lpe_ng_read_julia_vterm_buffer= | =lpe-ng-claude-code-ide-read-julia-vterm-buffer= |
 | Unsaved changes protection      | =lpe-ng-claude-code-ide--check-no-modified-buffers=, =lpe-ng-claude-code-ide--call-in-file-buffer=, =lpe-ng-claude-code-ide--check-not-stale= |

@@ -39,12 +39,13 @@ binding of `features' is not seen by `require'."
        (setq features (delq 'claude-code-ide features)))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-setup ()
-  "The ten tools are declared once, with consistent arities."
+  "The eleven tools are declared once, with consistent arities."
   (lpe-ng-test-with-mocked-claude-code-ide
     (let ((names (lpe-ng-claude-code-ide-setup)))
       (should (equal names '("lpe_ng_save_project_buffers"
                              "lpe_ng_revert_project_buffer"
                              "lpe_ng_list_unsaved_buffers"
+                             "lpe_ng_kill_session_buffer"
                              "lpe_ng_tangle_project"
                              "lpe_ng_execute_named_block"
                              "lpe_ng_org_lint"
@@ -54,7 +55,7 @@ binding of `features' is not seen by `require'."
                              "lpe_ng_render_snippet")))
       ;; a second call does not duplicate the tools, and keeps the others
       (lpe-ng-claude-code-ide-setup)
-      (should (= (length claude-code-ide-mcp-server-tools) 11))
+      (should (= (length claude-code-ide-mcp-server-tools) 12))
       (should (member (list :name "other_tool") claude-code-ide-mcp-server-tools))
       (dolist (spec (lpe-ng-claude-code-ide--tool-specs))
         (let* ((args (plist-get spec :args))
@@ -226,6 +227,61 @@ binding of `features' is not seen by `require'."
         (kill-buffer buf)
         (kill-buffer other)))))
 ;; 7c1e4a9d-2b58-4f63-8d0e-6a3b9c5f1e28 ends here
+
+;; [[file:test-claude-code-ide.org::7e9f1ec4-3d10-4b16-8cb8-619f4029b69d][7e9f1ec4-3d10-4b16-8cb8-619f4029b69d]]
+(ert-deftest test-lpe-ng-claude-code-ide-kill-session-buffer ()
+  "An unmodified buffer is killed; a modified one is saved, then killed."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "a.org" "* Title\n")
+    (lpe-ng-test--write root "b.org" "* Other\n")
+    (let ((buf (find-file-noselect (f-join root "a.org")))
+          (other (find-file-noselect (f-join root "b.org"))))
+      (unwind-protect
+          (progn
+            ;; unmodified: killed, the file is unchanged
+            (should (string-match-p "^Killed"
+                                    (lpe-ng-claude-code-ide-kill-session-buffer "a.org")))
+            (should-not (buffer-live-p buf))
+            (should (equal (f-read-text (f-join root "a.org")) "* Title\n"))
+            ;; modified: saved, then killed
+            (with-current-buffer other
+              (goto-char (point-max))
+              (insert "Changed\n"))
+            (should (string-match-p "^Saved and killed"
+                                    (lpe-ng-claude-code-ide-kill-session-buffer "b.org")))
+            (should-not (buffer-live-p other))
+            (should (equal (f-read-text (f-join root "b.org")) "* Other\nChanged\n"))
+            ;; no buffer left
+            (should (string-match-p "No buffer visits"
+                                    (lpe-ng-claude-code-ide-kill-session-buffer "a.org")))
+            (should (string-match-p "No buffer visits"
+                                    (lpe-ng-claude-code-ide-kill-session-buffer "c.org"))))
+        (lpe-ng-test--discard-buffer buf)
+        (lpe-ng-test--discard-buffer other)))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-kill-session-buffer-refused ()
+  "A pending result, or a modified buffer whose file changed on disk, is kept."
+  (lpe-ng-test-with-project root
+    (let* ((pending (lpe-ng-test--write root "p.org"
+                                        "#+RESULTS: blk\n: Executing... abcd1234\n"))
+           (stale (lpe-ng-test--write root "s.org" "* Title\n"))
+           (pending-buf (find-file-noselect pending))
+           (stale-buf (find-file-noselect stale)))
+      (unwind-protect
+          (progn
+            (should-error (lpe-ng-claude-code-ide-kill-session-buffer "p.org")
+                          :type 'user-error)
+            (should (buffer-live-p pending-buf))
+            (with-current-buffer stale-buf (goto-char (point-max)) (insert "mine\n"))
+            (lpe-ng-test--change-on-disk stale "* Written outside Emacs\n")
+            (should-error (lpe-ng-claude-code-ide-kill-session-buffer "s.org")
+                          :type 'user-error)
+            (should (buffer-live-p stale-buf))
+            (should (buffer-modified-p stale-buf))
+            (should (equal (f-read-text stale) "* Written outside Emacs\n")))
+        (lpe-ng-test--discard-buffer pending-buf)
+        (lpe-ng-test--discard-buffer stale-buf)))))
+;; 7e9f1ec4-3d10-4b16-8cb8-619f4029b69d ends here
 
 ;; [[file:test-claude-code-ide.org::3b8f6d10-c47e-4a92-85d1-f02e9a7b6c34][3b8f6d10-c47e-4a92-85d1-f02e9a7b6c34]]
 (defun lpe-ng-test--discard-buffer (buffer)
