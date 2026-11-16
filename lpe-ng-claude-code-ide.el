@@ -251,7 +251,7 @@ The buffer is killed afterwards if it was not open before."
   (unless (string-suffix-p ".org" path)
     (user-error "Not an Org file: %s" path))
   (lpe-ng-claude-code-ide--call-in-file-buffer
-   path (lambda () (length (delq nil (org-babel-tangle-file path))))
+   path (lambda () (length (delq nil (lpe-ng--tangle-file path))))
    :refuse-modified t))
 
 (defun lpe-ng-claude-code-ide-tangle-project (&optional file)

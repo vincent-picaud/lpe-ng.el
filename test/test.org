@@ -954,6 +954,29 @@ Babel execution is mocked: we test the logic of the commands, not Babel.
       (should (= (lpe-ng-tangle-project-files) 1))
       (should (f-exists-p (f-join root "out.el")))))
 
+  (ert-deftest test-lpe-ng-tangle-deactivates-the-mark ()
+    "An active region in the buffer of an Org file is cancelled before tangling."
+    (lpe-ng-test-with-project root
+      (lpe-ng-test--write root "a.org"
+                          (concat "* Title\n"
+                                  "#+begin_src emacs-lisp :tangle out.el :comments no\n"
+                                  "  (+ 1 1)\n"
+                                  "#+end_src\n"))
+      (let ((buffer (find-file-noselect (f-join root "a.org")))
+            (transient-mark-mode t))
+        (unwind-protect
+            (progn
+              (with-current-buffer buffer
+                ;; select the heading only, outside of the block
+                (goto-char (point-min))
+                (push-mark (line-end-position) t t)
+                (should (region-active-p)))
+              (should (= (lpe-ng-tangle-project-files) 1))
+              (should (f-exists-p (f-join root "out.el")))
+              (with-current-buffer buffer
+                (should-not (region-active-p))))
+          (kill-buffer buffer)))))
+
   (ert-deftest test-lpe-ng-babel-execute-project-files ()
     "All blocks are executed, errors are counted but do not stop the run."
     (lpe-ng-test-with-project root

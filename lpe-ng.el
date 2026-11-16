@@ -454,13 +454,25 @@ The created DIR is a *relative* filename."
         (org-set-property "DIR" dir-name)))))
 ;; 95ad4623-9173-46d0-b9c9-ee09eb5b516b ends here
 
+;; [[file:lpe-ng.org::aac85928-3fbc-485b-92a4-27f642890c57][aac85928-3fbc-485b-92a4-27f642890c57]]
+(defun lpe-ng--tangle-file (file)
+  "Tangle the Org FILE, and return the list of the produced files.
+If a buffer visits FILE, deactivate its mark first: an active region
+makes the tangling fail."
+  (let ((buffer (find-buffer-visiting file)))
+    (when buffer
+      (with-current-buffer buffer (deactivate-mark t))))
+  (org-babel-tangle-file file))
+;; aac85928-3fbc-485b-92a4-27f642890c57 ends here
+
 ;; [[file:lpe-ng.org::86b56b85-4a36-4040-8a49-4ba55b572b60][86b56b85-4a36-4040-8a49-4ba55b572b60]]
 (defun lpe-ng-tangle-project-files ()
  "Tangle all files of the current project.
+Deactivate the mark of the buffers visiting them first.
 Prints the number of processed files and total tangled blocks."
  (interactive)
  (let* ((my-project-org-files (lpe-ng-files-ext-exclude-path "org"))
-        (tangled-lists (mapcar 'org-babel-tangle-file my-project-org-files))
+        (tangled-lists (mapcar #'lpe-ng--tangle-file my-project-org-files))
         (total-blocks (apply '+ (mapcar (lambda (l) (length (delq nil l))) tangled-lists))))
    (message "lpe-ng: tangled %d block(s) from %d file(s)"
             total-blocks (length my-project-org-files))

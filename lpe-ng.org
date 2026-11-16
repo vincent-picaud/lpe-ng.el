@@ -724,14 +724,31 @@ directory structure for tangling or other operations.
 
 This function tangles all file of a project.
 
+An active region in the buffer of an Org file makes its tangling fail:
+=lpe-ng--tangle-file= deactivates the mark of that buffer first. The
+Claude Code tool (see =lpe-ng-claude-code-ide.org=) uses it too.
+
+#+name: aac85928-3fbc-485b-92a4-27f642890c57
+#+begin_src emacs-lisp
+  (defun lpe-ng--tangle-file (file)
+    "Tangle the Org FILE, and return the list of the produced files.
+  If a buffer visits FILE, deactivate its mark first: an active region
+  makes the tangling fail."
+    (let ((buffer (find-buffer-visiting file)))
+      (when buffer
+        (with-current-buffer buffer (deactivate-mark t))))
+    (org-babel-tangle-file file))
+#+end_src
+
 #+name: 86b56b85-4a36-4040-8a49-4ba55b572b60
 #+begin_src emacs-lisp
   (defun lpe-ng-tangle-project-files ()
    "Tangle all files of the current project.
+  Deactivate the mark of the buffers visiting them first.
   Prints the number of processed files and total tangled blocks."
    (interactive)
    (let* ((my-project-org-files (lpe-ng-files-ext-exclude-path "org"))
-          (tangled-lists (mapcar 'org-babel-tangle-file my-project-org-files))
+          (tangled-lists (mapcar #'lpe-ng--tangle-file my-project-org-files))
           (total-blocks (apply '+ (mapcar (lambda (l) (length (delq nil l))) tangled-lists))))
      (message "lpe-ng: tangled %d block(s) from %d file(s)"
               total-blocks (length my-project-org-files))
@@ -1590,8 +1607,7 @@ must be committed, otherwise it is not installed with the package.
 
 ** Improvements [2/7]
 
-- [ ] Add a =lint= target to the =Makefile=, running =org-lint= on
-  every Org file, as required by =CLAUDE.md=.
+- [ ] modify tangle : cancel selection before calling the tool
 - [X] Make the =test= target depend on =snippets=, so that the snippet
   files are never out of date when the tests run.
 - [ ] Add a =LICENSE= file: the package header announces a public
@@ -1603,8 +1619,6 @@ must be committed, otherwise it is not installed with the package.
 - [X] Document the =defcustom= variables (=lpe-ng-generated-dir=,
   =lpe-ng-test-dir=, =lpe-ng-data-dir=, =lpe-ng-publish-dir=,
   =lpe-ng-excluded-paths=) in =manual.org=, with a Reference section.
-- [ ] Add an end-to-end test: tangle a temporary project with excluded
-  paths and compare the produced file, instead of mocking Babel only.
 
 ** Feature ideas [1/7]
 
