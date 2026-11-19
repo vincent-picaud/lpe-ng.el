@@ -43,7 +43,8 @@ project, or if it does not exist, unless MAY-NOT-EXIST is non-nil."
   (let* ((root (lpe-ng-claude-code-ide--root))
          (path (expand-file-name file root)))
     (unless (file-in-directory-p path root)
-      (user-error "Outside the project %s: %s" root path))
+      (user-error "Outside the project %s: %s; ask the user, and pass the root of the other project as project only if the user agrees"
+                  root path))
     (unless (or may-not-exist (file-exists-p path))
       (user-error "No such file: %s" path))
     path))
@@ -670,6 +671,14 @@ left over, or if the snippet reads anything else from the minibuffer."
 (declare-function claude-code-ide-mcp-server-get-session-context
                   "claude-code-ide-mcp-server" (&optional session-id))
 
+(defconst lpe-ng-claude-code-ide--tools-without-project '("lpe_ng_list_snippets")
+  "Names of the tools that do not work in a project, and take no project argument.")
+
+(defconst lpe-ng-claude-code-ide--project-arg
+  (list :name "project" :type 'string :optional t
+        :description "Absolute root directory of ANOTHER project to work in, instead of the project of the session. ALWAYS ask the user first, and pass it only after the user agreed to this operation in that project. File arguments are then relative to that root. Omit it to work in the project of the session")
+  "Specification of the project argument added to the tools working in a project.")
+
 (defun lpe-ng-claude-code-ide--session-directory ()
   "Return the project directory of the current Claude Code session, or nil."
   (when (fboundp 'claude-code-ide-mcp-server-get-session-context)
@@ -678,13 +687,51 @@ left over, or if the snippet reads anything else from the minibuffer."
       (and (stringp dir) (file-directory-p dir)
            (file-name-as-directory dir)))))
 
-(defun lpe-ng-claude-code-ide--in-session (function)
+(defun lpe-ng-claude-code-ide--project-directory (project)
+  "Return the directory PROJECT, after checking that it is the root of a project.
+PROJECT is absolute, or relative to `default-directory'. Signal a user
+error if it is not an existing directory, or not the root of its project."
+  (let ((dir (file-name-as-directory (expand-file-name project))))
+    (unless (file-directory-p dir)
+      (user-error "No such directory: %s" dir))
+    (let ((root (let ((default-directory dir)) (lpe-ng-project-root))))
+      (unless (and root (file-equal-p root dir))
+        (user-error "Not the root of a project: %s" dir))
+      dir)))
+
+(defun lpe-ng-claude-code-ide--in-session (function &optional n-args)
   "Return a function calling FUNCTION in the project directory of the session.
-The returned function takes the same arguments as FUNCTION."
+Without N-ARGS, the returned function takes the same arguments as
+FUNCTION. With N-ARGS, it takes the N-ARGS arguments of FUNCTION, then
+PROJECT: when PROJECT is a non-empty string, FUNCTION runs in that
+project instead (see `lpe-ng-claude-code-ide--project-directory')."
   (lambda (&rest args)
-    (let ((default-directory (or (lpe-ng-claude-code-ide--session-directory)
-                                 default-directory)))
-      (apply function args))))
+    (let* ((project (and n-args (nth n-args args)))
+           (project (and (stringp project) (not (string-empty-p project)) project))
+           (default-directory
+            (if project
+                (lpe-ng-claude-code-ide--project-directory project)
+              (or (lpe-ng-claude-code-ide--session-directory)
+                  default-directory))))
+      (apply function (if n-args (seq-take args n-args) args)))))
+
+(defun lpe-ng-claude-code-ide--declared-specs ()
+  "Return the specifications declared to claude-code-ide.
+They are those of `lpe-ng-claude-code-ide--tool-specs', with functions
+wrapped by `lpe-ng-claude-code-ide--in-session', and the project
+argument added to the tools working in a project."
+  (mapcar (lambda (spec)
+            (let* ((spec (copy-sequence spec))
+                   (args (plist-get spec :args))
+                   (projectp (not (member (plist-get spec :name)
+                                          lpe-ng-claude-code-ide--tools-without-project))))
+              (when projectp
+                (setq spec (plist-put spec :args
+                                      (append args (list lpe-ng-claude-code-ide--project-arg)))))
+              (plist-put spec :function
+                         (lpe-ng-claude-code-ide--in-session (plist-get spec :function)
+                                                             (and projectp (length args))))))
+          (lpe-ng-claude-code-ide--tool-specs)))
 ;; 0d6c9e4b-73a2-4f18-b5e0-9a1c8f2d7e63 ends here
 
 ;; [[file:lpe-ng-claude-code-ide.org::ecbc3792-5955-4cd5-9904-1f5eb76b0c98][ecbc3792-5955-4cd5-9904-1f5eb76b0c98]]
@@ -699,16 +746,14 @@ declared tools."
   (unless (and (require 'claude-code-ide nil t)
                (fboundp 'claude-code-ide-make-tool))
     (user-error "lpe-ng-claude-code-ide-setup: the optional package claude-code-ide is not available"))
-  (let* ((specs (lpe-ng-claude-code-ide--tool-specs))
+  (let* ((specs (lpe-ng-claude-code-ide--declared-specs))
          (names (mapcar (lambda (spec) (plist-get spec :name)) specs)))
     (when (boundp 'claude-code-ide-mcp-server-tools)
       (setq claude-code-ide-mcp-server-tools
             (cl-remove-if (lambda (tool) (member (plist-get tool :name) names))
                           claude-code-ide-mcp-server-tools)))
     (dolist (spec specs)
-      (apply #'claude-code-ide-make-tool
-             (plist-put (copy-sequence spec) :function
-                        (lpe-ng-claude-code-ide--in-session (plist-get spec :function)))))
+      (apply #'claude-code-ide-make-tool spec))
     (when (called-interactively-p 'interactive)
       (message "lpe-ng: %d Claude Code tools declared" (length names)))
     names))

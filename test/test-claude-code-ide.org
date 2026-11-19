@@ -131,6 +131,67 @@ required ones, then the optional ones.
         (delete-directory session-dir t))))
 #+end_src
 
+** Working in another project
+
+Two projects =a/= and =b/= are made in a temporary directory:
+=project-current= returns the one containing =default-directory=.
+
+#+name: b3092d12-cccd-4531-ae76-9ffc02b34b4c
+#+begin_src emacs-lisp
+  (ert-deftest test-lpe-ng-claude-code-ide-declared-specs-project-arg ()
+    "Every tool but list_snippets gets a last optional project argument."
+    (let ((plain (lpe-ng-claude-code-ide--tool-specs)))
+      (cl-loop for spec in (lpe-ng-claude-code-ide--declared-specs)
+               for original in plain
+               for args = (plist-get spec :args)
+               do (if (equal (plist-get spec :name) "lpe_ng_list_snippets")
+                      (should (equal args (plist-get original :args)))
+                    (should (equal args (append (plist-get original :args)
+                                                (list lpe-ng-claude-code-ide--project-arg))))
+                    (should (plist-get (car (last args)) :optional))))))
+
+  (ert-deftest test-lpe-ng-claude-code-ide-tools-in-another-project ()
+    "With project, a tool runs in that project; without it, an outside file is refused."
+    (let* ((parent (file-name-as-directory (make-temp-file "lpe-ng-projects-" t)))
+           (a (file-name-as-directory (f-join parent "a")))
+           (b (file-name-as-directory (f-join parent "b"))))
+      (make-directory a)
+      (make-directory b)
+      (make-directory (f-join b "sub"))
+      (lpe-ng-test--write b "x.org" "* In b\n")
+      (unwind-protect
+          (cl-letf (((symbol-function 'project-current)
+                     (lambda (&rest _)
+                       (cl-loop for root in (list a b)
+                                when (file-in-directory-p default-directory root)
+                                return (cons 'transient root))))
+                    ((symbol-function 'project-root) (lambda (project) (cdr project)))
+                    ((symbol-function 'lpe-ng-claude-code-ide--session-directory)
+                     (lambda () a)))
+            (let* ((spec (cl-find "lpe_ng_read_buffer" (lpe-ng-claude-code-ide--declared-specs)
+                                  :key (lambda (s) (plist-get s :name)) :test #'equal))
+                   (tool (plist-get spec :function))
+                   (buffer (find-file-noselect (f-join b "x.org"))))
+              (unwind-protect
+                  (let ((default-directory temporary-file-directory))
+                    ;; the session project a: x.org is not there, b/x.org is outside
+                    (should (string-prefix-p (concat "No buffer visits " a "x.org")
+                                             (funcall tool "x.org" nil nil)))
+                    (should-error (funcall tool (f-join b "x.org") nil nil) :type 'user-error)
+                    ;; the project b, by its root
+                    (should (string-match-p "In b" (funcall tool "x.org" nil b)))
+                    (should (string-match-p "In b" (funcall tool "x.org" nil (directory-file-name b))))
+                    ;; an empty project is the session project
+                    (should (string-prefix-p (concat "No buffer visits " a "x.org")
+                                             (funcall tool "x.org" nil "")))
+                    ;; not the root of a project, or no such directory
+                    (should-error (funcall tool "x.org" nil (f-join b "sub")) :type 'user-error)
+                    (should-error (funcall tool "x.org" nil parent) :type 'user-error)
+                    (should-error (funcall tool "x.org" nil (f-join parent "none")) :type 'user-error))
+                (kill-buffer buffer))))
+        (delete-directory parent t))))
+#+end_src
+
 ** Save the project buffers
 
 #+name: 9d3e7a52-1b6c-4f08-8e2a-5c7b0d4f6e13

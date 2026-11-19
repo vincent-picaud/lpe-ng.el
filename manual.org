@@ -348,7 +348,10 @@ buffer only, so nothing is saved. Claude Code follows the run with
 
 All the tools act on the project of the Claude Code session (its
 directory, not the one of the buffer you are in), and protect your work:
-- a file outside the project is refused;
+- a file outside the project is refused; to work in another project,
+  every tool but =lpe_ng_list_snippets= takes an optional argument
+  =project=, the root of that project, which Claude passes only after
+  you agreed to the operation;
 - a tool that writes to the disk refuses to run when a buffer it would
   touch has unsaved changes, instead of saving them;
 - =lpe_ng_execute_named_block= accepts a modified buffer, but then
