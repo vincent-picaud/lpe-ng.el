@@ -219,28 +219,65 @@ reloaded. Return a summary saying so when no buffer of the project is modified."
 ;; bc44257c-353b-48f1-96a3-0241cd7059e0 ends here
 
 ;; [[file:lpe-ng-claude-code-ide.org::ecf4bfaa-16a3-4c41-9e98-2f8f14ddd25f][ecf4bfaa-16a3-4c41-9e98-2f8f14ddd25f]]
-(defun lpe-ng-claude-code-ide-kill-session-buffer (file)
-  "Kill the buffer visiting FILE, saving it first if modified; return a summary.
-FILE is relative to the project root, or absolute. Nothing happens when
-no buffer of the project visits FILE. Refuse if the buffer holds a pending
-asynchronous result, or if it is modified and its file changed on disk."
+(defun lpe-ng-claude-code-ide--unsaved-changes-p (buffer)
+  "Return non-nil if BUFFER has changes that killing it would lose.
+Only a modified buffer visiting a file, or asking to be saved
+\(`buffer-offer-save'), has such changes."
+  (and (buffer-modified-p buffer)
+       (or (buffer-file-name buffer)
+           (buffer-local-value 'buffer-offer-save buffer))))
+
+(defun lpe-ng-claude-code-ide-kill-session-buffer (&optional file buffer confirm)
+  "Kill the buffer visiting FILE, or the buffer named BUFFER; return a summary.
+Exactly one of FILE and BUFFER is given. FILE is relative to the project
+root, or absolute; BUFFER is the exact name of any buffer. The process of
+the buffer is stopped without asking. Nothing happens when there is no
+such buffer. If the buffer has unsaved changes (see
+`lpe-ng-claude-code-ide--unsaved-changes-p'), refuse unless CONFIRM is
+true (JSON boolean); then a buffer visiting a file is saved first, and
+the text of another buffer is lost. Refuse also if the buffer is the
+terminal of a Claude Code session, if a buffer visiting a file holds a
+pending asynchronous result, or if it is modified and its file changed
+on disk."
+  (when (eq (not file) (not buffer))
+    (user-error "Give exactly one of file and buffer"))
   (let* ((root (lpe-ng-claude-code-ide--root))
-         (path (lpe-ng-claude-code-ide--expand file t))
-         (buffer (find-buffer-visiting path)))
-    (cond ((or (null buffer) (not (lpe-ng--buffer-in-project-p root buffer)))
-           (format "No buffer visits %s: nothing to kill" path))
-          ((lpe-ng-claude-code-ide--pending-result-p buffer)
+         (path (and file (lpe-ng-claude-code-ide--expand file t)))
+         (target (if file
+                     (let ((b (find-buffer-visiting path)))
+                       (and b (lpe-ng--buffer-in-project-p root b) b))
+                   (get-buffer buffer)))
+         (label (if file path (format "Buffer %s" buffer))))
+    (cond ((null target)
+           (format "No buffer %s %s: nothing to kill"
+                   (if file "visits" "named") (or path buffer)))
+          ((and (local-variable-p 'claude-code-ide--session target)
+                (buffer-local-value 'claude-code-ide--session target))
+           (user-error "%s is the terminal of a Claude Code session: not killed" label))
+          ((and (buffer-file-name target)
+                (lpe-ng-claude-code-ide--pending-result-p target))
            (user-error "%s holds a pending asynchronous result (Executing...): not killed"
-                       path))
-          (t (let ((saved (buffer-modified-p buffer)))
-               (when saved
-                 (lpe-ng-claude-code-ide--check-not-stale (list buffer))
-                 (with-current-buffer buffer (save-buffer)))
-               (unless (kill-buffer buffer)
-                 (user-error "The buffer of %s was not killed%s" path
+                       label))
+          ((and (lpe-ng-claude-code-ide--unsaved-changes-p target)
+                (not (lpe-ng-claude-code-ide--json-true-p confirm)))
+           (user-error "%s has unsaved changes: ask the user, and call again with confirm true only if the user agrees"
+                       label))
+          (t (let ((saved (and (buffer-file-name target) (buffer-modified-p target)))
+                   (process (get-buffer-process target)))
+               (if saved
+                   (progn (lpe-ng-claude-code-ide--check-not-stale (list target))
+                          (with-current-buffer target (save-buffer)))
+                 ;; no file to save to: the rest is dropped, without a question
+                 (with-current-buffer target (set-buffer-modified-p nil)))
+               (when process
+                 (set-process-query-on-exit-flag process nil))
+               (unless (kill-buffer target)
+                 (user-error "%s was not killed%s" label
                              (if saved " (it was saved)" "")))
-               (format (if saved "Saved and killed the buffer of %s" "Killed the buffer of %s")
-                       path))))))
+               (format "%s %s%s"
+                       (if saved "Saved and killed" "Killed")
+                       (if file (format "the buffer of %s" path) (format "buffer %s" buffer))
+                       (if process " and stopped its process" "")))))))
 ;; ecf4bfaa-16a3-4c41-9e98-2f8f14ddd25f ends here
 
 ;; [[file:lpe-ng-claude-code-ide.org::23e905da-52c0-4f21-89fc-a5900acf1692][23e905da-52c0-4f21-89fc-a5900acf1692]]
@@ -566,9 +603,13 @@ left over, or if the snippet reads anything else from the minibuffer."
    (list :name "lpe_ng_kill_session_buffer"
          :function #'lpe-ng-claude-code-ide-kill-session-buffer
          :category "lpe-ng"
-         :description "Kill (close) the Emacs buffer visiting one file of the current project, in the user's Emacs session. If the buffer has unsaved changes, they are saved to the file first, without asking: do it only as the user asked. Refuses, and keeps the buffer, if it holds a pending asynchronous result (Executing... ID), or if it is modified and its file changed on disk since it was visited. Does nothing if no buffer visits the file. Returns a summary saying whether the buffer was saved."
-         :args (list (list :name "file" :type 'string
-                           :description "File whose buffer is killed, relative to the project root or absolute")))
+         :description "Kill (close) one Emacs buffer in the user's Emacs session: the buffer visiting a file of the current project (file), or any buffer given by its exact name (buffer), for instance a julia-vterm, Python or shell session; give exactly one of them. Its process, if any, is stopped without asking. If the buffer has unsaved changes, the tool refuses unless confirm is true: ALWAYS ask the user first, and set confirm to true only after the user agreed; a buffer visiting a file is then saved before being killed. Refuses, and keeps the buffer, if it is the terminal of a Claude Code session, if it holds a pending asynchronous result (Executing... ID), or if it is modified and its file changed on disk since it was visited. Does nothing if there is no such buffer. Returns a summary saying whether the buffer was saved and its process stopped."
+         :args (list (list :name "file" :type 'string :optional t
+                           :description "File whose buffer is killed, relative to the project root or absolute; omit when buffer is given")
+                     (list :name "buffer" :type 'string :optional t
+                           :description "Exact name of the buffer to kill, e.g. *julia-vterm-session*; omit when file is given")
+                     (list :name "confirm" :type 'boolean :optional t
+                           :description "True only after the user agreed to kill a buffer with unsaved changes")))
    (list :name "lpe_ng_tangle_project"
          :function #'lpe-ng-claude-code-ide-tangle-project
          :category "lpe-ng"

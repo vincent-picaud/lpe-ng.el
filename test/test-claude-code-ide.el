@@ -230,7 +230,7 @@ binding of `features' is not seen by `require'."
 
 ;; [[file:test-claude-code-ide.org::7e9f1ec4-3d10-4b16-8cb8-619f4029b69d][7e9f1ec4-3d10-4b16-8cb8-619f4029b69d]]
 (ert-deftest test-lpe-ng-claude-code-ide-kill-session-buffer ()
-  "An unmodified buffer is killed; a modified one is saved, then killed."
+  "An unmodified buffer is killed; a modified one needs confirm, then is saved and killed."
   (lpe-ng-test-with-project root
     (lpe-ng-test--write root "a.org" "* Title\n")
     (lpe-ng-test--write root "b.org" "* Other\n")
@@ -243,12 +243,19 @@ binding of `features' is not seen by `require'."
                                     (lpe-ng-claude-code-ide-kill-session-buffer "a.org")))
             (should-not (buffer-live-p buf))
             (should (equal (f-read-text (f-join root "a.org")) "* Title\n"))
-            ;; modified: saved, then killed
+            ;; modified: refused without confirm, the buffer and the file are kept
             (with-current-buffer other
               (goto-char (point-max))
               (insert "Changed\n"))
+            (should-error (lpe-ng-claude-code-ide-kill-session-buffer "b.org")
+                          :type 'user-error)
+            (should-error (lpe-ng-claude-code-ide-kill-session-buffer "b.org" nil :json-false)
+                          :type 'user-error)
+            (should (buffer-live-p other))
+            (should (equal (f-read-text (f-join root "b.org")) "* Other\n"))
+            ;; modified, confirmed: saved, then killed
             (should (string-match-p "^Saved and killed"
-                                    (lpe-ng-claude-code-ide-kill-session-buffer "b.org")))
+                                    (lpe-ng-claude-code-ide-kill-session-buffer "b.org" nil t)))
             (should-not (buffer-live-p other))
             (should (equal (f-read-text (f-join root "b.org")) "* Other\nChanged\n"))
             ;; no buffer left
@@ -274,13 +281,68 @@ binding of `features' is not seen by `require'."
             (should (buffer-live-p pending-buf))
             (with-current-buffer stale-buf (goto-char (point-max)) (insert "mine\n"))
             (lpe-ng-test--change-on-disk stale "* Written outside Emacs\n")
-            (should-error (lpe-ng-claude-code-ide-kill-session-buffer "s.org")
+            (should-error (lpe-ng-claude-code-ide-kill-session-buffer "s.org" nil t)
                           :type 'user-error)
             (should (buffer-live-p stale-buf))
             (should (buffer-modified-p stale-buf))
-            (should (equal (f-read-text stale) "* Written outside Emacs\n")))
+            (should (equal (f-read-text stale) "* Written outside Emacs\n"))
+            ;; exactly one of file and buffer
+            (should-error (lpe-ng-claude-code-ide-kill-session-buffer)
+                          :type 'user-error)
+            (should-error (lpe-ng-claude-code-ide-kill-session-buffer "s.org" "*scratch*")
+                          :type 'user-error))
         (lpe-ng-test--discard-buffer pending-buf)
         (lpe-ng-test--discard-buffer stale-buf)))))
+
+(defvar claude-code-ide--session)
+
+(ert-deftest test-lpe-ng-claude-code-ide-kill-session-buffer-by-name ()
+  "Any buffer is killed by its name, with its process, without a question.
+A buffer asking to be saved needs confirm; a Claude Code terminal is kept."
+  (lpe-ng-test-with-project root
+    (let ((terminal (generate-new-buffer "*lpe-ng-test-terminal*"))
+          (notes (generate-new-buffer "*lpe-ng-test-notes*"))
+          (claude (generate-new-buffer "*lpe-ng-test-claude*")))
+      (unwind-protect
+          (let ((process (start-process "lpe-ng-test-process" terminal "sleep" "60")))
+            ;; a modified terminal with a live process: killed, process stopped
+            (with-current-buffer terminal (insert "julia> 1 + 1\n"))
+            (should (process-query-on-exit-flag process))
+            (should (string-match-p "^Killed buffer \\*lpe-ng-test-terminal\\* and stopped its process"
+                                    (lpe-ng-claude-code-ide-kill-session-buffer
+                                     nil "*lpe-ng-test-terminal*")))
+            (should-not (buffer-live-p terminal))
+            ;; the process gets SIGHUP; its status is updated asynchronously
+            (with-timeout (5 nil)
+              (while (process-live-p process)
+                (accept-process-output process 0.05)))
+            (should-not (process-live-p process))
+            ;; no such buffer
+            (should (string-match-p "No buffer named"
+                                    (lpe-ng-claude-code-ide-kill-session-buffer
+                                     nil "*lpe-ng-test-terminal*")))
+            ;; a buffer asking to be saved: refused without confirm
+            (with-current-buffer notes
+              (setq-local buffer-offer-save t)
+              (insert "draft\n"))
+            (should-error (lpe-ng-claude-code-ide-kill-session-buffer nil "*lpe-ng-test-notes*")
+                          :type 'user-error)
+            (should (buffer-live-p notes))
+            (should (string-match-p "^Killed buffer"
+                                    (lpe-ng-claude-code-ide-kill-session-buffer
+                                     nil "*lpe-ng-test-notes*" t)))
+            (should-not (buffer-live-p notes))
+            ;; the terminal of a Claude Code session: refused, even with confirm
+            (with-current-buffer claude (setq-local claude-code-ide--session 'session))
+            (should-error (lpe-ng-claude-code-ide-kill-session-buffer nil "*lpe-ng-test-claude*" t)
+                          :type 'user-error)
+            (should (buffer-live-p claude)))
+        (dolist (buffer (list terminal notes claude))
+          (when (buffer-live-p buffer)
+            (when-let ((process (get-buffer-process buffer)))
+              (set-process-query-on-exit-flag process nil))
+            (with-current-buffer buffer (set-buffer-modified-p nil))
+            (kill-buffer buffer)))))))
 ;; 7e9f1ec4-3d10-4b16-8cb8-619f4029b69d ends here
 
 ;; [[file:test-claude-code-ide.org::3b8f6d10-c47e-4a92-85d1-f02e9a7b6c34][3b8f6d10-c47e-4a92-85d1-f02e9a7b6c34]]
