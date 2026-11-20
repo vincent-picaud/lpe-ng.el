@@ -997,6 +997,36 @@ Babel execution is mocked: we test the logic of the commands, not Babel.
           (should (lpe-ng-babel-execute-project-files))
           (should (= lpe-ng-test--counter 1))))))
 
+  (ert-deftest test-lpe-ng-babel-execute-project-files-dir ()
+    "Only the Org files below the given directory are executed."
+    (lpe-ng-test-with-project root
+      (let ((src (concat "#+begin_src emacs-lisp\n" "  1\n" "#+end_src\n"))
+            executed)
+        (lpe-ng-test--write root "a.org" src)
+        (lpe-ng-test--write root "sandbox/b.org" src)
+        (lpe-ng-test--write root "sandbox/sub/c.org" src)
+        (lpe-ng-test--write root "sandbox-other/d.org" src)
+        (cl-letf (((symbol-function 'org-babel-execute-src-block)
+                   (lambda (&rest _)
+                     (push (f-filename (buffer-file-name)) executed))))
+          ;; relative to the project root
+          (should (lpe-ng-babel-execute-project-files "sandbox"))
+          (should (equal (sort executed #'string<) '("b.org" "c.org")))
+          ;; absolute
+          (setq executed nil)
+          (should (lpe-ng-babel-execute-project-files (f-join root "sandbox/sub")))
+          (should (equal executed '("c.org")))
+          ;; nil: the whole project
+          (setq executed nil)
+          (should (lpe-ng-babel-execute-project-files))
+          (should (= (length executed) 4))
+          ;; outside the project, or not a directory
+          (should-error (lpe-ng-babel-execute-project-files
+                         (f-parent (directory-file-name root)))
+                        :type 'user-error)
+          (should-error (lpe-ng-babel-execute-project-files "no-such-dir")
+                        :type 'user-error)))))
+
   (ert-deftest test-lpe-ng-run-test ()
     "Only the block named \"test\" is executed, if any."
     (let ((lpe-ng-test--counter 0))

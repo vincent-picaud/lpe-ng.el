@@ -540,8 +540,12 @@ LIST holds one message per failed block, in execution order."
 ;; 4def9cfe-de01-4e41-beb4-91d941e3b58a ends here
 
 ;; [[file:lpe-ng.org::7a809af0-d716-428d-b2b5-6dc2e06e34d9][7a809af0-d716-428d-b2b5-6dc2e06e34d9]]
-(defun lpe-ng-babel-execute-project-files ()
-  "Execute all Org Babel code blocks in the current project.
+(defun lpe-ng-babel-execute-project-files (&optional dir)
+  "Execute all Org Babel code blocks in the Org files of the current project.
+Only the Org files below the directory DIR are executed. DIR is
+absolute, or relative to the project root; nil means the project
+root. Interactively, ask for DIR, the project root by default.
+Signal a user error if DIR is not a directory of the project.
 Before running, save the modified buffers of the project (only them).
 Skip the results wrapped as source blocks (see
 `lpe-ng--result-src-block-p').
@@ -549,21 +553,34 @@ Continue processing if an error occurs in an individual block.
 After running, save the project files whose results changed.
 At the end, report the number of successful, failed and skipped blocks.
 Return t if all blocks were executed without errors, nil otherwise."
-  (interactive)
+  (interactive
+   (let ((root (lpe-ng-project-root)))
+     (unless root
+       (user-error "Not in a project..."))
+     (list (read-directory-name "Execute the Org files below: " root root t))))
   (let ((my-project-root (lpe-ng-project-root)))
     (unless my-project-root
       (user-error "Not in a project..."))
-    (save-some-buffers t (lambda () (lpe-ng--buffer-in-project-p my-project-root)))
-    (let ((report (lpe-ng--babel-execute-files
-                   (lpe-ng-files-ext-exclude-path "org"))))
-      (message
-       "Summary: %d block(s) executed successfully, %d block(s) with errors, %d block(s) skipped"
-       (plist-get report :success)
-       (plist-get report :errors)
-       (plist-get report :skipped))
-      (when (plist-get report :messages)
-        (message "%s" (string-join (plist-get report :messages) "\n")))
-      (zerop (plist-get report :errors)))))
+    (let ((dir (file-name-as-directory
+                (expand-file-name (or dir my-project-root) my-project-root))))
+      (unless (and (file-directory-p dir)
+                   (string-prefix-p (file-name-as-directory
+                                     (expand-file-name my-project-root))
+                                    dir))
+        (user-error "Not a directory of the project: %s" dir))
+      (save-some-buffers t (lambda () (lpe-ng--buffer-in-project-p my-project-root)))
+      (let ((report (lpe-ng--babel-execute-files
+                     (seq-filter (lambda (file)
+                                   (string-prefix-p dir (expand-file-name file)))
+                                 (lpe-ng-files-ext-exclude-path "org")))))
+        (message
+         "Summary: %d block(s) executed successfully, %d block(s) with errors, %d block(s) skipped"
+         (plist-get report :success)
+         (plist-get report :errors)
+         (plist-get report :skipped))
+        (when (plist-get report :messages)
+          (message "%s" (string-join (plist-get report :messages) "\n")))
+        (zerop (plist-get report :errors))))))
 ;; 7a809af0-d716-428d-b2b5-6dc2e06e34d9 ends here
 
 ;; [[file:lpe-ng.org::4f6d8cd3-395c-40e9-98f0-3bd890923417][4f6d8cd3-395c-40e9-98f0-3bd890923417]]
