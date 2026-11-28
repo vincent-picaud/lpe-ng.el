@@ -1,8 +1,7 @@
 # lpe-ng.el Project Context
 
 ## Overview
-**lpe-ng.el** (next generation) is a rewrite of **lpe.el** using literate programming.
-Goal: clean up and transfer the functionalities of `lpe.el` (see `lpe.org`) to `lpe-ng.el` (see `lpe-ng.org`).
+**lpe-ng.el** (Literate Programming Emacs, next generation) is an Emacs package for literate programming with Org mode, itself written as a literate program (see `lpe-ng.org`). The user documentation is `manual.org`.
 
 ## Workflow
 - **Literate programming only**: all code is written in `*.org` files and tangled afterwards. The generated `.el` files are never edited by hand; regenerate them with the `lpe_ng_tangle_project` tool (all Org files, or one with its `file` argument). The tool refuses while a project buffer has unsaved changes: save them first with `lpe_ng_save_project_buffers`.

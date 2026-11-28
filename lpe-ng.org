@@ -7,7 +7,9 @@
 
 * Introduction
 
-New version of =lpe.el=, =lpe-ng.el=.
+=lpe-ng.el= is an Emacs package for literate programming with Org mode:
+project-aware tangling, tests in the document, snippets and housekeeping
+commands. See the user manual (=manual.org=) for how to use it.
 
 * Code
 

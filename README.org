@@ -2,11 +2,19 @@
 #+property: header-args:emacs-lisp :tangle no :mkdirp yes  :exports both :eval no-export :comments link :results none
 #+startup: showall
 
-* Literate Programmning with Emacs (lpe-ng)
+* Literate Programming with Emacs (lpe-ng)
 
-A framework for literate programming under Emacs
+=lpe-ng= makes literate programming with Org mode pleasant: write your
+code and its documentation in Org files, tangle the whole project in
+one command, run the tests from the document, and insert page and block
+skeletons with snippets.
+
+- project-aware tangling, tests and publishing
+- YASnippet templates (Julia, C, Emacs Lisp)
 - optional =claude-code-ide.el= integration
 - mainly geared toward Julia
+
+The full documentation, with a short tutorial, is in =manual.org=.
 
 * Installation
 
@@ -29,7 +37,7 @@ A framework for literate programming under Emacs
 
 #+RESULTS: afaae80c-0403-4f67-9fcf-27f92b255777
 
-** Pour installer la version locale
+** From a local copy
 
 #+name: beab635f-b901-4117-a5a2-6f2b6a18f632
 #+begin_src emacs-lisp

@@ -8,29 +8,60 @@
 
 * Introduction
 
-=lpe-ng= (Literate Programming Emacs, next generation) is an Emacs
-package that supports /literate programming/ with Org mode. It is a
-rewrite of =lpe.el= (see =lpe.org=) whose goal is to transfer and
-clean its functionalities.
+=lpe-ng= (/Literate Programming Emacs, next generation/) is an Emacs
+package that makes /literate programming/ with Org mode pleasant.
 
-The idea is simple: you write your code, and its documentation, in
-Org-mode files. The code blocks are then /tangled/ into ordinary
-source files, and the Org file remains the single source of truth.
+** What is literate programming?
 
-With =lpe-ng= you get, among others:
+In a traditional project, the code is the main thing, and the
+documentation is something you try to keep in sync, somewhere else. In
+a /literate/ project, it is the opposite: you write a document, for
+humans, and the code lives inside it, in the place where it is
+explained. A tool (here, Org Babel) then /tangles/ the code blocks,
+that is, extracts them into ordinary source files that the compiler or
+the interpreter can read.
 
-- /Project awareness/: a project is detected with =project.el=, and
-  its name and root directory are available to your tools. See
-  [[Getting started]].
-- /Tangling for the whole project/: every Org file of the project can
-  be tangled in one command, with the output placed in the directories
-  you choose.
-- /Tests in the document/: a Babel source block named =test= is run
-  on demand, and the tests of every file of the project can be run in
-  one command.
-- /Code snippets/: a set of [[https://github.com/joaotavora/yasnippet][YASnippet]] snippets to insert page skeletons,
-  property lines, code blocks and test blocks quickly, for Julia,
-  C and Emacs Lisp.
+#+begin_example
+  hello.org  ----- tangle ----->  hello.jl
+  (text + code blocks)            (code only)
+#+end_example
+
+The Org file is the single source of truth. You never edit the
+generated file by hand: the next tangle would overwrite your changes.
+
+** What does lpe-ng bring?
+
+Org mode and Babel already do the tangling. =lpe-ng= adds what is
+needed to live with it every day, on a whole project and not on a
+single file:
+
+- /Project awareness/: a project is detected with =project.el=, and its
+  name and root directory are available. See [[Getting started]].
+- /Tangling for the whole project/: every Org file of the project is
+  tangled in one command, and the output goes where you want it (next
+  to the Org file, or in a test directory, for example).
+- /Tests in the document/: a Babel block named =test= runs your tests on
+  demand, for one file or for the whole project.
+- /Snippets/: [[https://github.com/joaotavora/yasnippet][YASnippet]] templates insert page skeletons, property
+  lines, code blocks and test blocks for you (Julia, C and Emacs Lisp).
+- /Housekeeping commands/: unique names for blocks, cleaning of results,
+  renaming of files from their title, and so on.
+- /Publishing/: the project can be published as HTML, with links
+  between its files.
+- /Claude Code support/ (optional): some commands are exposed as tools
+  to [[https://claude.com/claude-code][Claude Code]]. See [[Claude Code integration (optional)]].
+
+=lpe-ng= is mainly geared toward Julia, but nothing in the tangling
+machinery is specific to this language: the snippets for C and Emacs
+Lisp show it.
+
+** How to read this manual
+
+- If you want to try the package quickly, read [[Installation]], then
+  follow the [[Tutorial: your first literate page]].
+- [[Getting started]] describes the everyday commands.
+- [[Customization]] lists the variables you can change.
+- The last section is only useful if you work with Claude Code.
 
 * Installation
 
@@ -78,28 +109,129 @@ Replace =/path/to/lpe-ng.el= by the actual location of the clone.
 ** Snippets
 
 The snippets are loaded automatically when =lpe-ng= is loaded, so
-there is nothing else to configure. If you modify
-=snippets.org=, regenerate the snippet files with =make snippets=.
+there is nothing else to configure. If you modify =snippets.org=
+(only useful if you hack on the package), regenerate the snippet files
+with =make snippets=.
+
+** Julia setup
+
+If you write Julia, one more line of configuration is needed, so that
+Org knows that a =julia= block is tangled into a =.jl= file. =lpe-ng=
+registers =julia-vterm= for you, but not =julia=. Without this
+registration, =lpe-ng--get-babel-block-lang-ext= does not return =jl=,
+and the tangled file gets no =.jl= extension. Add the following to your
+Emacs configuration:
+
+#+begin_src emacs-lisp
+  (require 'ob-julia)  ; provided by Org >= 9.5
+  (add-to-list 'org-babel-tangle-lang-exts '("julia" . "jl"))
+  (add-to-list 'org-babel-tangle-lang-exts '("julia-vterm" . "jl"))
+#+end_src
+
+* Tutorial: your first literate page
+
+This short tutorial takes you from an empty directory to a tangled
+Julia file and a passing test. It takes about five minutes. We assume
+that [[Installation]] (including the Julia setup) is done.
+
+** Step 1: create a project
+
+=lpe-ng= works inside a project recognized by =project.el=. The
+simplest way to get one is a Git repository:
+
+#+begin_src sh
+  mkdir hello-lpe && cd hello-lpe
+  git init
+#+end_src
+
+Open this directory in Emacs. From now on, =M-: (lpe-ng-project-name)=
+should answer ="hello-lpe"=.
+
+** Step 2: create a page
+
+1. Open a new file, =hello.org=, in the project.
+2. Type =<P= and press =TAB=.
+3. Choose =julia page= in the completion list.
+
+You get a ready-to-fill page, with a =#+title:= line derived from the
+file name, two lines of configuration, and four sections:
+=Introduction=, =Code=, =Tests= and =References=. The cursor is
+placed in the introduction: describe, in plain English, what you are
+about to write.
+
+The two configuration lines (=#+property: header-args:julia ...=) tell
+Babel where to tangle the code. You do not need to understand them
+right now: the important part is that the tangled file is called
+=hello.jl=, like the Org file, and is placed next to it.
+
+** Step 3: add some code
+
+In the =Code= section, type =<C=, press =TAB= and choose =julia=.
+Fill the block:
+
+#+begin_example
+  ,#+begin_src julia
+    hello(name::String) = "Hello, $name!"
+  ,#+end_src
+#+end_example
+
+The block gets a =#+name:= made of a UUID. This name identifies the
+block and is used in the comments of the generated file; do not worry
+about it, and do not rename it.
+
+** Step 4: tangle
+
+Run =M-x lpe-ng-tangle-project-files=. The echo area reports how many
+blocks of how many files were tangled, and =hello.jl= now exists. Open
+it: you will see your code, with a comment above it that points back
+to the Org block. The file is read-only, on purpose, as a reminder
+that the Org file is the place where you edit.
+
+** Step 5: add a test
+
+In the =Tests= section, add a test block with =<CT=, then choose
+=julia=. Its code is tangled into the =test= directory of the project.
+The page already contains a block named =test=, which runs the tangled
+test file and shows its output. Put the point in it and press =C-c C-c=,
+or, from anywhere in the buffer, run =M-x lpe-ng-run-test=.
+
+(The Julia test needs a Julia environment in =test/=, with your code
+available. Setting it up is the same as for any Julia project, and is
+not specific to =lpe-ng=.)
+
+** What you just learned
+
+- A /page/ is an Org file with code blocks and prose.
+- /Tangling/ extracts the code into ordinary files.
+- /Snippets/ (=<P=, =<C=, =<CT=) save you from remembering the
+  boilerplate.
+- /Tests/ live in the same document as the code they check.
+
+The rest of the manual goes deeper into each point.
 
 * Getting started
 
-** Create a project
+** Projects
 
-=lpe-ng= works inside a project recognized by =project.el=, for example
-a Git repository. Once you are
-inside a project, the following functions give you its information:
+=lpe-ng= works inside a project recognized by =project.el=, for
+example a Git repository. Two functions give you its information:
 
 - =lpe-ng-project-root= returns the absolute path of the project root.
 - =lpe-ng-project-name= returns the project name, that is the base name
   of the root directory.
 
-Outside a project, these functions return =nil=.
+Outside a project, these functions return =nil=, and the project-wide
+commands refuse to run.
+
+Almost every project-wide command acts on /the Org files of the
+project/, except those below the paths listed in
+=lpe-ng-excluded-paths= (see [[Excluded paths]]).
 
 ** Use the snippets
 
 The snippets are triggered by a short key followed by =TAB= in an
-Org buffer, then you choose the snippet you want in the completion
-list. The key tells what the snippet produces:
+Org buffer. When several snippets share the key, you choose in a
+completion list. The key tells what the snippet produces:
 
 | Key    | Produces                                        |
 |--------+-------------------------------------------------|
@@ -110,52 +242,64 @@ list. The key tells what the snippet produces:
 | =<CG=  | a figure code block (for example dot, plantuml) |
 | =<CRT= | a block named =test= that runs the Julia tests  |
 
-For example, to start a new Julia page:
+Sharing keys is intended: type the key, then pick the variant you want
+(for example =julia= or =C= after =<C=).
 
-1. Open a new file, for example =hello.org=, in your project.
-2. Type =<P= and press =TAB=.
-3. Choose =julia page= in the list.
+*** Pages (=<P=)
 
-The page is created with a =#+title:= line derived from the file name,
-and sections =Introduction=, =Code=, =Tests= and =References=. The cursor
-is placed in the introduction.
-
-Three page variants share the key =<P=, and you choose one in the
-completion list:
+Three page variants share the key =<P=:
 
 - =julia page= has the =Tests= section, for Julia code tangled to =.jl=.
-- =julia-vterm page= has no =Tests= section. Its code block runs in a
-  =julia-vterm= session, and it activates the sandbox environment of the
-  project (see =lpe-ng-sandbox-dir=).
+- =julia-vterm page= has no =Tests= section. It is meant for notebooks
+  and prototypes: its code block runs in a =julia-vterm= session, and
+  it activates the sandbox environment of the project (see
+  =lpe-ng-sandbox-dir=).
 - =C page= has a C source and a C header, tangled to =.c= and =.h=.
 
 The =:tangle= and =:session= values of the property lines are Lisp
-expressions, evaluated each time the snippet is used, so they follow the
-current file name. Renaming the file does not require editing them.
+expressions, evaluated each time the snippet is used, so they follow
+the current file name. Renaming the file does not require editing them.
 
-To add the Julia configuration to the file, type =<p= and press =TAB=,
-then choose =julia-vterm property= (or =julia property=). Then, in the
-=Code= section, type =<C=, press =TAB=, and choose =julia= to get a
-Julia code block.
+*** Properties and blocks
+
+To add the Julia configuration to an existing file, type =<p= and press
+=TAB=, then choose =julia-vterm property= (or =julia property=). Then,
+in the =Code= section, type =<C=, press =TAB=, and choose =julia= to get
+a Julia code block.
+
+*** Figures
 
 For a figure, type =<CG= and choose =dot figure= or =plantuml figure=.
 The output file is then placed in the generated directory of the
-project.
+project (see [[Directories]]), or in the =DIR= directory of the file if
+you created one (see [[Other useful commands]]).
 
-** Julia code blocks
+** Where does the tangled code go?
 
-Julia code blocks must be registered in =org-babel-tangle-lang-exts=
-to be tangled into =.jl= files. =lpe-ng= registers =julia-vterm= for
-you, but not =julia=. Without this registration,
-=lpe-ng--get-babel-block-lang-ext= does not return =jl=, and the
-tangled file gets no =.jl= extension. Add the following to your Emacs
-configuration:
+A block says where it is tangled with its =:tangle= header argument.
+=lpe-ng= provides functions to use there; the snippets already do it for
+you, but you can write them by hand:
 
-#+begin_src emacs-lisp
-  (require 'ob-julia)  ; provided by Org >= 9.5
-  (add-to-list 'org-babel-tangle-lang-exts '("julia" . "jl"))
-  (add-to-list 'org-babel-tangle-lang-exts '("julia-vterm" . "jl"))
-#+end_src
+| Function                | The block is tangled...                                         |
+|-------------------------+-----------------------------------------------------------------|
+| =lpe-ng-tangle-here=    | next to the Org file, with the same base name (=hello.org= gives =hello.jl=) |
+| =lpe-ng-tangle-to-test= | in the test directory, mirroring the place of the Org file      |
+
+For instance:
+
+#+begin_example
+  ,#+begin_src julia :tangle (lpe-ng-tangle-to-test)
+    ...
+  ,#+end_src
+#+end_example
+
+The extension (=.jl=, =.c=, ...) comes from the language of the block,
+see [[Julia setup]] if it is missing.
+
+For generated /results/ (a plot, a figure), =lpe-ng-to-generated= and
+=lpe-ng-to-DIR= build a file name from the Org file and the block name,
+to be used as a =:var= of the block. This is why every block has a
+name: it makes the output file name stable.
 
 ** Run the tests
 
@@ -178,20 +322,39 @@ To generate the source files of the project from its Org files, use
 =M-x lpe-ng-tangle-project-files=. It tangles every Org file of the
 project and reports the number of processed files and tangled blocks.
 
+Tangling the whole project, and not only the file you just edited,
+avoids the classic trap: a generated file that is out of date because
+you forgot to tangle one of the Org files it depends on.
+
 To run every Babel block of the project, use
-=M-x lpe-ng-babel-execute-project-files=. Errors are reported at the end
-and do not stop the run.
+=M-x lpe-ng-babel-execute-project-files=. It asks for a directory (the
+project root by default) and only runs the Org files below it. Errors
+are reported at the end and do not stop the run.
 
 ** Keep block names consistent
 
-Babel blocks are identified by a name. Two commands help you to keep
-these names clean:
+Babel blocks are identified by a name, and =lpe-ng= wants every block
+to have a unique one. A UUID is a good choice: it never collides and
+never needs to change. Three commands help you:
 
 - =M-x lpe-ng-ensure-src-block-names= gives a UUID name to every
   source block that has none.
 - =M-x lpe-ng-regenerate-uuids= gives a new UUID to every source block
-  whose name is already a UUID. Results are removed first, because
-  they are attached to the names.
+  whose name is already a UUID. It is useful after copying a page, so
+  that the copy does not share names with the original. Results are
+  removed first, because they are attached to the names.
+- =M-x lpe-ng-org-check-duplicate-block-names= reports the names used by
+  several blocks in the project.
+
+** Navigate between the Org file and the tangled file
+
+- =M-x lpe-ng-org-babel-tangle-jump-to-src=, with point in a source
+  block, jumps to the corresponding line of the tangled file.
+- The other direction needs no command: the comment above each tangled
+  block is a link to the Org block.
+- =M-x lpe-ng-find-file-at-point-with-line= visits the file name at
+  point and goes to its line, if the name ends with =:LINE=. It is
+  handy to follow a compiler or test error message.
 
 ** Other useful commands
 
@@ -200,6 +363,23 @@ these names clean:
   file can write their output there.
 - =M-x lpe-ng-remove-all-results= removes the results of every Babel
   block of the current buffer.
+- =M-x lpe-ng-rename-file-from-title= renames the file from its
+  =#+title:= (with a prefix argument, with =git mv=).
+- =M-x lpe-ng-copy-full-path= copies the absolute path of the current
+  file to the kill ring.
+- =M-x lpe-ng-delete-visited-file= moves the current file to the trash,
+  after confirmation, and kills its buffer.
+
+** Publish the project
+
+=M-x lpe-ng-publish-project= publishes the Org files of the project as
+HTML in the directory =lpe-ng-publish-dir=. With a prefix argument, it
+republishes everything, ignoring the cache. It also generates an
+=index.org= page for the project: do not edit this file by hand, it is
+rewritten at each publication.
+
+Citations are resolved with the bibliography of [[Bibliography]], and
+links between files with [[Links between files (=id:=)]].
 
 * Customization
 
@@ -222,6 +402,12 @@ variable to customize the directory and the function to use it.
 | =lpe-ng-publish-dir=   | ="doc"=       | Directory where Org Publish writes the HTML         |
 | =lpe-ng-sandbox-dir=   | ="sandbox"=   | Directory for demos and prototypes                  |
 
+For example, to put the tests in =tests/= instead of =test/=:
+
+#+begin_src emacs-lisp
+  (setq lpe-ng-test-dir "tests")
+#+end_src
+
 ** Excluded paths
 
 =lpe-ng-excluded-paths= lists the paths that project-wide operations
@@ -241,7 +427,8 @@ want. For example, to also ignore a git submodule:
 
 =lpe-ng-bibliography-file= is the BibTeX file used to resolve citations
 when the project is published with =lpe-ng-publish-project=. Its default
-value is ="~/GitHub/SmartNotes/bibliography/bibliography.bib"=.
+value is ="~/GitHub/SmartNotes/bibliography/bibliography.bib"=, which is
+the author's own file: /set it to your own/.
 
 It is passed to Org as =org-cite-global-bibliography= during publishing
 only: the previous value of that variable is restored when publishing
@@ -260,6 +447,9 @@ published, even if that file is not open and Org does not know its ID
 yet. =lpe-ng-publish-project= adds the Org files of the project to
 =org-id-extra-files= while publishing, so that Org finds their IDs.
 
+Using =id:= links rather than file names is recommended: the links
+survive when you rename or move a file.
+
 Org then saves its ID database (=org-id-locations-file=): after
 publishing, it also holds the IDs of the project.
 
@@ -268,7 +458,8 @@ publishing, it also holds the IDs of the project.
 =lpe-ng= can expose some of its commands to [[https://claude.com/claude-code][Claude Code]] as MCP tools,
 through the package =claude-code-ide.el=. Claude Code can then tangle
 a project, execute its blocks, and use the snippets, inside your Emacs
-session.
+session. Because the tools act on your live Emacs, they see your
+unsaved changes and never have to guess.
 
 *This integration is optional: =lpe-ng= does not require
 =claude-code-ide=.* It lives in a separate file,
@@ -334,6 +525,8 @@ them.
 | =lpe_ng_list_unsaved_buffers=        | none                           | list the files whose buffer has unsaved changes       |
 | =lpe_ng_kill_session_buffer=         | =file= or =buffer=, =confirm=  | kill a buffer (and its process, e.g. a julia-vterm)   |
 
+*** Executing blocks
+
 =lpe_ng_execute_named_block= saves the file only when the run is the
 only change of its buffer: the buffer had no unsaved changes before, and
 the block is synchronous. Otherwise the result is only written to the
@@ -346,8 +539,18 @@ buffer only, so nothing is saved. Claude Code follows the run with
 =lpe_ng_read_julia_vterm_buffer= and reads the result with
 =lpe_ng_read_buffer=.
 
-All the tools act on the project of the Claude Code session (its
-directory, not the one of the buffer you are in), and protect your work:
+Publishing the project, and executing all its blocks, are not tools:
+use =lpe-ng-publish-project= and =lpe-ng-babel-execute-project-files=
+yourself. Claude Code runs blocks one by one, with
+=lpe_ng_execute_named_block=.
+
+*** Safety guarantees
+
+The tools are designed so that you can leave them to Claude Code
+without worrying about your work. All of them act on the project of
+the Claude Code session (its directory, not the one of the buffer you
+are in), and protect it:
+
 - a file outside the project is refused; to work in another project,
   every tool but =lpe_ng_list_snippets= takes an optional argument
   =project=, the root of that project, which Claude passes only after
@@ -374,14 +577,11 @@ directory, not the one of the buffer you are in), and protect your work:
 - =lpe_ng_render_snippet= does not modify any file: Claude Code inserts
   the returned text itself.
 
-Publishing the project, and executing all its blocks, are not tools:
-use =lpe-ng-publish-project= and =lpe-ng-babel-execute-project-files=
-yourself. Claude Code runs blocks one by one, with
-=lpe_ng_execute_named_block=.
+*** Why tools rather than a script?
 
-- NOTE :: prefer these tools to a script run with =emacs --batch=. A
-  tool call is short, and its answer is short too: linting =lpe-ng.org=
-  with =lpe_ng_org_lint= returned one line, whereas a batch script took
-  about 230 characters to write and printed two lines, one of them
-  loading noise. A batch run also reads the files on disk only, so it
-  misses the unsaved changes of your session.
+Prefer these tools to a script run with =emacs --batch=. A tool call is
+short, and its answer is short too: linting a file with
+=lpe_ng_org_lint= returns one line, whereas a batch script takes a
+couple of hundred characters to write and prints noise from loading
+Emacs. A batch run also reads the files on disk only, so it misses the
+unsaved changes of your session.
