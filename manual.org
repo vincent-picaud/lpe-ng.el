@@ -247,7 +247,7 @@ Sharing keys is intended: type the key, then pick the variant you want
 
 *** Pages (=<P=)
 
-Four page variants share the key =<P=:
+Five page variants share the key =<P=:
 
 - =julia page= has the =Tests= section, for Julia code tangled to =.jl=.
 - =julia-vterm page= has no =Tests= section. It is meant for notebooks
@@ -259,6 +259,9 @@ Four page variants share the key =<P=:
   after the file (=*R:file*=) and are not tangled. The =<p= (R
   property), =<C= (R, R silent, R with the file directory, R org table
   output) and =<CG= (R figure) snippets complete it.
+- =python page= is the same notebook for Python, with a session named
+  =*Python:file*=, and the same =<p=, =<C= and =<CG= (matplotlib
+  figure) snippets.
 
 The commands =lpe-ng-popup-julia-vterm=, =lpe-ng-popup-R= and
 =lpe-ng-popup-python= display the session buffer of the block at

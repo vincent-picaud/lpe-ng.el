@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# key: <C
+# name: python silent
+# --
+#+name: `(org-id-uuid)`
+#+begin_src python :results silent
+   $0
+#+end_src

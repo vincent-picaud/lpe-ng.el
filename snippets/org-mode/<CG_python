@@ -1,0 +1,12 @@
+# -*- mode: snippet -*-
+# key: <CG
+# name: python matplotlib figure
+# --
+#+name: `(org-id-uuid)`
+#+begin_src python :results graphics file :file (lpe-ng-to-generated-rel "${1:`(yas-choose-value '("png" "svg"))`}") :var file=(lpe-ng-to-generated "$1") :exports results
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots()
+$0
+fig.savefig(file)
+#+end_src

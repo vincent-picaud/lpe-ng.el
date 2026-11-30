@@ -122,7 +122,50 @@ the =R-property-line= noweb reference defined in the =<p= section.
   ,#+print_bibliography:
 #+end_src
 
+*** Python
+
+A Python notebook, like the R one: its blocks run in a Python session
+named after the file (=*Python:file*=) and are not tangled. The
+property line is the =Python-property-line= noweb reference defined in
+the =<p= section.
+
+#+name: 40394730-05bb-4b0d-a807-7189a8ce7a99
+#+begin_src yasnippet :tangle snippets/org-mode/<P_python :mkdirp t :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <P
+  # name: python page
+  # --
+  ,#+title: `(f-base (buffer-file-name))`
+  <<Python-property-line>>
+
+  ,* Introduction
+  $0
+
+  ,* Code
+
+  ,* References
+
+  ,#+cite_export: csl
+  ,#+print_bibliography:
+#+end_src
+
 ** Define page =#+property=, =<p=
+
+*** Python
+
+#+name: 868fa228-c452-487d-bfb5-54fefba74e55
+#+begin_src yasnippet :noweb-ref Python-property-line
+  ,#+property: header-args:python :tangle no :mkdirp yes :session (concat "*Python:" (f-base (buffer-file-name)) "*") :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+#+end_src
+
+#+name: a5ed30a4-ccb5-48bf-b9a9-6b4faf244af6
+#+begin_src yasnippet :tangle snippets/org-mode/<p_python :mkdirp t :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <p
+  # name: python property
+  # --
+  <<Python-property-line>>
+#+end_src
 
 *** R
 
@@ -380,6 +423,58 @@ The R blocks use the session of the =#+property= line (see =<p=).
   ,#+end_src
 #+end_src
 
+*** Python
+
+The Python blocks use the session of the =#+property= line (see =<p=).
+
+#+name: 9777427c-33b1-43b1-8e86-aa5139d8026b
+#+begin_src yasnippet :tangle snippets/org-mode/<C_python :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: python
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src python :results output
+     $0
+  ,#+end_src
+#+end_src
+
+#+name: 61ca8f40-fb92-4bc3-92f3-c874a4d2065e
+#+begin_src yasnippet :tangle snippets/org-mode/<C_python_silent :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: python silent
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src python :results silent
+     $0
+  ,#+end_src
+#+end_src
+
+#+name: 02bfb83f-78be-4a69-a9ec-340200d24440
+#+begin_src yasnippet :tangle snippets/org-mode/<C_python_dir :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: python with the file directory
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src python :results output :var dir=(file-name-directory buffer-file-name)
+     $0
+  ,#+end_src
+#+end_src
+
+#+name: e30a1760-a97c-4fa8-993c-ffd453642da6
+#+begin_src yasnippet :tangle snippets/org-mode/<C_python_table :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: python org table output
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src python :results output drawer
+     $0
+  ,#+end_src
+#+end_src
+
 *** C
 
 #+name: 70351205-68a0-4c1a-b557-418760c837f2
@@ -456,6 +551,26 @@ ob-R opens the graphics device itself from =:results graphics file=.
 ,#+name: `(org-id-uuid)`
 ,#+begin_src R :results graphics file :file (lpe-ng-to-generated-rel "${1:`(yas-choose-value '("png" "svg"))`}") :exports results
 $0
+,#+end_src
+#+end_src
+
+*** Python
+
+The code saves the figure itself in =file=, like the Makie snippet.
+
+#+name: c7b0ed38-1981-4272-b1f6-e0991a88b6e4
+#+begin_src snippet :tangle snippets/org-mode/<CG_python :comments no
+# -*- mode: snippet -*-
+# key: <CG
+# name: python matplotlib figure
+# --
+,#+name: `(org-id-uuid)`
+,#+begin_src python :results graphics file :file (lpe-ng-to-generated-rel "${1:`(yas-choose-value '("png" "svg"))`}") :var file=(lpe-ng-to-generated "$1") :exports results
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots()
+$0
+fig.savefig(file)
 ,#+end_src
 #+end_src
 

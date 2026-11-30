@@ -1,0 +1,16 @@
+# -*- mode: snippet -*-
+# key: <P
+# name: python page
+# --
+#+title: `(f-base (buffer-file-name))`
+#+property: header-args:python :tangle no :mkdirp yes :session (concat "*Python:" (f-base (buffer-file-name)) "*") :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+
+* Introduction
+$0
+
+* Code
+
+* References
+
+#+cite_export: csl
+#+print_bibliography:

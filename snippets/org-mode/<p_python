@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# key: <p
+# name: python property
+# --
+#+property: header-args:python :tangle no :mkdirp yes :session (concat "*Python:" (f-base (buffer-file-name)) "*") :exports both :eval no-export :comments link :tangle-mode (identity #o444)
