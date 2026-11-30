@@ -1,6 +1,7 @@
 ;;; lpe-ng.el --- Literate programming with Org mode -*- lexical-binding: t; buffer-read-only: t -*-
 
 ;; Copyright (C) 2026  Vincent Picaud
+;; SPDX-License-Identifier: MIT
 
 ;; Author: Vincent Picaud <picaud.vincent@gmail.com>
 ;; Version: 0.0.0

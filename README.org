@@ -669,3 +669,7 @@ short, and its answer is short too: linting a file with
 couple of hundred characters to write and prints noise from loading
 Emacs. A batch run also reads the files on disk only, so it misses the
 unsaved changes of your session.
+
+* License
+
+=lpe-ng= is distributed under the MIT license: see the =LICENSE= file.

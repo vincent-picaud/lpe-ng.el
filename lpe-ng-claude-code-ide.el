@@ -1,6 +1,7 @@
 ;;; lpe-ng-claude-code-ide.el --- Optional Claude Code tools for lpe-ng -*- lexical-binding: t; buffer-read-only: t -*-
 
 ;; Copyright (C) 2026  Vincent Picaud
+;; SPDX-License-Identifier: MIT
 
 ;; Author: Vincent Picaud <picaud.vincent@gmail.com>
 ;; Version: 0.0.0
