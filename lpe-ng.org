@@ -9,7 +9,7 @@
 
 =lpe-ng.el= is an Emacs package for literate programming with Org mode:
 project-aware tangling, tests in the document, snippets and housekeeping
-commands. See the user manual (=manual.org=) for how to use it.
+commands. See the user manual (=README.org=) for how to use it.
 
 * Code
 
@@ -1745,7 +1745,7 @@ must be committed, otherwise it is not installed with the package.
 
 * TODO Ideas and improvements
 
-** Improvements [2/7]
+** Improvements [3/7]
 
 - [ ] modify tangle : cancel selection before calling the tool
 - [X] Make the =test= target depend on =snippets=, so that the snippet
@@ -1754,11 +1754,11 @@ must be committed, otherwise it is not installed with the package.
   package, but no license is provided.
 - [ ] Replace the remaining =f= functions with native Emacs functions
   (see =CLAUDE.md=, TODO).
-- [ ] Clean up =README.org=: keep a short presentation and point to
-  =manual.org=.
+- [X] Replace the empty =README.org= by the user manual (formerly
+  =manual.org=).
 - [X] Document the =defcustom= variables (=lpe-ng-generated-dir=,
   =lpe-ng-test-dir=, =lpe-ng-data-dir=, =lpe-ng-publish-dir=,
-  =lpe-ng-excluded-paths=) in =manual.org=, with a Reference section.
+  =lpe-ng-excluded-paths=) in the manual (=README.org=), with a Reference section.
 
 ** Feature ideas [1/7]
 
