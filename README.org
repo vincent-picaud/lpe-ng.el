@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       a815e0b3-dbf5-4e3a-ad64-01ef5cc88a99
 :END:
-#+title: README.org 
+#+title: README.org
 #+author: Vincent Picaud
 #+options: toc:2 H:4 num:t
 #+startup: showall
@@ -461,6 +461,66 @@ unchanged.
 #+begin_src emacs-lisp
   (setq lpe-ng-bibliography-file "~/Documents/refs/main.bib")
 #+end_src
+
+*** A bibliography local to the project
+
+A global value suits a single bibliography shared by all your
+projects. To give a project its own bibliography, kept in the
+repository with the code, put a =references.bib= file at the root of
+the project, next to a =.dir-locals.el= file:
+
+#+begin_example
+  my-project/
+  ├── .dir-locals.el
+  ├── references.bib
+  ├── hello.org
+  └── ...
+#+end_example
+
+=.dir-locals.el= sets the variables for every file of the project
+(see =(info "(emacs) Directory Variables")=):
+
+#+begin_src emacs-lisp :tangle no
+  ;;; Directory Local Variables            -*- no-byte-compile: t -*-
+  ;;; For more information see (info "(emacs) Directory Variables")
+
+  ((nil . ((eval . (let ((bib (expand-file-name
+                               "references.bib"
+                               (locate-dominating-file default-directory
+                                                       ".dir-locals.el"))))
+                     (setq-local lpe-ng-bibliography-file bib)
+                     ;; Used by org-cite (org-cite-insert, export, ...).
+                     (setq-local org-cite-global-bibliography (list bib))
+                     ;; Used by citar, when it is the org-cite insert processor.
+                     (setq-local citar-bibliography (list bib)))))))
+#+end_src
+
+- The path of =references.bib= is computed from the place of
+  =.dir-locals.el= (=locate-dominating-file=), so it is right for the
+  files of the subdirectories too, and the project can be moved or
+  cloned elsewhere.
+- =lpe-ng-bibliography-file= is used by =lpe-ng-publish-project=,
+  =org-cite-global-bibliography= by Org when you insert a citation
+  (=C-c C-x @=, =org-cite-insert=) or export a page, and
+  =citar-bibliography= by [[https://github.com/emacs-citar/citar][citar]], if you use it. The three variables
+  are set locally, in the buffers of the project only: your other
+  projects keep their own bibliography.
+- The page snippets (=<P=) already end with the lines that format the
+  citations and print the bibliography:
+  #+begin_example
+    ,#+cite_export: csl
+    ,#+print_bibliography:
+  #+end_example
+
+The =eval= form is code run when a file is opened, so Emacs asks you
+before running it. The first time you open a file of the project,
+answer =!=: Emacs then remembers that this form is safe, and no longer
+asks, in particular when =lpe-ng-publish-project= opens the files of
+the project to publish them. The variables only take effect in the
+buffers opened after the file is created: after you create or change
+=.dir-locals.el=, reopen the buffers of the project (or run
+=M-x revert-buffer=), and call =lpe-ng-publish-project= from one of
+them.
 
 ** Links between files (=id:=)
 
