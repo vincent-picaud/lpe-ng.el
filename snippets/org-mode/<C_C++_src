@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# key: <C
+# name: C++ src
+# --
+#+name: `(org-id-uuid)`
+#+begin_src C++_src
+   $0
+#+end_src

@@ -96,6 +96,29 @@ This variant has no =Tests= section, and its code is expected to run in a =julia
   ,#+print_bibliography:
 #+end_src
 
+*** C++
+
+#+name: f43de0fe-c56a-4671-9a40-f13c48a26e30
+#+begin_src snippet :tangle snippets/org-mode/<P_C++ :mkdirp yes :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <P
+  # name: C++ page
+  # --
+  ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".cpp")`
+  <<C++-src-property-line>>
+  <<C++-header-property-line>>
+
+  ,* Introduction
+  $0
+
+  ,* Code
+
+  ,* References
+
+  ,#+cite_export: csl
+  ,#+print_bibliography:
+#+end_src
+
 *** R
 
 An R notebook: its blocks run in an R session named after the file
@@ -221,8 +244,8 @@ both by the =<p= snippets below and by the =<P= page snippets.
 **** TODO Configuration 
 
 - [ ] configuration code must be added to =lpe-ng.el= package
-- [ ] C++ code
-  
+- [X] C++ snippets (page, property lines, blocks), on the model of C
+
 Note: a possible configuration is
 
 - For the tangling extension, org-babel-tangle-lang-exts maps a Babel
@@ -232,30 +255,27 @@ Note: a possible configuration is
 #+begin_src emacs-lisp
   (add-to-list 'org-babel-tangle-lang-exts '("C_src" . "c"))
   (add-to-list 'org-babel-tangle-lang-exts '("C_header" . "h"))
+  (add-to-list 'org-babel-tangle-lang-exts '("C++_src" . "cpp"))
+  (add-to-list 'org-babel-tangle-lang-exts '("C++_header" . "hpp"))
 #+end_src
-
-#+RESULTS: fefffb4d-1e3b-460e-8199-a3eb15825e45
-: ((C_header . h) (C_src . c) (awk . awk) (clojurescript . cljs) (clojure . clj) (fortran . F90) (groovy . groovy) (haskell . hs) (java . java) (julia . jl) (latex . tex) (LilyPond . ly) (lisp . lisp) (lua . lua) (maxima . max) (ocaml . ml) (perl . pl) (processing . pde) (python . py) (ruby . rb) (sed . sed) (D . d) (C++ . cpp) (emacs-lisp . el) (elisp . el))
 
 - For editing/font-lock:
 #+name: 087112da-8f23-46ee-a90f-a2ba89aad2be
   #+begin_src emacs-lisp
     (add-to-list 'org-src-lang-modes '("C_src" . c))
     (add-to-list 'org-src-lang-modes '("C_header" . c)) ; this is c
+    (add-to-list 'org-src-lang-modes '("C++_src" . c++))
+    (add-to-list 'org-src-lang-modes '("C++_header" . c++))
   #+end_src
-
-#+RESULTS: 087112da-8f23-46ee-a90f-a2ba89aad2be
-: ((C_header . c) (C_src . c) (lilypond . LilyPond) (julia-vterm . julia) (C . c) (C++ . c++) (asymptote . asy) (beamer . latex) (calc . fundamental) (cpp . c++) (ditaa . artist) (desktop . conf-desktop) (dot . fundamental) (elisp . emacs-lisp) (ocaml . tuareg) (screen . shell-script) (sqlite . sql) (toml . conf-toml) (shell . sh) (ash . sh) (sh . sh) (bash . sh) (jsh . sh) (bash2 . sh) (dash . sh) (dtksh . sh) (ksh . sh) (es . sh) (rc . sh) (itcsh . sh) (tcsh . sh) (jcsh . sh) (csh . sh) (ksh88 . sh) (oash . sh) (pdksh . sh) (mksh . sh) (posix . sh) (wksh . sh) (wsh . sh) (zsh . sh) (rpm . sh))
 
 - For execution, you could define aliases to the C executor:
 #+name: 6bbd51d5-743d-43b2-9af7-748a4d610d9f
   #+begin_src emacs-lisp
   (defalias 'org-babel-execute:C_src #'org-babel-execute:C)
   (defalias 'org-babel-execute:C_header #'org-babel-execute:C) ; this is C
+  (defalias 'org-babel-execute:C++_src #'org-babel-execute:C++)
+  (defalias 'org-babel-execute:C++_header #'org-babel-execute:C++)
   #+end_src
-
-#+RESULTS: 6bbd51d5-743d-43b2-9af7-748a4d610d9f
-: org-babel-execute:C_header
 
 
 #+name: 7bb43aad-f976-4cb4-badc-dcd2a5ae5f7a
@@ -284,6 +304,37 @@ Note: a possible configuration is
   # name: C header property
   # --
   <<C-header-property-line>>
+#+end_src
+
+The C++ property lines follow the same model, with the =.cpp= and
+=.hpp= extensions.
+
+#+name: b4fa5b72-4f26-4dee-a431-9390bdb97f06
+#+begin_src snippet :noweb-ref C++-src-property-line
+  ,#+property: header-args:C++_src :tangle (lpe-ng-tangle-here nil "cpp") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+#+end_src
+
+#+name: b7bc827b-ab84-4887-8102-68203543ba69
+#+begin_src snippet :noweb-ref C++-header-property-line
+  ,#+property: header-args:C++_header :tangle (lpe-ng-tangle-here nil "hpp") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+#+end_src
+
+#+name: fe90d11f-37c2-4e44-91c7-81837645fbf6
+#+begin_src snippet :tangle snippets/org-mode/<p_C++_src :mkdirp yes :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <p
+  # name: C++ src property
+  # --
+  <<C++-src-property-line>>
+#+end_src
+
+#+name: 44f6a969-c992-4244-8857-cfb3121d7aa0
+#+begin_src snippet :tangle snippets/org-mode/<p_C++_header :mkdirp yes :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <p
+  # name: C++ header property
+  # --
+  <<C++-header-property-line>>
 #+end_src
 
 *** Emacs-lisp
@@ -496,6 +547,34 @@ The Python blocks use the session of the =#+property= line (see =<p=).
   # --
   ,#+name: `(org-id-uuid)`
   ,#+begin_src C_header
+   #pragma once
+
+     $0
+  ,#+end_src
+#+end_src
+
+*** C++
+
+#+name: 04084f7d-c15b-443a-8e48-3ea32c793d39
+#+begin_src snippet :tangle snippets/org-mode/<C_C++_src :mkdirp yes :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: C++ src
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src C++_src
+     $0
+  ,#+end_src
+#+end_src
+
+#+name: 35239870-1419-4e28-9659-847c59c333b3
+#+begin_src snippet :tangle snippets/org-mode/<C_C++_header :mkdirp yes :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: C++ header
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src C++_header
    #pragma once
 
      $0

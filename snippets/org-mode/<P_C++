@@ -1,0 +1,17 @@
+# -*- mode: snippet -*-
+# key: <P
+# name: C++ page
+# --
+#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".cpp")`
+#+property: header-args:C++_src :tangle (lpe-ng-tangle-here nil "cpp") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+#+property: header-args:C++_header :tangle (lpe-ng-tangle-here nil "hpp") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+
+* Introduction
+$0
+
+* Code
+
+* References
+
+#+cite_export: csl
+#+print_bibliography:

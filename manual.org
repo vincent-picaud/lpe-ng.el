@@ -43,7 +43,7 @@ single file:
 - /Tests in the document/: a Babel block named =test= runs your tests on
   demand, for one file or for the whole project.
 - /Snippets/: [[https://github.com/joaotavora/yasnippet][YASnippet]] templates insert page skeletons, property
-  lines, code blocks and test blocks for you (Julia, C and Emacs Lisp).
+  lines, code blocks and test blocks for you (Julia, C, C++ and Emacs Lisp).
 - /Housekeeping commands/: unique names for blocks, cleaning of results,
   renaming of files from their title, and so on.
 - /Publishing/: the project can be published as HTML, with links
@@ -52,8 +52,8 @@ single file:
   to [[https://claude.com/claude-code][Claude Code]]. See [[Claude Code integration (optional)]].
 
 =lpe-ng= is mainly geared toward Julia, but nothing in the tangling
-machinery is specific to this language: the snippets for C and Emacs
-Lisp show it.
+machinery is specific to this language: the snippets for C, C++ and
+Emacs Lisp show it.
 
 ** How to read this manual
 

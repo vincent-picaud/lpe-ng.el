@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# key: <p
+# name: C++ src property
+# --
+#+property: header-args:C++_src :tangle (lpe-ng-tangle-here nil "cpp") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)

@@ -1,0 +1,10 @@
+# -*- mode: snippet -*-
+# key: <C
+# name: C++ header
+# --
+#+name: `(org-id-uuid)`
+#+begin_src C++_header
+ #pragma once
+
+   $0
+#+end_src

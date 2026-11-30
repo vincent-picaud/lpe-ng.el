@@ -10,7 +10,7 @@ one command, run the tests from the document, and insert page and block
 skeletons with snippets.
 
 - project-aware tangling, tests and publishing
-- YASnippet templates (Julia, C, Emacs Lisp)
+- YASnippet templates (Julia, C, C++, Emacs Lisp)
 - optional =claude-code-ide.el= integration
 - mainly geared toward Julia
 

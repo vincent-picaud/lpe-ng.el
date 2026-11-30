@@ -840,6 +840,24 @@ A buffer asking to be saved needs confirm; a Claude Code terminal is kept."
                      "The snippet reads from the minibuffer: it cannot be rendered without the user")))))
 ;; c896d9e1-2b70-4a8f-92a1-0771e89f4e4a ends here
 
+;; [[file:test-claude-code-ide.org::95c38a87-80ff-4e43-b672-275a7f54e7a8][95c38a87-80ff-4e43-b672-275a7f54e7a8]]
+(ert-deftest test-lpe-ng-claude-code-ide-render-cpp-snippets ()
+  "The C++ page, property and block snippets use the cpp and hpp extensions."
+  (lpe-ng-test-with-project root
+    (let ((page (lpe-ng-claude-code-ide-render-snippet "<P_C++" "sub/foo.org"))
+          (src-line "^#\\+property: header-args:C\\+\\+_src :tangle (lpe-ng-tangle-here nil \"cpp\")")
+          (header-line "^#\\+property: header-args:C\\+\\+_header :tangle (lpe-ng-tangle-here nil \"hpp\")"))
+      (should (string-match-p "^#\\+title: foo\\.cpp$" page))
+      (should (string-match-p src-line page))
+      (should (string-match-p header-line page))
+      (should (string-match-p src-line (lpe-ng-claude-code-ide-render-snippet "<p_C++_src" "a.org")))
+      (should (string-match-p header-line (lpe-ng-claude-code-ide-render-snippet "<p_C++_header" "a.org")))
+      (should (string-match-p "^#\\+begin_src C\\+\\+_src$"
+                              (lpe-ng-claude-code-ide-render-snippet "<C_C++_src" "a.org")))
+      (should (string-match-p "^#\\+begin_src C\\+\\+_header\n *#pragma once$"
+                              (lpe-ng-claude-code-ide-render-snippet "<C_C++_header" "a.org"))))))
+;; 95c38a87-80ff-4e43-b672-275a7f54e7a8 ends here
+
 ;; [[file:test-claude-code-ide.org::59a217d5-e6fc-4cb1-8593-9f0be9dfd78e][59a217d5-e6fc-4cb1-8593-9f0be9dfd78e]]
 (ert-deftest test-lpe-ng-claude-code-ide-new-uuids ()
   "New UUIDs are distinct, one per line; COUNT is checked."
