@@ -1050,6 +1050,38 @@ window selected."
       (kill-buffer buffer))))
 ;; 6e8920a9-91d2-44d3-bd3f-cfb8b01f5abe ends here
 
+;; [[file:lpe-ng.org::c9490726-64a5-40c9-9b17-5f6e0f3d6e04][c9490726-64a5-40c9-9b17-5f6e0f3d6e04]]
+(dolist (entry '(("C_src" "c" c) ("C_header" "h" c)
+                 ("C++_src" "cpp" c++) ("C++_header" "hpp" c++)))
+  (add-to-list 'org-babel-tangle-lang-exts (cons (nth 0 entry) (nth 1 entry)))
+  (add-to-list 'org-src-lang-modes (cons (nth 0 entry) (nth 2 entry))))
+;; c9490726-64a5-40c9-9b17-5f6e0f3d6e04 ends here
+
+;; [[file:lpe-ng.org::76ff29c7-7137-4b52-9633-128845ad0b55][76ff29c7-7137-4b52-9633-128845ad0b55]]
+(declare-function org-babel-execute:C "ob-C" (body params))
+(declare-function org-babel-execute:C++ "ob-C" (body params))
+
+(defun org-babel-execute:C_src (body params)
+  "Execute a C_src block (BODY, PARAMS) as a C block, with `ob-C'."
+  (require 'ob-C)
+  (org-babel-execute:C body params))
+
+(defun org-babel-execute:C_header (body params)
+  "Execute a C_header block (BODY, PARAMS) as a C block, with `ob-C'."
+  (require 'ob-C)
+  (org-babel-execute:C body params))
+
+(defun org-babel-execute:C++_src (body params)
+  "Execute a C++_src block (BODY, PARAMS) as a C++ block, with `ob-C'."
+  (require 'ob-C)
+  (org-babel-execute:C++ body params))
+
+(defun org-babel-execute:C++_header (body params)
+  "Execute a C++_header block (BODY, PARAMS) as a C++ block, with `ob-C'."
+  (require 'ob-C)
+  (org-babel-execute:C++ body params))
+;; 76ff29c7-7137-4b52-9633-128845ad0b55 ends here
+
 ;; [[file:lpe-ng.org::8e4e64c2-6b47-4534-bcac-281fa15531e7][8e4e64c2-6b47-4534-bcac-281fa15531e7]]
 (defun lpe-ng--require-org-roam ()
   "Load Org-roam or signal an error if it is unavailable."

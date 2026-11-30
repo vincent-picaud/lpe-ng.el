@@ -241,42 +241,11 @@ both by the =<p= snippets below and by the =<P= page snippets.
 
 *** C / C++
 
-**** TODO Configuration 
-
-- [ ] configuration code must be added to =lpe-ng.el= package
-- [X] C++ snippets (page, property lines, blocks), on the model of C
-
-Note: a possible configuration is
-
-- For the tangling extension, org-babel-tangle-lang-exts maps a Babel
-  language name to the extension used when :tangle yes. You can add:
-  
-#+name: fefffb4d-1e3b-460e-8199-a3eb15825e45
-#+begin_src emacs-lisp
-  (add-to-list 'org-babel-tangle-lang-exts '("C_src" . "c"))
-  (add-to-list 'org-babel-tangle-lang-exts '("C_header" . "h"))
-  (add-to-list 'org-babel-tangle-lang-exts '("C++_src" . "cpp"))
-  (add-to-list 'org-babel-tangle-lang-exts '("C++_header" . "hpp"))
-#+end_src
-
-- For editing/font-lock:
-#+name: 087112da-8f23-46ee-a90f-a2ba89aad2be
-  #+begin_src emacs-lisp
-    (add-to-list 'org-src-lang-modes '("C_src" . c))
-    (add-to-list 'org-src-lang-modes '("C_header" . c)) ; this is c
-    (add-to-list 'org-src-lang-modes '("C++_src" . c++))
-    (add-to-list 'org-src-lang-modes '("C++_header" . c++))
-  #+end_src
-
-- For execution, you could define aliases to the C executor:
-#+name: 6bbd51d5-743d-43b2-9af7-748a4d610d9f
-  #+begin_src emacs-lisp
-  (defalias 'org-babel-execute:C_src #'org-babel-execute:C)
-  (defalias 'org-babel-execute:C_header #'org-babel-execute:C) ; this is C
-  (defalias 'org-babel-execute:C++_src #'org-babel-execute:C++)
-  (defalias 'org-babel-execute:C++_header #'org-babel-execute:C++)
-  #+end_src
-
+Sources and headers are written in blocks of distinct languages
+(=C_src=, =C_header=, =C++_src=, =C++_header=), each with its own
+property line. =lpe-ng.el= registers these languages: tangling
+extension, edit mode and executor (section "C and C++" of
+=lpe-ng.org=).
 
 #+name: 7bb43aad-f976-4cb4-badc-dcd2a5ae5f7a
 #+begin_src snippet :noweb-ref C-src-property-line

@@ -312,7 +312,11 @@ For instance:
 #+end_example
 
 The extension (=.jl=, =.c=, ...) comes from the language of the block,
-see [[Julia setup]] if it is missing.
+see [[Julia setup]] if it is missing. The C and C++ snippets write
+sources and headers in blocks of their own languages, =C_src=,
+=C_header=, =C++_src= and =C++_header=: =lpe-ng= registers them for
+you, with the extensions =.c=, =.h=, =.cpp= and =.hpp=, the C or C++
+editing mode, and the C or C++ executor of =ob-C=.
 
 For generated /results/ (a plot, a figure), =lpe-ng-to-generated= and
 =lpe-ng-to-DIR= build a file name from the Org file and the block name,

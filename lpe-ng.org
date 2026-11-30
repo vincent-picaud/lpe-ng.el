@@ -1611,6 +1611,66 @@ then the buffer name.
         (kill-buffer buffer))))
 #+end_src
 
+*** C and C++
+
+The C and C++ snippets (see =snippets.org=) write sources and headers
+in blocks of distinct languages, so that each kind has its own property
+line, and thus its own tangled file:
+
+| Language     | Tangled to | Edited in  | Executed as |
+|--------------+------------+------------+-------------|
+| =C_src=      | =.c=       | =c-mode=   | =C=         |
+| =C_header=   | =.h=       | =c-mode=   | =C=         |
+| =C++_src=    | =.cpp=     | =c++-mode= | =C++=       |
+| =C++_header= | =.hpp=     | =c++-mode= | =C++=       |
+
+Org does not know these languages: we register their tangling
+extension, used when the extension is computed from the language of
+the block (=lpe-ng-tangle-here= without =EXT=, =:tangle yes=), and the
+major mode used to edit and fontify them (=org-edit-special=, and
+=org-lint=, which flags a language without mode).
+
+#+name: c9490726-64a5-40c9-9b17-5f6e0f3d6e04
+#+begin_src emacs-lisp
+  (dolist (entry '(("C_src" "c" c) ("C_header" "h" c)
+                   ("C++_src" "cpp" c++) ("C++_header" "hpp" c++)))
+    (add-to-list 'org-babel-tangle-lang-exts (cons (nth 0 entry) (nth 1 entry)))
+    (add-to-list 'org-src-lang-modes (cons (nth 0 entry) (nth 2 entry))))
+#+end_src
+
+A block is executed by the C or C++ executor of =ob-C=. Org finds the
+executor of a language by its name, =org-babel-execute:LANG=, so these
+functions must have this name, outside the =lpe-ng-= namespace. They
+load =ob-C= first: an alias to =org-babel-execute:C= would fail while
+=ob-C= is not loaded, which is the case until a C block runs or the
+user loads C in =org-babel-load-languages=.
+
+#+name: 76ff29c7-7137-4b52-9633-128845ad0b55
+#+begin_src emacs-lisp
+  (declare-function org-babel-execute:C "ob-C" (body params))
+  (declare-function org-babel-execute:C++ "ob-C" (body params))
+
+  (defun org-babel-execute:C_src (body params)
+    "Execute a C_src block (BODY, PARAMS) as a C block, with `ob-C'."
+    (require 'ob-C)
+    (org-babel-execute:C body params))
+
+  (defun org-babel-execute:C_header (body params)
+    "Execute a C_header block (BODY, PARAMS) as a C block, with `ob-C'."
+    (require 'ob-C)
+    (org-babel-execute:C body params))
+
+  (defun org-babel-execute:C++_src (body params)
+    "Execute a C++_src block (BODY, PARAMS) as a C++ block, with `ob-C'."
+    (require 'ob-C)
+    (org-babel-execute:C++ body params))
+
+  (defun org-babel-execute:C++_header (body params)
+    "Execute a C++_header block (BODY, PARAMS) as a C++ block, with `ob-C'."
+    (require 'ob-C)
+    (org-babel-execute:C++ body params))
+#+end_src
+
 ** Org-Roam (if available)
 :PROPERTIES:
 :ID:       18d718f7-3742-4452-bee0-68e9f33785dd

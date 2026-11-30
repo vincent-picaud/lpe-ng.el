@@ -167,6 +167,24 @@
   (should (equal (lpe-ng--get-language-ext-lang-from-string "julia-vterm") "jl")))
 ;; 592e6e57-53c7-4d13-b510-62602302aae3 ends here
 
+;; [[file:test.org::9d5e4cc5-699d-4abb-a628-ef64bc9d88be][9d5e4cc5-699d-4abb-a628-ef64bc9d88be]]
+(ert-deftest test-lpe-ng-c-cpp-languages ()
+  "C_src, C_header, C++_src and C++_header are tangled, edited and executed."
+  (pcase-dolist (`(,lang ,ext ,mode) '(("C_src" "c" c-mode) ("C_header" "h" c-mode)
+                                       ("C++_src" "cpp" c++-mode) ("C++_header" "hpp" c++-mode)))
+    (should (equal (lpe-ng--get-language-ext-lang-from-string lang) ext))
+    (should (eq (org-src-get-lang-mode lang) mode)))
+  (require 'ob-C)
+  (cl-letf (((symbol-function 'org-babel-execute:C)
+             (lambda (body params) (list 'C body params)))
+            ((symbol-function 'org-babel-execute:C++)
+             (lambda (body params) (list 'C++ body params))))
+    (should (equal (org-babel-execute:C_src "b" '((:x . 1))) '(C "b" ((:x . 1)))))
+    (should (equal (org-babel-execute:C_header "b" nil) '(C "b" nil)))
+    (should (equal (org-babel-execute:C++_src "b" nil) '(C++ "b" nil)))
+    (should (equal (org-babel-execute:C++_header "b" nil) '(C++ "b" nil)))))
+;; 9d5e4cc5-699d-4abb-a628-ef64bc9d88be ends here
+
 ;; [[file:test.org::d34ccf2b-5aa2-4425-8df0-b57d260a279e][d34ccf2b-5aa2-4425-8df0-b57d260a279e]]
 (ert-deftest test-lpe-ng--org-entry-get ()
   "Properties are inherited; header arguments can be extracted."
