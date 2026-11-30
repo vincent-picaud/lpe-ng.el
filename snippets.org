@@ -522,7 +522,7 @@ Graphical output specializations
 
 *** Julia 
 
-#+name: 995a5df3-46d1-4cff-81ce-7ba366d358f9
+#+name: 4accf644-bfb5-4bbd-9438-e882b469a923
 #+begin_src snippet  :tangle snippets/org-mode/<CG_julia-vterm_makie :comments no
 # -*- mode: snippet -*-
 # key: <CG
@@ -573,7 +573,7 @@ fig.savefig(file)
 ,#+end_src
 #+end_src
 
-*** Planum
+*** PlantUML
 
     
 #+name: 995a5df3-46d1-4cff-81ce-7ba366d358f9
