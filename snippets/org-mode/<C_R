@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# key: <C
+# name: R
+# --
+#+name: `(org-id-uuid)`
+#+begin_src R :results output
+   $0
+#+end_src

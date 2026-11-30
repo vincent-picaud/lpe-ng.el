@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# key: <C
+# name: R with the file directory
+# --
+#+name: `(org-id-uuid)`
+#+begin_src R :results output :var dir=(file-name-directory buffer-file-name)
+   $0
+#+end_src

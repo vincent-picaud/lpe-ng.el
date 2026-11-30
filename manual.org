@@ -247,7 +247,7 @@ Sharing keys is intended: type the key, then pick the variant you want
 
 *** Pages (=<P=)
 
-Three page variants share the key =<P=:
+Four page variants share the key =<P=:
 
 - =julia page= has the =Tests= section, for Julia code tangled to =.jl=.
 - =julia-vterm page= has no =Tests= section. It is meant for notebooks
@@ -255,6 +255,10 @@ Three page variants share the key =<P=:
   it activates the sandbox environment of the project (see
   =lpe-ng-sandbox-dir=).
 - =C page= has a C source and a C header, tangled to =.c= and =.h=.
+- =R page= is an R notebook: the blocks run in an R session named
+  after the file (=*R:file*=) and are not tangled. The =<p= (R
+  property), =<C= (R, R silent, R with the file directory, R org table
+  output) and =<CG= (R figure) snippets complete it.
 
 The =:tangle= and =:session= values of the property lines are Lisp
 expressions, evaluated each time the snippet is used, so they follow

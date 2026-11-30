@@ -96,7 +96,49 @@ This variant has no =Tests= section, and its code is expected to run in a =julia
   ,#+print_bibliography:
 #+end_src
 
+*** R
+
+An R notebook: its blocks run in an R session named after the file
+(=*R:file*=, started by ESS) and are not tangled. The property line is
+the =R-property-line= noweb reference defined in the =<p= section.
+
+#+name: 3e0c7a1b-5d42-4c8e-9b6f-2a71d4c05e93
+#+begin_src yasnippet :tangle snippets/org-mode/<P_R :mkdirp t :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <P
+  # name: R page
+  # --
+  ,#+title: `(f-base (buffer-file-name))`
+  <<R-property-line>>
+
+  ,* Introduction
+  $0
+
+  ,* Code
+
+  ,* References
+
+  ,#+cite_export: csl
+  ,#+print_bibliography:
+#+end_src
+
 ** Define page =#+property=, =<p=
+
+*** R
+
+#+name: 8b52f6d4-1c37-4e09-a8d3-70e9b4c26f15
+#+begin_src yasnippet :noweb-ref R-property-line
+  ,#+property: header-args:R :tangle no :mkdirp yes :session (concat "*R:" (f-base (buffer-file-name)) "*") :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+#+end_src
+
+#+name: c94e1a70-6f8b-4d23-b157-e3a08d9c4b62
+#+begin_src yasnippet :tangle snippets/org-mode/<p_R :mkdirp t :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <p
+  # name: R property
+  # --
+  <<R-property-line>>
+#+end_src
 
 *** Julia
 
@@ -286,6 +328,58 @@ snippet, through a noweb reference.
 #+end_src
 
 
+*** R
+
+The R blocks use the session of the =#+property= line (see =<p=).
+
+#+name: 17d8e3b9-a06c-4f52-8e41-b5c29f7a3d08
+#+begin_src yasnippet :tangle snippets/org-mode/<C_R :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: R
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src R :results output
+     $0
+  ,#+end_src
+#+end_src
+
+#+name: 5f2a94c7-83be-4d16-b0e5-9c71a6d8e342
+#+begin_src yasnippet :tangle snippets/org-mode/<C_R_silent :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: R silent
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src R :results silent
+     $0
+  ,#+end_src
+#+end_src
+
+#+name: e6b03d58-2c9a-4f71-a4d6-18f5c7b9e0a3
+#+begin_src yasnippet :tangle snippets/org-mode/<C_R_dir :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: R with the file directory
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src R :results output :var dir=(file-name-directory buffer-file-name)
+     $0
+  ,#+end_src
+#+end_src
+
+#+name: 2d7c15a8-e49b-4306-9f2e-a83b6c0d51f7
+#+begin_src yasnippet :tangle snippets/org-mode/<C_R_table :mkdirp t :comments no
+  # -*- mode: snippet -*-
+  # key: <C
+  # name: R org table output
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src R :results output drawer
+     $0
+  ,#+end_src
+#+end_src
+
 *** C
 
 #+name: 70351205-68a0-4c1a-b557-418760c837f2
@@ -346,6 +440,22 @@ fig = Figure()
 ax = Axis(fig[1,1])
 $0
 save(file,fig; backend = CairoMakie)
+,#+end_src
+#+end_src
+
+*** R
+
+ob-R opens the graphics device itself from =:results graphics file=.
+
+#+name: a4f81c26-7d93-4b5e-8c07-d12e6b9f3a54
+#+begin_src snippet :tangle snippets/org-mode/<CG_R :comments no
+# -*- mode: snippet -*-
+# key: <CG
+# name: R figure
+# --
+,#+name: `(org-id-uuid)`
+,#+begin_src R :results graphics file :file (lpe-ng-to-generated-rel "${1:`(yas-choose-value '("png" "svg"))`}") :exports results
+$0
 ,#+end_src
 #+end_src
 

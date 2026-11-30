@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# key: <CG
+# name: R figure
+# --
+#+name: `(org-id-uuid)`
+#+begin_src R :results graphics file :file (lpe-ng-to-generated-rel "${1:`(yas-choose-value '("png" "svg"))`}") :exports results
+$0
+#+end_src
