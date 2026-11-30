@@ -39,7 +39,7 @@ Each tool runs in the project of the Claude Code session:
 File arguments are relative to the project root, or absolute, and must
 be in the project.
 
-Every tool but =lpe_ng_list_snippets= also takes an optional last
+Every tool but =lpe_ng_list_snippets= and =lpe_ng_new_uuids= also takes an optional last
 argument, =project=: the root of another project to work in instead
 (see [[*Working in another project][Working in another project]]). Claude passes it only after the user
 agreed to that operation in that project.
@@ -51,6 +51,7 @@ agreed to that operation in that project.
 | =lpe_ng_org_lint=                | =file= (optional)                   | run org-lint on =file=, or on all the Org files; return the issues |
 | =lpe_ng_list_snippets=           | =mode= (optional)                   | list the bundled snippets                                        |
 | =lpe_ng_render_snippet=          | =snippet=, =file=, =choices= (opt.) | return the text a snippet produces for a file, without prompting |
+| =lpe_ng_new_uuids=               | =count= (optional)                  | return new UUIDs made by =org-id-uuid=, to name blocks           |
 | =lpe_ng_read_buffer=             | =file=, =lines= (optional)          | return the text of a buffer, unsaved changes included            |
 | =lpe_ng_read_julia_vterm_buffer= | =file=, =lines=, =name= (opt.)      | return the end of the Julia terminal of a session                |
 | =lpe_ng_save_project_buffers=    | =file= (optional)                   | save the buffer of =file=, or all modified buffers               |
@@ -869,6 +870,34 @@ Emacs would block the tool, and Emacs with it, until the user answers.
           (setq buffer-file-name nil)))))
 #+end_src
 
+*** Make new UUIDs
+
+Every Babel block is named by a UUID made with =org-id-uuid= (see
+=CLAUDE.md=). The snippets name the blocks they insert, but a block
+written or renamed by hand needs a fresh name too: this tool returns
+COUNT new UUIDs, one per line, made by =org-id-uuid=. It works in no
+project and changes nothing. COUNT is bounded, so that a wrong
+argument cannot flood the answer.
+
+#+name: 521830a3-6484-4e58-8114-45e5504909a5
+#+begin_src emacs-lisp
+  (defconst lpe-ng-claude-code-ide--max-uuids 100
+    "Maximum number of UUIDs `lpe-ng-claude-code-ide-new-uuids' returns at once.")
+
+  (defun lpe-ng-claude-code-ide-new-uuids (&optional count)
+    "Return COUNT new UUIDs made by `org-id-uuid', one per line.
+  COUNT is 1 if nil or :null (JSON null), and must be a whole number between 1 and
+  `lpe-ng-claude-code-ide--max-uuids' (a float such as 3.0, as JSON may
+  give, is accepted); a user error is signaled otherwise."
+    (let ((count (if (memq count '(nil :null)) 1 count)))
+      (when (and (floatp count) (= count (ffloor count)))
+        (setq count (truncate count)))
+      (unless (and (integerp count) (<= 1 count lpe-ng-claude-code-ide--max-uuids))
+        (user-error "count must be an integer between 1 and %d, not %S"
+                    lpe-ng-claude-code-ide--max-uuids count))
+      (mapconcat (lambda (_) (org-id-uuid)) (number-sequence 1 count) "\n")))
+#+end_src
+
 ** Tool specifications
 
 =lpe-ng-claude-code-ide--tool-specs= returns the arguments of
@@ -963,7 +992,13 @@ not a constant, so that the tests can check it without
                        (list :name "file" :type 'string
                              :description "Target file, relative to the project root or absolute; it may not exist yet")
                        (list :name "choices" :type 'array :items (list :type "string") :optional t
-                             :description "Answers to the choices of the snippet, in order, for instance [\"svg\"]; the first option of each choice if omitted")))))
+                             :description "Answers to the choices of the snippet, in order, for instance [\"svg\"]; the first option of each choice if omitted")))
+     (list :name "lpe_ng_new_uuids"
+           :function #'lpe-ng-claude-code-ide-new-uuids
+           :category "lpe-ng"
+           :description "Return new UUIDs made by org-id-uuid in the user's Emacs session, one per line. Use them to name the Org Babel blocks you write or rename by hand (#+name: <uuid>): never invent a UUID. The blocks inserted from a snippet (lpe_ng_render_snippet) are already named. Changes nothing."
+           :args (list (list :name "count" :type 'number :optional t
+                             :description "Number of UUIDs, between 1 and 100; 1 if omitted")))))
 #+end_src
 
 ** Setup
@@ -991,7 +1026,8 @@ A tool works in the project of the session, and refuses a file outside
 it. The user may still allow Claude to work in another project, for
 instance to tangle the rules of =~/GitHub/Claude/= from a session in
 =lpe-ng.el=. Every tool working in a project (all of them but
-=lpe_ng_list_snippets=) therefore receives one more argument, =project=,
+=lpe_ng_list_snippets= and =lpe_ng_new_uuids=) therefore receives one
+more argument, =project=,
 the last one: the root directory of another project. When it is given,
 the tool runs in that project instead of the project of the session,
 with the same safety rules, and its file arguments are relative to that
@@ -1009,7 +1045,7 @@ the user agrees to work in a project they can name.
   (declare-function claude-code-ide-mcp-server-get-session-context
                     "claude-code-ide-mcp-server" (&optional session-id))
 
-  (defconst lpe-ng-claude-code-ide--tools-without-project '("lpe_ng_list_snippets")
+  (defconst lpe-ng-claude-code-ide--tools-without-project '("lpe_ng_list_snippets" "lpe_ng_new_uuids")
     "Names of the tools that do not work in a project, and take no project argument.")
 
   (defconst lpe-ng-claude-code-ide--project-arg
@@ -1127,6 +1163,7 @@ the user agrees to work in a project they can name.
 | =lpe_ng_kill_session_buffer=    | =lpe-ng-claude-code-ide-kill-session-buffer=   |
 | =lpe_ng_read_buffer=            | =lpe-ng-claude-code-ide-read-buffer=           |
 | =lpe_ng_read_julia_vterm_buffer= | =lpe-ng-claude-code-ide-read-julia-vterm-buffer= |
+| =lpe_ng_new_uuids=              | =lpe-ng-claude-code-ide-new-uuids=             |
 | Unsaved changes protection      | =lpe-ng-claude-code-ide--check-no-modified-buffers=, =lpe-ng-claude-code-ide--call-in-file-buffer=, =lpe-ng-claude-code-ide--check-not-stale= |
 | Pending asynchronous results    | =lpe-ng-claude-code-ide--pending-result-p=, =lpe-ng-claude-code-ide--killable-p= |
 | Tests                           | =test/test-claude-code-ide.org=                |

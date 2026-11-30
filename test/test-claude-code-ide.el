@@ -39,7 +39,7 @@ binding of `features' is not seen by `require'."
        (setq features (delq 'claude-code-ide features)))))
 
 (ert-deftest test-lpe-ng-claude-code-ide-setup ()
-  "The eleven tools are declared once, with consistent arities."
+  "The twelve tools are declared once, with consistent arities."
   (lpe-ng-test-with-mocked-claude-code-ide
     (let ((names (lpe-ng-claude-code-ide-setup)))
       (should (equal names '("lpe_ng_save_project_buffers"
@@ -52,10 +52,11 @@ binding of `features' is not seen by `require'."
                              "lpe_ng_read_buffer"
                              "lpe_ng_read_julia_vterm_buffer"
                              "lpe_ng_list_snippets"
-                             "lpe_ng_render_snippet")))
+                             "lpe_ng_render_snippet"
+                             "lpe_ng_new_uuids")))
       ;; a second call does not duplicate the tools, and keeps the others
       (lpe-ng-claude-code-ide-setup)
-      (should (= (length claude-code-ide-mcp-server-tools) 12))
+      (should (= (length claude-code-ide-mcp-server-tools) 13))
       (should (member (list :name "other_tool") claude-code-ide-mcp-server-tools))
       (dolist (spec (lpe-ng-claude-code-ide--tool-specs))
         (let* ((args (plist-get spec :args))
@@ -95,12 +96,14 @@ binding of `features' is not seen by `require'."
 
 ;; [[file:test-claude-code-ide.org::b3092d12-cccd-4531-ae76-9ffc02b34b4c][b3092d12-cccd-4531-ae76-9ffc02b34b4c]]
 (ert-deftest test-lpe-ng-claude-code-ide-declared-specs-project-arg ()
-  "Every tool but list_snippets gets a last optional project argument."
+  "Every tool but list_snippets and new_uuids gets a last optional project argument."
+  (should (equal lpe-ng-claude-code-ide--tools-without-project
+                 '("lpe_ng_list_snippets" "lpe_ng_new_uuids")))
   (let ((plain (lpe-ng-claude-code-ide--tool-specs)))
     (cl-loop for spec in (lpe-ng-claude-code-ide--declared-specs)
              for original in plain
              for args = (plist-get spec :args)
-             do (if (equal (plist-get spec :name) "lpe_ng_list_snippets")
+             do (if (member (plist-get spec :name) lpe-ng-claude-code-ide--tools-without-project)
                     (should (equal args (plist-get original :args)))
                   (should (equal args (append (plist-get original :args)
                                               (list lpe-ng-claude-code-ide--project-arg))))
@@ -836,3 +839,26 @@ A buffer asking to be saved needs confirm; a Claude Code terminal is kept."
                                          :type 'user-error))
                      "The snippet reads from the minibuffer: it cannot be rendered without the user")))))
 ;; c896d9e1-2b70-4a8f-92a1-0771e89f4e4a ends here
+
+;; [[file:test-claude-code-ide.org::59a217d5-e6fc-4cb1-8593-9f0be9dfd78e][59a217d5-e6fc-4cb1-8593-9f0be9dfd78e]]
+(ert-deftest test-lpe-ng-claude-code-ide-new-uuids ()
+  "New UUIDs are distinct, one per line; COUNT is checked."
+  (let ((uuid "[0-9a-f]\\{8\\}-[0-9a-f]\\{4\\}-[0-9a-f]\\{4\\}-[0-9a-f]\\{4\\}-[0-9a-f]\\{12\\}"))
+    ;; one by default, also for JSON null
+    (should (string-match-p (concat "\\`" uuid "\\'") (lpe-ng-claude-code-ide-new-uuids)))
+    (should (string-match-p (concat "\\`" uuid "\\'") (lpe-ng-claude-code-ide-new-uuids :null)))
+    ;; several, distinct; a whole float is accepted
+    (let ((uuids (split-string (lpe-ng-claude-code-ide-new-uuids 5) "\n")))
+      (should (= (length uuids) 5))
+      (should (= (length (delete-dups (copy-sequence uuids))) 5))
+      (dolist (u uuids)
+        (should (string-match-p (concat "\\`" uuid "\\'") u))))
+    (should (= (length (split-string (lpe-ng-claude-code-ide-new-uuids 3.0) "\n")) 3))
+    (should (= (length (split-string (lpe-ng-claude-code-ide-new-uuids
+                                      lpe-ng-claude-code-ide--max-uuids)
+                                     "\n"))
+               lpe-ng-claude-code-ide--max-uuids))
+    ;; out of range or not a whole number
+    (dolist (bad (list 0 -1 2.5 "3" (1+ lpe-ng-claude-code-ide--max-uuids)))
+      (should-error (lpe-ng-claude-code-ide-new-uuids bad) :type 'user-error))))
+;; 59a217d5-e6fc-4cb1-8593-9f0be9dfd78e ends here

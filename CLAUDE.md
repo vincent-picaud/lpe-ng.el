@@ -26,7 +26,7 @@
   (require 'project)
   (require 'ob-core)
   ```
-- **Babel block names**: every Babel code block has a `#+name:` that is a unique UUID generated with `(org-id-uuid)`, never a hand-written name.
+- **Babel block names**: every Babel code block has a `#+name:` that is a unique UUID generated with `(org-id-uuid)` (the `lpe_ng_new_uuids` tool), never a hand-written name. `make test` fails if two blocks share a name (target `check-names`).
 - **Tangling**: use `:tangle` headers for code generation and `:comments link` for source documentation.
 
 ## Tests

@@ -578,6 +578,24 @@ left over, or if the snippet reads anything else from the minibuffer."
         (setq buffer-file-name nil)))))
 ;; 5e41c72b-bfef-4202-9203-a490495fbc39 ends here
 
+;; [[file:lpe-ng-claude-code-ide.org::521830a3-6484-4e58-8114-45e5504909a5][521830a3-6484-4e58-8114-45e5504909a5]]
+(defconst lpe-ng-claude-code-ide--max-uuids 100
+  "Maximum number of UUIDs `lpe-ng-claude-code-ide-new-uuids' returns at once.")
+
+(defun lpe-ng-claude-code-ide-new-uuids (&optional count)
+  "Return COUNT new UUIDs made by `org-id-uuid', one per line.
+COUNT is 1 if nil or :null (JSON null), and must be a whole number between 1 and
+`lpe-ng-claude-code-ide--max-uuids' (a float such as 3.0, as JSON may
+give, is accepted); a user error is signaled otherwise."
+  (let ((count (if (memq count '(nil :null)) 1 count)))
+    (when (and (floatp count) (= count (ffloor count)))
+      (setq count (truncate count)))
+    (unless (and (integerp count) (<= 1 count lpe-ng-claude-code-ide--max-uuids))
+      (user-error "count must be an integer between 1 and %d, not %S"
+                  lpe-ng-claude-code-ide--max-uuids count))
+    (mapconcat (lambda (_) (org-id-uuid)) (number-sequence 1 count) "\n")))
+;; 521830a3-6484-4e58-8114-45e5504909a5 ends here
+
 ;; [[file:lpe-ng-claude-code-ide.org::b5f95e39-1a0c-4c5d-b2a7-074de0cad559][b5f95e39-1a0c-4c5d-b2a7-074de0cad559]]
 (defun lpe-ng-claude-code-ide--tool-specs ()
   "Return the specifications of the lpe-ng tools, for `claude-code-ide-make-tool'."
@@ -664,14 +682,20 @@ left over, or if the snippet reads anything else from the minibuffer."
                      (list :name "file" :type 'string
                            :description "Target file, relative to the project root or absolute; it may not exist yet")
                      (list :name "choices" :type 'array :items (list :type "string") :optional t
-                           :description "Answers to the choices of the snippet, in order, for instance [\"svg\"]; the first option of each choice if omitted")))))
+                           :description "Answers to the choices of the snippet, in order, for instance [\"svg\"]; the first option of each choice if omitted")))
+   (list :name "lpe_ng_new_uuids"
+         :function #'lpe-ng-claude-code-ide-new-uuids
+         :category "lpe-ng"
+         :description "Return new UUIDs made by org-id-uuid in the user's Emacs session, one per line. Use them to name the Org Babel blocks you write or rename by hand (#+name: <uuid>): never invent a UUID. The blocks inserted from a snippet (lpe_ng_render_snippet) are already named. Changes nothing."
+         :args (list (list :name "count" :type 'number :optional t
+                           :description "Number of UUIDs, between 1 and 100; 1 if omitted")))))
 ;; b5f95e39-1a0c-4c5d-b2a7-074de0cad559 ends here
 
 ;; [[file:lpe-ng-claude-code-ide.org::0d6c9e4b-73a2-4f18-b5e0-9a1c8f2d7e63][0d6c9e4b-73a2-4f18-b5e0-9a1c8f2d7e63]]
 (declare-function claude-code-ide-mcp-server-get-session-context
                   "claude-code-ide-mcp-server" (&optional session-id))
 
-(defconst lpe-ng-claude-code-ide--tools-without-project '("lpe_ng_list_snippets")
+(defconst lpe-ng-claude-code-ide--tools-without-project '("lpe_ng_list_snippets" "lpe_ng_new_uuids")
   "Names of the tools that do not work in a project, and take no project argument.")
 
 (defconst lpe-ng-claude-code-ide--project-arg

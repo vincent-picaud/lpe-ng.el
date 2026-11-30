@@ -23,7 +23,7 @@ another snippet while it is itself expanded, which avoids the yasnippet
 warning "modified buffer in a backquote expression".
 
 #+name: b72ec66e-b88d-4a23-b25a-ba37b32948a2
-#+begin_src snippet :tangle snippets/org-mode/<P_julia :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<P_julia :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <P
   # name: julia page
@@ -52,7 +52,7 @@ The three page variants share the key =<P=: choose one in the completion list.
 This variant has no =Tests= section, and its code is expected to run in a =julia-vterm= session.
 
 #+name: f2ef01ee-e945-4a2c-9d16-79be5a873f6b
-#+begin_src yasnippet :tangle snippets/org-mode/<P_julia-vterm :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<P_julia-vterm :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <P
   # name: julia-vterm page
@@ -76,7 +76,7 @@ This variant has no =Tests= section, and its code is expected to run in a =julia
 *** C
 
 #+name: ca08e727-4dc8-428d-8e6e-131b684f1773
-#+begin_src yasnippet :tangle snippets/org-mode/<P_C :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<P_C :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <P
   # name: C page
@@ -103,7 +103,7 @@ An R notebook: its blocks run in an R session named after the file
 the =R-property-line= noweb reference defined in the =<p= section.
 
 #+name: 3e0c7a1b-5d42-4c8e-9b6f-2a71d4c05e93
-#+begin_src yasnippet :tangle snippets/org-mode/<P_R :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<P_R :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <P
   # name: R page
@@ -130,7 +130,7 @@ property line is the =Python-property-line= noweb reference defined in
 the =<p= section.
 
 #+name: 40394730-05bb-4b0d-a807-7189a8ce7a99
-#+begin_src yasnippet :tangle snippets/org-mode/<P_python :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<P_python :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <P
   # name: python page
@@ -154,12 +154,12 @@ the =<p= section.
 *** Python
 
 #+name: 868fa228-c452-487d-bfb5-54fefba74e55
-#+begin_src yasnippet :noweb-ref Python-property-line
+#+begin_src snippet :noweb-ref Python-property-line
   ,#+property: header-args:python :tangle no :mkdirp yes :session (concat "*Python:" (f-base (buffer-file-name)) "*") :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
 
 #+name: a5ed30a4-ccb5-48bf-b9a9-6b4faf244af6
-#+begin_src yasnippet :tangle snippets/org-mode/<p_python :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<p_python :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <p
   # name: python property
@@ -170,12 +170,12 @@ the =<p= section.
 *** R
 
 #+name: 8b52f6d4-1c37-4e09-a8d3-70e9b4c26f15
-#+begin_src yasnippet :noweb-ref R-property-line
+#+begin_src snippet :noweb-ref R-property-line
   ,#+property: header-args:R :tangle no :mkdirp yes :session (concat "*R:" (f-base (buffer-file-name)) "*") :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
 
 #+name: c94e1a70-6f8b-4d23-b157-e3a08d9c4b62
-#+begin_src yasnippet :tangle snippets/org-mode/<p_R :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<p_R :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <p
   # name: R property
@@ -189,17 +189,17 @@ The property lines are defined once, as noweb references, and included
 both by the =<p= snippets below and by the =<P= page snippets.
 
 #+name: 177ef1a3-9875-4196-8d21-978ff4c78e4f
-#+begin_src yasnippet :noweb-ref julia-vterm-property-line
+#+begin_src snippet :noweb-ref julia-vterm-property-line
   ,#+property: header-args:julia-vterm :tangle no :mkdirp yes :session (f-base (buffer-file-name)) :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
 
 #+name: b200b76b-6317-465b-8299-fdfd9ae0358e
-#+begin_src yasnippet :noweb-ref julia-property-line
+#+begin_src snippet :noweb-ref julia-property-line
   ,#+property: header-args:julia :tangle (lpe-ng-tangle-here nil "jl") :mkdirp yes :exports code :eval no :comments link :tangle-mode (identity #o444)
 #+end_src
 
 #+name: 508ecab1-3f48-4017-95f5-792063fcc1cc
-#+begin_src yasnippet :tangle snippets/org-mode/<p_julia-vterm :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<p_julia-vterm :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <p
   # name: julia-vterm property
@@ -208,7 +208,7 @@ both by the =<p= snippets below and by the =<P= page snippets.
 #+end_src
 
 #+name: 858dc063-5e26-4295-a826-09b9c5dac944
-#+begin_src yasnippet :tangle snippets/org-mode/<p_julia :mkdirp t :comments no :tangle-mode (identity #o444) :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<p_julia :mkdirp yes :comments no :tangle-mode (identity #o444) :noweb yes
   # -*- mode: snippet -*-
   # key: <p
   # name: julia property
@@ -259,17 +259,17 @@ Note: a possible configuration is
 
 
 #+name: 7bb43aad-f976-4cb4-badc-dcd2a5ae5f7a
-#+begin_src yasnippet :noweb-ref C-src-property-line
+#+begin_src snippet :noweb-ref C-src-property-line
   ,#+property: header-args:C_src :tangle (lpe-ng-tangle-here nil "c") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
 
 #+name: 94f733cf-d8fc-4c7e-b081-aac14246f324
-#+begin_src yasnippet :noweb-ref C-header-property-line
+#+begin_src snippet :noweb-ref C-header-property-line
   ,#+property: header-args:C_header :tangle (lpe-ng-tangle-here nil "h") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+end_src
 
 #+name: 245a33e6-c504-4e03-83eb-abedd6941057
-#+begin_src yasnippet :tangle snippets/org-mode/<p_C_src :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<p_C_src :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <p
   # name: C src property
@@ -278,7 +278,7 @@ Note: a possible configuration is
 #+end_src
 
 #+name: 97a79cda-9cef-4f18-897e-a64d306ddbba
-#+begin_src yasnippet :tangle snippets/org-mode/<p_C_header :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<p_C_header :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <p
   # name: C header property
@@ -289,7 +289,7 @@ Note: a possible configuration is
 *** Emacs-lisp
 
 #+name: f1ab654a-824a-4cd3-95fa-14ac9eb4db99
-#+begin_src yasnippet :tangle snippets/org-mode/<p_el :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<p_el :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <p
   # name: emacs-lisp property
@@ -304,7 +304,7 @@ Création d'un bloque de code.
 *** Emacs-lisp
 
 #+name: 5204bf89-ba7d-45e6-989b-fe7de29d6eab
-#+begin_src yasnippet :tangle snippets/org-mode/<C_emacs-lisp :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_emacs-lisp :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: emacs-lisp 
@@ -321,7 +321,7 @@ Création d'un bloque de code.
 :END:
 
 #+name: 99f478a8-0fa3-4896-aea6-fe66e5b180cf
-#+begin_src yasnippet :tangle snippets/org-mode/<C_julia :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_julia :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: julia 
@@ -333,7 +333,7 @@ Création d'un bloque de code.
 #+end_src
 
 #+name: f56a2c4f-f57c-4c60-a090-8d5f174aa0b0
-#+begin_src yasnippet :tangle snippets/org-mode/<C_julia-vterm :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_julia-vterm :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: julia-vterm
@@ -348,7 +348,7 @@ The beginning of this block is shared with the =julia-vterm page=
 snippet, through a noweb reference.
 
 #+name: 8f3b0bff-b4fe-4a60-935b-443036411bfd
-#+begin_src yasnippet :noweb-ref julia-vterm-local-package-head
+#+begin_src snippet :noweb-ref julia-vterm-local-package-head
   ,#+name: `(org-id-uuid)`
   ,#+begin_src julia-vterm :var dir=(lpe-ng-sandbox-dir)
      using Pkg
@@ -358,7 +358,7 @@ snippet, through a noweb reference.
 #+end_src
 
 #+name: 0a9e99a1-60b5-4649-99e8-afd9a2fbbfbe
-#+begin_src yasnippet :tangle snippets/org-mode/<C_julia-vterm_sandbox_env :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<C_julia-vterm_sandbox_env :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <C
   # name: julia-vterm use sandbox environment
@@ -375,7 +375,7 @@ snippet, through a noweb reference.
 The R blocks use the session of the =#+property= line (see =<p=).
 
 #+name: 17d8e3b9-a06c-4f52-8e41-b5c29f7a3d08
-#+begin_src yasnippet :tangle snippets/org-mode/<C_R :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_R :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: R
@@ -387,7 +387,7 @@ The R blocks use the session of the =#+property= line (see =<p=).
 #+end_src
 
 #+name: 5f2a94c7-83be-4d16-b0e5-9c71a6d8e342
-#+begin_src yasnippet :tangle snippets/org-mode/<C_R_silent :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_R_silent :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: R silent
@@ -399,7 +399,7 @@ The R blocks use the session of the =#+property= line (see =<p=).
 #+end_src
 
 #+name: e6b03d58-2c9a-4f71-a4d6-18f5c7b9e0a3
-#+begin_src yasnippet :tangle snippets/org-mode/<C_R_dir :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_R_dir :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: R with the file directory
@@ -411,7 +411,7 @@ The R blocks use the session of the =#+property= line (see =<p=).
 #+end_src
 
 #+name: 2d7c15a8-e49b-4306-9f2e-a83b6c0d51f7
-#+begin_src yasnippet :tangle snippets/org-mode/<C_R_table :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_R_table :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: R org table output
@@ -427,7 +427,7 @@ The R blocks use the session of the =#+property= line (see =<p=).
 The Python blocks use the session of the =#+property= line (see =<p=).
 
 #+name: 9777427c-33b1-43b1-8e86-aa5139d8026b
-#+begin_src yasnippet :tangle snippets/org-mode/<C_python :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_python :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: python
@@ -439,7 +439,7 @@ The Python blocks use the session of the =#+property= line (see =<p=).
 #+end_src
 
 #+name: 61ca8f40-fb92-4bc3-92f3-c874a4d2065e
-#+begin_src yasnippet :tangle snippets/org-mode/<C_python_silent :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_python_silent :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: python silent
@@ -451,7 +451,7 @@ The Python blocks use the session of the =#+property= line (see =<p=).
 #+end_src
 
 #+name: 02bfb83f-78be-4a69-a9ec-340200d24440
-#+begin_src yasnippet :tangle snippets/org-mode/<C_python_dir :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_python_dir :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: python with the file directory
@@ -463,7 +463,7 @@ The Python blocks use the session of the =#+property= line (see =<p=).
 #+end_src
 
 #+name: e30a1760-a97c-4fa8-993c-ffd453642da6
-#+begin_src yasnippet :tangle snippets/org-mode/<C_python_table :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_python_table :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: python org table output
@@ -477,7 +477,7 @@ The Python blocks use the session of the =#+property= line (see =<p=).
 *** C
 
 #+name: 70351205-68a0-4c1a-b557-418760c837f2
-#+begin_src yasnippet :tangle snippets/org-mode/<C_C_src :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_C_src :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: C src
@@ -489,7 +489,7 @@ The Python blocks use the session of the =#+property= line (see =<p=).
 #+end_src
 
 #+name: df287914-75ed-455a-9653-d08894941dee
-#+begin_src yasnippet :tangle snippets/org-mode/<C_C_header :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_C_header :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: C header
@@ -505,7 +505,7 @@ The Python blocks use the session of the =#+property= line (see =<p=).
 *** Shell
 
 #+name: 372d2a36-c595-4e69-8e31-8380a8ecd5ee
-#+begin_src yasnippet :tangle snippets/org-mode/<C_sh :mkdirp t :comments no
+#+begin_src snippet :tangle snippets/org-mode/<C_sh :mkdirp yes :comments no
   # -*- mode: snippet -*-
   # key: <C
   # name: sh
@@ -650,7 +650,7 @@ noweb reference, since =yas-choose-value= cannot be nested (see the
 =DIR= variant above).
 
 #+name: 27e59fe4-069c-484d-a9f8-68a7c89a7f42
-#+begin_src yasnippet :noweb-ref dot-graphical-model-body
+#+begin_src snippet :noweb-ref dot-graphical-model-body
   digraph {
       graph [
           rankdir=LR,
@@ -672,7 +672,7 @@ noweb reference, since =yas-choose-value= cannot be nested (see the
 #+end_src
 
 #+name: 9b9893bd-0843-4bc6-b82d-a90be73cf77b
-#+begin_src yasnippet :tangle snippets/org-mode/<CG_dot_model :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<CG_dot_model :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <CG
   # name: dot graphical model
@@ -684,7 +684,7 @@ noweb reference, since =yas-choose-value= cannot be nested (see the
 #+end_src
 
 #+name: 54371789-80db-4736-9ef6-d7dc76ad88ca
-#+begin_src yasnippet :tangle snippets/org-mode/<CG_dot_model_DIR :mkdirp t :comments no :noweb yes
+#+begin_src snippet :tangle snippets/org-mode/<CG_dot_model_DIR :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <CG
   # name: dot graphical model, DIR output

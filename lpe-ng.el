@@ -381,18 +381,18 @@ below a hidden directory (e.g. ~/.emacs.d/) is still fully scanned."
 ;; [[file:lpe-ng.org::a8c5ffaa-14ca-40d8-b880-3ad76a2b1df0][a8c5ffaa-14ca-40d8-b880-3ad76a2b1df0]]
 (defun lpe-ng--named-blocks ()
   "Collect names of named Babel source blocks in the current Org buffer."
-  (let (names)
+  (let ((case-fold-search t)
+        names)
     (save-excursion
       (goto-char (point-min))
       (while (re-search-forward
               "^[ \t]*#\\+name:[ \t]*\\([^ \t\n]+\\)[ \t]*$"
               nil t)
         (let ((name (match-string-no-properties 1)))
-          (save-excursion
-            (when (re-search-forward
-                   "^[ \t]*#\\+begin_src\\(?:[ \t\n]\\|$\\)"
-                   nil t)
-              (push name names)))))
+          (forward-line 1)
+          (when (looking-at
+                 "\\(?:[ \t]*#\\+[[:alnum:]_]+:.*\n\\)*[ \t]*#\\+begin_src\\(?:[ \t]\\|$\\)")
+            (push name names))))
       (nreverse names))))
 ;; a8c5ffaa-14ca-40d8-b880-3ad76a2b1df0 ends here
 
@@ -413,30 +413,35 @@ below a hidden directory (e.g. ~/.emacs.d/) is still fully scanned."
 
 ;; [[file:lpe-ng.org::77665cfe-96b1-48b1-ab2c-f229e13e4e68][77665cfe-96b1-48b1-ab2c-f229e13e4e68]]
 (defun lpe-ng-org-check-duplicate-block-names (&optional ext excluded-paths)
-  "Report duplicate Babel block names across Org files.
-Return an alist mapping each duplicate name to its list of files."
+  "Report the Babel block names used by several blocks of the project.
+The blocks may be in the same Org file or in different ones. EXT and
+EXCLUDED-PATHS select the files, as in `lpe-ng-files-ext-exclude-path'.
+Return an alist mapping each duplicate name to the files of its blocks,
+sorted, a file appearing once per block; nil if there is no duplicate."
   (interactive)
-  (let ((blocks (lpe-ng--org-files-named-blocks ext excluded-paths))
+  (let ((root (lpe-ng-project-root))
         groups)
-    (dolist (file-entry blocks)
+    (dolist (file-entry (sort (lpe-ng--org-files-named-blocks ext excluded-paths)
+                              (lambda (x y) (string< (car x) (car y)))))
       (dolist (name (cdr file-entry))
         (let ((group (assoc name groups)))
           (if group
-              (unless (member (car file-entry) (cdr group))
-                (setcdr group (cons (car file-entry) (cdr group))))
+              (setcdr group (cons (car file-entry) (cdr group)))
             (push (list name (car file-entry)) groups)))))
     (let ((duplicates
-           (seq-filter (lambda (entry)
-                         (> (length (cdr entry)) 1))
-                       groups)))
+           (nreverse
+            (cl-loop for (name . files) in groups
+                     when (cdr files)
+                     collect (cons name (reverse files))))))
       (if duplicates
           (message "Duplicate Babel block names: %s"
                    (mapconcat
                     (lambda (entry)
-                      (format "%s (%d files)"
+                      (format "%s (%s)"
                               (car entry)
-                              (length (cdr entry))))
-                    duplicates ", "))
+                              (mapconcat (lambda (file) (file-relative-name file root))
+                                         (cdr entry) ", ")))
+                    duplicates "; "))
         (message "No duplicate Babel block names found."))
       duplicates)))
 ;; 77665cfe-96b1-48b1-ab2c-f229e13e4e68 ends here

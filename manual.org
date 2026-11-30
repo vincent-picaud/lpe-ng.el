@@ -362,7 +362,8 @@ never needs to change. Three commands help you:
   that the copy does not share names with the original. Results are
   removed first, because they are attached to the names.
 - =M-x lpe-ng-org-check-duplicate-block-names= reports the names used by
-  several blocks in the project.
+  several source blocks of the project, in the same file or in
+  different files, with the files of these blocks.
 
 ** Navigate between the Org file and the tangled file
 
@@ -536,6 +537,7 @@ them.
 | =lpe_ng_execute_named_block=         | =file=, =name=                 | execute one named block, save only its own result     |
 | =lpe_ng_list_snippets=               | =mode= (optional)              | list the bundled snippets                             |
 | =lpe_ng_render_snippet=              | =snippet=, =file=              | return the text a snippet produces for a file         |
+| =lpe_ng_new_uuids=                   | =count= (optional)             | return new UUIDs (=org-id-uuid=), to name blocks      |
 | =lpe_ng_read_buffer=                 | =file=, =lines= (optional)     | return the text of a buffer, unsaved changes included |
 | =lpe_ng_read_julia_vterm_buffer=     | =file=, =lines=, =name= (opt.) | return the end of the Julia terminal of a session     |
 | =lpe_ng_save_project_buffers=        | =file= (optional)              | save the buffer of =file=, or all modified buffers    |
@@ -570,7 +572,7 @@ the Claude Code session (its directory, not the one of the buffer you
 are in), and protect it:
 
 - a file outside the project is refused; to work in another project,
-  every tool but =lpe_ng_list_snippets= takes an optional argument
+  every tool but =lpe_ng_list_snippets= and =lpe_ng_new_uuids= takes an optional argument
   =project=, the root of that project, which Claude passes only after
   you agreed to the operation;
 - a tool that writes to the disk refuses to run when a buffer it would

@@ -316,6 +316,35 @@
       (delete-directory parent t))))
 ;; 7f0c2f6e-3b0e-4a57-9d52-5d1b6a0e4c11 ends here
 
+;; [[file:test.org::9fbf880b-e8e9-4cf9-a47e-c3e3fdb1cb45][9fbf880b-e8e9-4cf9-a47e-c3e3fdb1cb45]]
+(ert-deftest test-lpe-ng-org-check-duplicate-block-names ()
+  "Duplicates are found inside one file and across files."
+  (lpe-ng-test-with-project root
+    (let ((block (lambda (name) (format "#+name: %s\n#+begin_src emacs-lisp\n  1\n#+end_src\n\n" name))))
+      (lpe-ng-test--write root "a.org"
+                          (concat (funcall block "same-file") (funcall block "unique")
+                                  (funcall block "same-file") (funcall block "two-files")))
+      ;; the named table is not a block: its name is ignored, although
+      ;; a block (named "two-files") comes after it
+      (lpe-ng-test--write root "b.org"
+                          (concat "#+name: unique\n| 1 |\n\n"
+                                  "#+NAME: two-files\n#+header: :results silent\n"
+                                  "#+BEGIN_SRC emacs-lisp\n  2\n#+END_SRC\n"))
+      (lpe-ng-test--write root "tmp/c.org" (funcall block "unique"))
+      (let ((a (f-join root "a.org"))
+            (b (f-join root "b.org")))
+        (should (equal (lpe-ng-org-check-duplicate-block-names)
+                       (list (list "same-file" a a)
+                             (list "two-files" a b))))))))
+
+(ert-deftest test-lpe-ng-org-check-duplicate-block-names-none ()
+  "Without duplicate, the result is nil."
+  (lpe-ng-test-with-project root
+    (lpe-ng-test--write root "a.org" "#+name: x\n#+begin_src emacs-lisp\n  1\n#+end_src\n")
+    (lpe-ng-test--write root "b.org" "#+name: y\n#+begin_src emacs-lisp\n  2\n#+end_src\n")
+    (should-not (lpe-ng-org-check-duplicate-block-names))))
+;; 9fbf880b-e8e9-4cf9-a47e-c3e3fdb1cb45 ends here
+
 ;; [[file:test.org::e66b6207-7998-4f14-9155-9e7f451ac5b2][e66b6207-7998-4f14-9155-9e7f451ac5b2]]
 (ert-deftest test-lpe-ng-create-DIR-property ()
   "A directory named after the file is created and set as DIR property."
