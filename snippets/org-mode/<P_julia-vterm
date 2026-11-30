@@ -14,7 +14,6 @@ $0
    using Pkg
    Pkg.activate(dir)
 
-   using Revise
    using `(f-no-ext (lpe-ng-project-name))`
 #+end_src
 

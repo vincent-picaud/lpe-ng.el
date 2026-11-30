@@ -7,7 +7,6 @@
    using Pkg
    Pkg.activate(dir)
 
-   using Revise
    using `(f-no-ext (lpe-ng-project-name))`
 
    $0
