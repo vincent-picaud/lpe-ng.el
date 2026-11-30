@@ -20,32 +20,6 @@ digraph {
         arrowsize=0.7
     ]
 
-    // Hyperparameters (fixed values)
-    h [label="${2:h}", shape=box, style=filled]
-
-    // Global latent variables
-    s [label="${3:σ²}"]
-
-    // Plate over i = 1,...,n
-    subgraph cluster_i {
-        label="i = 1,…,n"
-        fontsize=13
-        color="black"
-        style="solid"
-        margin=20
-
-        z [label="${4:zᵢ}"]
-        x [label="${5:xᵢ}"]
-
-        h -> z
-        z -> x
-    }
-
-    // Observation
-    Y [label="Y", style=filled]
-
-    x -> Y
-    s -> Y
     $0
 }
 #+end_src

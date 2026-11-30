@@ -284,8 +284,8 @@ a Julia code block.
 
 *** Figures
 
-For a figure, type =<CG= and choose =dot figure=, =dot graphical model= (a Bayesian network with a
-plate, hyperparameters as boxes and an observed node), or =plantuml
+For a figure, type =<CG= and choose =dot figure=, =dot graphical model= (an empty graph drawn left
+to right, with circle nodes, for a Bayesian network), or =plantuml
 figure=. The =DIR output= variants write the image in the =DIR= folder
 of the file.
 The output file is then placed in the generated directory of the
