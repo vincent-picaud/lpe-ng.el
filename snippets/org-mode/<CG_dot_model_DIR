@@ -1,0 +1,51 @@
+# -*- mode: snippet -*-
+# key: <CG
+# name: dot graphical model, DIR output
+# --
+#+name: `(org-id-uuid)`
+#+begin_src dot :results file :file (lpe-ng-to-DIR-rel "${1:`(yas-choose-value '("png" "svg"))`}") :eval no-export :tangle no
+digraph {
+    graph [
+        rankdir=LR,
+        nodesep=0.6,
+        ranksep=0.8
+    ]
+
+    node [
+        shape=circle,
+        fontsize=14
+    ]
+
+    edge [
+        arrowsize=0.7
+    ]
+
+    // Hyperparameters (fixed values)
+    h [label="${2:h}", shape=box, style=filled]
+
+    // Global latent variables
+    s [label="${3:σ²}"]
+
+    // Plate over i = 1,...,n
+    subgraph cluster_i {
+        label="i = 1,…,n"
+        fontsize=13
+        color="black"
+        style="solid"
+        margin=20
+
+        z [label="${4:zᵢ}"]
+        x [label="${5:xᵢ}"]
+
+        h -> z
+        z -> x
+    }
+
+    // Observation
+    Y [label="Y", style=filled]
+
+    x -> Y
+    s -> Y
+    $0
+}
+#+end_src

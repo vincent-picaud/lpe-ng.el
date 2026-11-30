@@ -524,6 +524,87 @@ Can not use nested =yas-choose-value=, hence redefined a specialized version for
   ,#+end_src
 #+end_src
 
+**** Graphical model (plate notation)
+
+A template for a Bayesian network drawn left to right: hyperparameters
+as filled boxes, latent variables as circles, a plate (a =cluster_=
+subgraph) around the variables indexed by =i=, and the observed
+variable filled. The body is shared by the two snippets below through
+a noweb reference, since =yas-choose-value= cannot be nested (see the
+=DIR= variant above).
+
+#+name: 27e59fe4-069c-484d-a9f8-68a7c89a7f42
+#+begin_src yasnippet :noweb-ref dot-graphical-model-body
+  digraph {
+      graph [
+          rankdir=LR,
+          nodesep=0.6,
+          ranksep=0.8
+      ]
+
+      node [
+          shape=circle,
+          fontsize=14
+      ]
+
+      edge [
+          arrowsize=0.7
+      ]
+
+      // Hyperparameters (fixed values)
+      h [label="${2:h}", shape=box, style=filled]
+
+      // Global latent variables
+      s [label="${3:σ²}"]
+
+      // Plate over i = 1,...,n
+      subgraph cluster_i {
+          label="i = 1,…,n"
+          fontsize=13
+          color="black"
+          style="solid"
+          margin=20
+
+          z [label="${4:zᵢ}"]
+          x [label="${5:xᵢ}"]
+
+          h -> z
+          z -> x
+      }
+
+      // Observation
+      Y [label="Y", style=filled]
+
+      x -> Y
+      s -> Y
+      $0
+  }
+#+end_src
+
+#+name: 9b9893bd-0843-4bc6-b82d-a90be73cf77b
+#+begin_src yasnippet :tangle snippets/org-mode/<CG_dot_model :mkdirp t :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <CG
+  # name: dot graphical model
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src dot :results file :file (lpe-ng-to-generated-rel "${1:`(yas-choose-value '("png" "svg"))`}") :eval no-export :tangle no
+  <<dot-graphical-model-body>>
+  ,#+end_src
+#+end_src
+
+#+name: 54371789-80db-4736-9ef6-d7dc76ad88ca
+#+begin_src yasnippet :tangle snippets/org-mode/<CG_dot_model_DIR :mkdirp t :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <CG
+  # name: dot graphical model, DIR output
+  # --
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src dot :results file :file (lpe-ng-to-DIR-rel "${1:`(yas-choose-value '("png" "svg"))`}") :eval no-export :tangle no
+  <<dot-graphical-model-body>>
+  ,#+end_src
+#+end_src
+
 
 ** Babel, test =<CT=
 
