@@ -617,6 +617,117 @@ A terminal buffer *julia:NAME* exists for each of NAMES meanwhile."
       (kill-buffer origin))))
 ;; 1b070039-4297-4754-8044-7ec0f1f9e29a ends here
 
+;; [[file:test.org::ef7689b7-a0c9-4ae6-aa4d-6e56fb200282][ef7689b7-a0c9-4ae6-aa4d-6e56fb200282]]
+(defmacro lpe-ng-test-with-buffers (names text &rest body)
+  "Run BODY in an Org buffer holding TEXT, visiting /tmp/Lang_Test.org.
+A buffer exists for each of NAMES meanwhile."
+  (declare (indent 2))
+  `(let ((buffers (mapcar #'get-buffer-create ,names)))
+     (unwind-protect
+         (with-temp-buffer
+           (let ((buffer-file-name "/tmp/Lang_Test.org"))
+             (insert ,text)
+             (org-mode)
+             ,@body))
+       (mapc #'kill-buffer (cl-remove-if-not #'buffer-live-p buffers)))))
+
+(defconst lpe-ng-test--R-blocks
+  (concat "#+property: header-args:R :tangle no :session (concat \"*R:\" (f-base (buffer-file-name)) \"*\")\n"
+          "\n#+begin_src R :session \"*R:from_block*\"\n  own_session\n#+end_src\n"
+          "\n#+begin_src R :session bare\n  bare_session\n#+end_src\n"
+          "\n#+begin_src R\n  inherited_session\n#+end_src\n"
+          "\n#+begin_src python :session other_language\n  other_language_block\n#+end_src\n")
+  "R blocks, in a file with the R property line written by the <p snippet.")
+
+(defun lpe-ng-test--buffer-name-at (finder regexp)
+  "Return the name of the buffer returned by FINDER at the match of REGEXP."
+  (goto-char (point-min))
+  (re-search-forward regexp)
+  (let ((buffer (funcall finder)))
+    (and buffer (buffer-name buffer))))
+
+(ert-deftest test-lpe-ng--find-R-buffer-sessions ()
+  "The R buffer follows the block, then the file; the session is the buffer name."
+  (lpe-ng-test-with-buffers '("*R:Lang_Test*" "*R:from_block*" "bare") lpe-ng-test--R-blocks
+    (should (equal (lpe-ng-test--buffer-name-at #'lpe-ng--find-R-buffer "own_session")
+                   "*R:from_block*"))
+    ;; ESS names the buffer after the :session string, as is
+    (should (equal (lpe-ng-test--buffer-name-at #'lpe-ng--find-R-buffer "bare_session")
+                   "bare"))
+    (should (equal (lpe-ng-test--buffer-name-at #'lpe-ng--find-R-buffer "inherited_session")
+                   "*R:Lang_Test*"))
+    ;; the :session of a block of another language does not count
+    (should (equal (lpe-ng-test--buffer-name-at #'lpe-ng--find-R-buffer "other_language_block")
+                   "*R:Lang_Test*"))))
+
+(ert-deftest test-lpe-ng--find-R-buffer-default-and-not-started ()
+  "Without :session the buffer is *R:main*; a session that is not started gives nil."
+  (lpe-ng-test-with-buffers '("*R:main*") "#+begin_src R\n  code\n#+end_src\n"
+    (should (equal (lpe-ng-test--buffer-name-at #'lpe-ng--find-R-buffer "code") "*R:main*")))
+  (lpe-ng-test-with-buffers '() "#+begin_src R :session \"*R:absent*\"\n  code\n#+end_src\n"
+    (should-not (lpe-ng-test--buffer-name-at #'lpe-ng--find-R-buffer "code"))))
+
+(ert-deftest test-lpe-ng-kill-and-popup-R ()
+  "The R buffer of the session at point is displayed, then killed, and only it."
+  (lpe-ng-test-with-buffers '("*R:Lang_Test*" "*R:from_block*") lpe-ng-test--R-blocks
+    (goto-char (point-min))
+    (search-forward "own_session")
+    (let ((current-prefix-arg '(4)))
+      (lpe-ng-popup-R))
+    (should (get-buffer-window "*R:from_block*"))
+    (should-not (get-buffer-window "*R:Lang_Test*"))
+    (lpe-ng-kill-R)
+    (should-not (get-buffer "*R:from_block*"))
+    (should (get-buffer "*R:Lang_Test*"))))
+
+(defconst lpe-ng-test--python-blocks
+  (concat "#+property: header-args:python :tangle no :session (concat \"*Python:\" (f-base (buffer-file-name)) \"*\")\n"
+          "\n#+begin_src python :session \"*Python:from_block*\"\n  own_session\n#+end_src\n"
+          "\n#+begin_src python :session bare\n  bare_session\n#+end_src\n"
+          "\n#+begin_src python\n  inherited_session\n#+end_src\n"
+          "\n#+begin_src R :session other_language\n  other_language_block\n#+end_src\n")
+  "Python blocks, in a file with the Python property line written by the <p snippet.")
+
+(ert-deftest test-lpe-ng--python-session-buffer-name ()
+  "Asterisks are added around a session name that has none, as Org does."
+  (should (equal (lpe-ng--python-session-buffer-name "foo") "*foo*"))
+  (should (equal (lpe-ng--python-session-buffer-name "*Python:foo*") "*Python:foo*")))
+
+(ert-deftest test-lpe-ng--find-python-buffer-sessions ()
+  "The Python buffer follows the block, then the file."
+  (lpe-ng-test-with-buffers '("*Python:Lang_Test*" "*Python:from_block*" "*bare*")
+      lpe-ng-test--python-blocks
+    (should (equal (lpe-ng-test--buffer-name-at #'lpe-ng--find-python-buffer "own_session")
+                   "*Python:from_block*"))
+    (should (equal (lpe-ng-test--buffer-name-at #'lpe-ng--find-python-buffer "bare_session")
+                   "*bare*"))
+    (should (equal (lpe-ng-test--buffer-name-at #'lpe-ng--find-python-buffer "inherited_session")
+                   "*Python:Lang_Test*"))
+    (should (equal (lpe-ng-test--buffer-name-at #'lpe-ng--find-python-buffer "other_language_block")
+                   "*Python:Lang_Test*"))))
+
+(ert-deftest test-lpe-ng--find-python-buffer-default-and-not-started ()
+  "Without :session the buffer is *Python:main*; a session that is not started gives nil."
+  (lpe-ng-test-with-buffers '("*Python:main*") "#+begin_src python\n  code\n#+end_src\n"
+    (should (equal (lpe-ng-test--buffer-name-at #'lpe-ng--find-python-buffer "code")
+                   "*Python:main*")))
+  (lpe-ng-test-with-buffers '() "#+begin_src python :session absent\n  code\n#+end_src\n"
+    (should-not (lpe-ng-test--buffer-name-at #'lpe-ng--find-python-buffer "code"))))
+
+(ert-deftest test-lpe-ng-kill-and-popup-python ()
+  "The Python buffer of the session at point is displayed, then killed, and only it."
+  (lpe-ng-test-with-buffers '("*Python:Lang_Test*" "*Python:from_block*") lpe-ng-test--python-blocks
+    (goto-char (point-min))
+    (search-forward "own_session")
+    (let ((current-prefix-arg '(4)))
+      (lpe-ng-popup-python))
+    (should (get-buffer-window "*Python:from_block*"))
+    (should-not (get-buffer-window "*Python:Lang_Test*"))
+    (lpe-ng-kill-python)
+    (should-not (get-buffer "*Python:from_block*"))
+    (should (get-buffer "*Python:Lang_Test*"))))
+;; ef7689b7-a0c9-4ae6-aa4d-6e56fb200282 ends here
+
 ;; [[file:test.org::3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08][3c1f0d7e-9b2a-4e8f-a6d5-7b9c2e4f1a08]]
 (ert-deftest test-lpe-ng-remove-all-results ()
   "The results of every Babel source block are removed, the code is kept."

@@ -917,8 +917,8 @@ Org rescans the files, keeps the IDs of the project."
 ;; 293838da-04c9-4c49-9dd6-618d7ae387c7 ends here
 
 ;; [[file:lpe-ng.org::39d6b1a6-03a0-4b02-863d-4050f850b4e9][39d6b1a6-03a0-4b02-863d-4050f850b4e9]]
-(defun lpe-ng--julia-vterm-block-session ()
-  "Return the session of the julia-vterm source block at point, as a string.
+(defun lpe-ng--block-session (language)
+  "Return the session of the LANGUAGE source block at point, as a string.
 Return nil when point is not in such a block, or when the block names no
 session. A Lisp :session is evaluated; the other header arguments of the
 block, such as :var, are not."
@@ -930,25 +930,46 @@ block, such as :var, are not."
                      (skip-chars-backward " \t\r\n")
                      (point))))
       (let ((info (org-babel-get-src-block-info t datum)))
-        (when (equal (car info) "julia-vterm")
+        (when (equal (car info) language)
           (let* ((raw (cdr (assq :session (nth 2 info))))
                  (session (if (stringp raw) (org-babel-read raw) raw)))
             (unless (member session '(nil "none"))
               (format "%s" session))))))))
+
+(defun lpe-ng--find-session-buffer (language session-buffer-name default-buffer-name)
+  "Return the session buffer of LANGUAGE for the Org buffer at point, or nil.
+The session is the one of the LANGUAGE block at point, if any, else the
+:session of the header-args:LANGUAGE or header-args property of the
+file. SESSION-BUFFER-NAME is a function from the session, a string, to
+the name of its buffer. Without any :session, the buffer is named
+DEFAULT-BUFFER-NAME. Return nil if the buffer does not exist."
+  (when (derived-mode-p 'org-mode)
+    (let ((session (or (lpe-ng--block-session language)
+                       (lpe-ng--org-entry-get (concat "header-args:" language) :session)
+                       (lpe-ng--org-entry-get "header-args" :session))))
+      (get-buffer (if session
+                      (funcall session-buffer-name (format "%s" session))
+                    default-buffer-name)))))
+
+(defun lpe-ng--popup-session-buffer (buffer label)
+  "Display the session BUFFER, selecting its window unless a prefix argument is given.
+LABEL names the kind of session in the message shown when BUFFER is nil."
+  (cond
+   ((null buffer)
+    (message "No %s buffer" label))
+   (current-prefix-arg
+    (display-buffer buffer))
+   (t
+    (pop-to-buffer buffer))))
 
 (defun lpe-ng--find-julia-vterm-buffer ()
   "Returns julia-vterm buffer for the session at point.
 The session is the one of the julia-vterm block at point, if any, else
 the :session of the file. If no :session found try with \"*julia:main*\".
 If the buffer does not exist returns nil"
-  (when (derived-mode-p 'org-mode)
-    (let ((julia-vterm-buffer (or (lpe-ng--julia-vterm-block-session)
-                                  (lpe-ng--org-entry-get "header-args:julia-vterm" :session)
-				  (lpe-ng--org-entry-get "header-args" :session))))
-      (unless julia-vterm-buffer
-	(setq julia-vterm-buffer "main"))
-      (setq julia-vterm-buffer (concat "*julia:" julia-vterm-buffer "*"))
-      (get-buffer julia-vterm-buffer))))
+  (lpe-ng--find-session-buffer "julia-vterm"
+                               (lambda (session) (concat "*julia:" session "*"))
+                               "*julia:main*"))
 ;; 39d6b1a6-03a0-4b02-863d-4050f850b4e9 ends here
 
 ;; [[file:lpe-ng.org::517ab826-ffc0-4317-bd4c-61d205466d0b][517ab826-ffc0-4317-bd4c-61d205466d0b]]
@@ -957,14 +978,7 @@ If the buffer does not exist returns nil"
   With a prefix argument, display the buffer but keep the current
   window selected."
   (interactive)
-  (let ((julia-vterm-buffer (lpe-ng--find-julia-vterm-buffer)))
-    (cond
-     ((null julia-vterm-buffer)
-      (message "No julia-vterm buffer"))
-     (current-prefix-arg
-      (display-buffer julia-vterm-buffer))
-     (t
-      (pop-to-buffer julia-vterm-buffer)))))
+  (lpe-ng--popup-session-buffer (lpe-ng--find-julia-vterm-buffer) "julia-vterm"))
 ;; 517ab826-ffc0-4317-bd4c-61d205466d0b ends here
 
 ;; [[file:lpe-ng.org::b707b45b-477a-45a8-adfb-5f4bf012465b][b707b45b-477a-45a8-adfb-5f4bf012465b]]
@@ -975,6 +989,61 @@ If the buffer does not exist returns nil"
    (when julia-vterm-buffer
 	(kill-buffer julia-vterm-buffer))))
 ;; b707b45b-477a-45a8-adfb-5f4bf012465b ends here
+
+;; [[file:lpe-ng.org::cf93697b-fd94-49a4-a2d3-1fadf07ea6a2][cf93697b-fd94-49a4-a2d3-1fadf07ea6a2]]
+(defun lpe-ng--find-R-buffer ()
+  "Return the R (ESS) buffer for the session at point, or nil.
+The session is the one of the R block at point, if any, else the
+:session of the file, and the buffer is named like it. Without any
+:session, the buffer is \"*R:main*\"."
+  (lpe-ng--find-session-buffer "R" #'identity "*R:main*"))
+
+(defun lpe-ng-popup-R ()
+  "Popup the R session buffer.
+With a prefix argument, display the buffer but keep the current
+window selected."
+  (interactive)
+  (lpe-ng--popup-session-buffer (lpe-ng--find-R-buffer) "R"))
+
+(defun lpe-ng-kill-R ()
+  "Kill the R session buffer."
+  (interactive)
+  (let ((buffer (lpe-ng--find-R-buffer)))
+    (when buffer
+      (kill-buffer buffer))))
+;; cf93697b-fd94-49a4-a2d3-1fadf07ea6a2 ends here
+
+;; [[file:lpe-ng.org::6e8920a9-91d2-44d3-bd3f-cfb8b01f5abe][6e8920a9-91d2-44d3-bd3f-cfb8b01f5abe]]
+(defun lpe-ng--python-session-buffer-name (session)
+  "Return the name of the Python buffer of SESSION.
+SESSION is used as is when it already starts and ends with an asterisk,
+else the asterisks are added, as Org does."
+  (if (string-match-p "\\`\\*.*\\*\\'" session)
+      session
+    (concat "*" session "*")))
+
+(defun lpe-ng--find-python-buffer ()
+  "Return the Python buffer for the session at point, or nil.
+The session is the one of the python block at point, if any, else the
+:session of the file. Without any :session, the buffer is
+\"*Python:main*\"."
+  (lpe-ng--find-session-buffer "python" #'lpe-ng--python-session-buffer-name
+                               "*Python:main*"))
+
+(defun lpe-ng-popup-python ()
+  "Popup the Python session buffer.
+With a prefix argument, display the buffer but keep the current
+window selected."
+  (interactive)
+  (lpe-ng--popup-session-buffer (lpe-ng--find-python-buffer) "Python"))
+
+(defun lpe-ng-kill-python ()
+  "Kill the Python session buffer."
+  (interactive)
+  (let ((buffer (lpe-ng--find-python-buffer)))
+    (when buffer
+      (kill-buffer buffer))))
+;; 6e8920a9-91d2-44d3-bd3f-cfb8b01f5abe ends here
 
 ;; [[file:lpe-ng.org::8e4e64c2-6b47-4534-bcac-281fa15531e7][8e4e64c2-6b47-4534-bcac-281fa15531e7]]
 (defun lpe-ng--require-org-roam ()

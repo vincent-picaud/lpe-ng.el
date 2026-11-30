@@ -260,6 +260,14 @@ Four page variants share the key =<P=:
   property), =<C= (R, R silent, R with the file directory, R org table
   output) and =<CG= (R figure) snippets complete it.
 
+The commands =lpe-ng-popup-julia-vterm=, =lpe-ng-popup-R= and
+=lpe-ng-popup-python= display the session buffer of the block at
+point, else of the file, else =*julia:main*=, =*R:main*= or
+=*Python:main*=. With a prefix argument the current window stays
+selected. =lpe-ng-kill-julia-vterm=, =lpe-ng-kill-R= and
+=lpe-ng-kill-python= kill that buffer. For R and Python, the =:session=
+written by the =<p= snippets is the whole buffer name.
+
 The =:tangle= and =:session= values of the property lines are Lisp
 expressions, evaluated each time the snippet is used, so they follow
 the current file name. Renaming the file does not require editing them.
