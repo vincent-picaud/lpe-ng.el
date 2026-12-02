@@ -88,6 +88,15 @@ Some directories often present in project with their default value.
     :type 'string
     :group 'lpe-ng)
 
+  (defcustom lpe-ng-publish-home-url nil
+    "URL of the home page of the published project.
+  It is the target of the \"Home\" and \"Up\" links of each page.  When
+  nil, it is the local index.html file of `lpe-ng-publish-dir'.  Set it
+  to the URL of the site when the pages are served online, for instance
+  on GitHub Pages."
+    :type '(choice (const :tag "Local index.html" nil) string)
+    :group 'lpe-ng)
+
   (defcustom lpe-ng-sandbox-dir "sandbox"
     "Directory name (relative to project root) for demos and prototypes."
     :type 'string
@@ -1224,7 +1233,8 @@ are replaced, the other projects of the user are kept.
         (user-error "Cannot determine the current lpe-ng project"))
       (let* ((org-project  (concat project-name "-org"))
              (data-project (concat project-name "-data"))
-             (home-url     (concat "file://" (expand-file-name "index.html" (lpe-ng-publish-dir))))
+             (home-url     (or lpe-ng-publish-home-url
+                               (concat "file://" (expand-file-name "index.html" (lpe-ng-publish-dir)))))
              (exclude      (mapconcat
   			  (lambda (dir)
   			    (concat "\\`" (regexp-quote (file-name-as-directory dir)) ".*"))
@@ -1837,30 +1847,156 @@ must be committed, otherwise it is not installed with the package.
 #+name: 3a98b760-f02e-4f9e-b883-d29e95b86063
 #+begin_src makefile :tangle Makefile :eval no
   EMACS ?= emacs
+  # extra options after -q, e.g. INIT="-l ci/init.el" to install the dependencies
+  INIT  ?=
+  # home page of the published site (lpe-ng-publish-home-url); local index.html if empty
+  HOME_URL ?=
   # test/test.el first: test/test-claude-code-ide.el reuses its fixtures
   TEST  := -l test/test.el -l test/test-claude-code-ide.el
 
-  .PHONY: all tangle snippets check-names test
+  .PHONY: all tangle snippets check-names test publish
 
   all: snippets test
 
   tangle:
-  	$(EMACS) -q --batch -l org \
+  	$(EMACS) -q --batch $(INIT) -l org \
   	  --eval '(dolist (f (list "lpe-ng.org" "lpe-ng-claude-code-ide.org" "test/test.org" "test/test-claude-code-ide.org")) (org-babel-tangle-file f))'
 
   snippets:
-  	$(EMACS) -q --batch -l org \
+  	$(EMACS) -q --batch $(INIT) -l org \
   	  --eval '(org-babel-tangle-file "snippets.org")'
 
   # fails if two Babel blocks of the repository share a #+name:
   check-names: tangle
-  	$(EMACS) -q --batch -L . -l lpe-ng \
+  	$(EMACS) -q --batch $(INIT) -L . -l lpe-ng \
   	  --eval '(when (lpe-ng-org-check-duplicate-block-names) (kill-emacs 1))'
 
   test: tangle snippets check-names
-  	$(EMACS) -q --batch -L . -L test $(TEST) \
+  	$(EMACS) -q --batch $(INIT) -L . -L test $(TEST) \
   	  -f ert-run-tests-batch-and-exit
 
+  # publishes the Org files as HTML in doc/; the ID database and the
+  # publish timestamps go to tmp/, leaving the user's own files untouched;
+  # the bibliography is ignored when its file is missing (on GitHub)
+  publish:
+  	mkdir -p tmp
+  	$(EMACS) -q --batch $(INIT) -L . -l lpe-ng \
+  	  --eval '(setq org-id-locations-file (expand-file-name "tmp/org-id-locations") org-publish-timestamp-directory (expand-file-name "tmp/org-timestamps/") lpe-ng-publish-home-url (and (not (string-empty-p "$(HOME_URL)")) "$(HOME_URL)"))' \
+  	  --eval '(unless (and lpe-ng-bibliography-file (file-exists-p lpe-ng-bibliography-file)) (setq lpe-ng-bibliography-file nil))' \
+  	  --eval '(lpe-ng-publish-project t)'
+
+#+end_src
+
+** Continuous integration
+
+GitHub Actions runs the tests on each push and pull request, for
+several Emacs versions, then publishes the documentation on GitHub
+Pages at each push on =main=. GitHub needs one setting, made once:
+/Settings > Pages > Source: "GitHub Actions"/.
+
+On GitHub, =emacs -q= finds no package. The Makefile targets are then
+called with =INIT="-l ci/init.el"=, which installs the dependencies of
+=lpe-ng= outside the project, in =elpa-ci/= of =user-emacs-directory=,
+so that publishing does not scan them. A new dependency of =lpe-ng=, or
+of its publication, is added here too.
+
+#+name: e083379f-c6d5-4a83-96e6-3a24ab4216bb
+#+begin_src emacs-lisp :tangle ci/init.el :comments no
+  ;;; init.el --- Dependencies of lpe-ng for batch runs  -*- lexical-binding: t -*-
+
+  ;; Tangled from lpe-ng.org.  Loaded by the Makefile targets with
+  ;; INIT="-l ci/init.el", for instance in GitHub Actions.
+
+  ;;; Code:
+
+  (require 'package)
+  (require 'seq)
+
+  (setq package-user-dir (locate-user-emacs-file "elpa-ci"))
+
+  (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
+
+  (package-initialize)
+
+  ;; f and yasnippet are required by lpe-ng; citeproc exports the
+  ;; citations of the published pages (#+cite_export: csl).
+  (let ((missing (seq-remove #'package-installed-p '(f yasnippet citeproc))))
+    (when missing
+      (package-refresh-contents)
+      (mapc #'package-install missing)))
+
+  ;;; init.el ends here
+#+end_src
+
+The workflow has two jobs. =test= runs =make test=. =pages=, on =main=
+only and after =test=, runs =make publish= with the URL of the site as
+=HOME_URL= (see =lpe-ng-publish-home-url=), then deploys =doc/=.
+
+#+name: a8479ea8-bae3-4b03-af3f-ac3984c9f91f
+#+begin_src conf :tangle .github/workflows/ci.yml :mkdirp yes :eval no
+  # Tangled from lpe-ng.org.
+  # Runs the tests on each push and pull request, then publishes the
+  # documentation on GitHub Pages at each push on main.
+  # GitHub setting needed once: Settings > Pages > Source: "GitHub Actions".
+  name: CI
+
+  on:
+    push:
+      branches: [main]
+    pull_request:
+    workflow_dispatch:
+
+  permissions:
+    contents: read
+
+  jobs:
+    test:
+      runs-on: ubuntu-latest
+      strategy:
+        fail-fast: false
+        matrix:
+          emacs: ['28.2', '29.4', '30.1', 'snapshot']
+      steps:
+        - uses: actions/checkout@v4
+        - uses: purcell/setup-emacs@master
+          with:
+            version: ${{ matrix.emacs }}
+        - uses: actions/cache@v4
+          with:
+            path: ~/.emacs.d/elpa-ci
+            key: elpa-${{ matrix.emacs }}-${{ hashFiles('ci/init.el') }}
+        - run: make test INIT="-l ci/init.el"
+
+    pages:
+      needs: test
+      if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      runs-on: ubuntu-latest
+      permissions:
+        pages: write
+        id-token: write
+      concurrency:
+        group: pages
+        cancel-in-progress: false
+      environment:
+        name: github-pages
+        url: ${{ steps.deployment.outputs.page_url }}
+      steps:
+        - uses: actions/checkout@v4
+        - uses: purcell/setup-emacs@master
+          with:
+            version: '30.1'
+        - uses: actions/cache@v4
+          with:
+            path: ~/.emacs.d/elpa-ci
+            key: elpa-30.1-${{ hashFiles('ci/init.el') }}
+        - id: pages
+          uses: actions/configure-pages@v5
+        - run: make publish INIT="-l ci/init.el" HOME_URL="${{ steps.pages.outputs.base_url }}/index.html"
+        - uses: actions/upload-pages-artifact@v3
+          with:
+            path: doc
+        - id: deployment
+          uses: actions/deploy-pages@v4
 #+end_src
 
 * References

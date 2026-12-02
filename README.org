@@ -404,6 +404,17 @@ rewritten at each publication.
 Citations are resolved with the bibliography of [[Bibliography]], and
 links between files with [[Links between files (=id:=)]].
 
+The "Home" and "Up" links of each page go to the local =index.html=
+of =lpe-ng-publish-dir=. When the pages are served online, set
+=lpe-ng-publish-home-url= to the URL of the home page of the site:
+
+#+begin_src emacs-lisp
+  (setq lpe-ng-publish-home-url "https://vincent-picaud.github.io/lpe-ng.el/index.html")
+#+end_src
+
+This is how the documentation of =lpe-ng.el= itself is published on
+GitHub Pages, at each push on =main= (see =.github/workflows/ci.yml=).
+
 * Customization
 
 All the variables below are =defcustom= options of the =lpe-ng= group.

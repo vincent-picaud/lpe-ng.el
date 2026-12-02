@@ -58,6 +58,15 @@
   :type 'string
   :group 'lpe-ng)
 
+(defcustom lpe-ng-publish-home-url nil
+  "URL of the home page of the published project.
+It is the target of the \"Home\" and \"Up\" links of each page.  When
+nil, it is the local index.html file of `lpe-ng-publish-dir'.  Set it
+to the URL of the site when the pages are served online, for instance
+on GitHub Pages."
+  :type '(choice (const :tag "Local index.html" nil) string)
+  :group 'lpe-ng)
+
 (defcustom lpe-ng-sandbox-dir "sandbox"
   "Directory name (relative to project root) for demos and prototypes."
   :type 'string
@@ -816,7 +825,8 @@ BUFFER defaults to the current buffer. Ask for confirmation first. Signal a
       (user-error "Cannot determine the current lpe-ng project"))
     (let* ((org-project  (concat project-name "-org"))
            (data-project (concat project-name "-data"))
-           (home-url     (concat "file://" (expand-file-name "index.html" (lpe-ng-publish-dir))))
+           (home-url     (or lpe-ng-publish-home-url
+                             (concat "file://" (expand-file-name "index.html" (lpe-ng-publish-dir)))))
            (exclude      (mapconcat
 			  (lambda (dir)
 			    (concat "\\`" (regexp-quote (file-name-as-directory dir)) ".*"))

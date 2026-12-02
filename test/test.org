@@ -1003,6 +1003,24 @@ not Org Publish itself.
             (should (string-match-p exclude "doc/index.org"))
             (should-not (string-match-p exclude "sandbox/notes.org")))))))
 
+  (ert-deftest test-lpe-ng--publish-initialize-home-url ()
+    "The Home and Up links go to the local index.html, or to `lpe-ng-publish-home-url'."
+    (lpe-ng-test-with-project root
+      (let ((org-publish-project-alist nil)
+            (name (lpe-ng-project-name)))
+        (cl-flet ((link (prop)
+                    (plist-get (cdr (assoc (concat name "-org") org-publish-project-alist))
+                               prop)))
+          (let ((lpe-ng-publish-home-url nil)
+                (local (concat "file://" (expand-file-name "index.html" (lpe-ng-publish-dir)))))
+            (lpe-ng--publish-initialize)
+            (should (equal (link :html-link-home) local))
+            (should (equal (link :html-link-up) local)))
+          (let ((lpe-ng-publish-home-url "https://example.org/project/index.html"))
+            (lpe-ng--publish-initialize)
+            (should (equal (link :html-link-home) lpe-ng-publish-home-url))
+            (should (equal (link :html-link-up) lpe-ng-publish-home-url)))))))
+
   (ert-deftest test-lpe-ng-publish-project ()
     "Publishing calls `org-publish' and leaves the user's projects untouched."
     (lpe-ng-test-with-project root
