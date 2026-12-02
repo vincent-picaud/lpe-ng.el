@@ -100,7 +100,7 @@ Safety rules shared by the tools:
 
   ;; Author: Vincent Picaud <picaud.vincent@gmail.com>
   ;; Version: 0.0.0
-  ;; Package-Requires: ((emacs "28.1") (lpe-ng "0.0.0"))
+  ;; Package-Requires: ((emacs "29.1") (lpe-ng "0.0.0"))
   ;; Keywords: convenience tools
   ;; URL: https://github.com/vincent-picaud/lpe-ng.el
 

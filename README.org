@@ -67,8 +67,8 @@ Emacs Lisp show it.
 
 ** Requirements
 
-- Emacs 28.1 or newer
-- Org mode 9.5 or newer
+- Emacs 29.1 or newer
+- Org mode 9.6 or newer (=org-get-title=)
 - the =f= package (0.20.0 or newer)
 - the =yasnippet= package (0.14.0 or newer), mandatory: the snippets are
   an essential part of the package

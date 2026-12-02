@@ -5,7 +5,7 @@
 
 ;; Author: Vincent Picaud <picaud.vincent@gmail.com>
 ;; Version: 0.0.0
-;; Package-Requires: ((emacs "28.1") (org "9.5") (f "0.20.0") (yasnippet "0.14.0"))
+;; Package-Requires: ((emacs "29.1") (org "9.6") (f "0.20.0") (yasnippet "0.14.0"))
 ;; Keywords: convenience tools
 ;; URL: https://github.com/vincent-picaud/lpe-ng.el
 

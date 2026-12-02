@@ -24,7 +24,7 @@ commands. See the user manual (=README.org=) for how to use it.
 
   ;; Author: Vincent Picaud <picaud.vincent@gmail.com>
   ;; Version: 0.0.0
-  ;; Package-Requires: ((emacs "28.1") (org "9.5") (f "0.20.0") (yasnippet "0.14.0"))
+  ;; Package-Requires: ((emacs "29.1") (org "9.6") (f "0.20.0") (yasnippet "0.14.0"))
   ;; Keywords: convenience tools
   ;; URL: https://github.com/vincent-picaud/lpe-ng.el
 
@@ -1955,7 +1955,7 @@ only and after =test=, runs =make publish= with the URL of the site as
       strategy:
         fail-fast: false
         matrix:
-          emacs: ['28.2', '29.4', '30.1', 'snapshot']
+          emacs: ['29.4', '30.1', 'snapshot']
       steps:
         - uses: actions/checkout@v4
         - uses: purcell/setup-emacs@master
