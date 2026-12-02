@@ -47,7 +47,8 @@ single file:
 - /Tests in the document/: a Babel block named =test= runs your tests on
   demand, for one file or for the whole project.
 - /Snippets/: [[https://github.com/joaotavora/yasnippet][YASnippet]] templates insert page skeletons, property
-  lines, code blocks and test blocks for you (Julia, C, C++ and Emacs Lisp).
+  lines, code blocks and test blocks for you (Julia, C, C++, R, Python
+  and Emacs Lisp).
 - /Housekeeping commands/: unique names for blocks, cleaning of results,
   renaming of files from their title, and so on.
 - /Publishing/: the project can be published as HTML, with links
@@ -56,8 +57,8 @@ single file:
   to [[https://claude.com/claude-code][Claude Code]]. See [[Claude Code integration (optional)]].
 
 =lpe-ng= is mainly geared toward Julia, but nothing in the tangling
-machinery is specific to this language: the snippets for C, C++ and
-Emacs Lisp show it.
+machinery is specific to this language: the snippets for C, C++, R,
+Python and Emacs Lisp show it.
 
 ** How to read this manual
 
@@ -121,8 +122,8 @@ with =make snippets=.
 
 ** Julia setup
 
-If you write Julia, one more line of configuration is needed, so that
-Org knows that a =julia= block is tangled into a =.jl= file. =lpe-ng=
+If you write Julia, a little configuration is needed, so that Org
+knows that a =julia= block is tangled into a =.jl= file. =lpe-ng=
 registers =julia-vterm= for you, but not =julia=. Without this
 registration, =lpe-ng--get-babel-block-lang-ext= does not return =jl=,
 and the tangled file gets no =.jl= extension. Add the following to your
@@ -131,8 +132,10 @@ Emacs configuration:
 #+begin_src emacs-lisp
   (require 'ob-julia)  ; provided by Org >= 9.5
   (add-to-list 'org-babel-tangle-lang-exts '("julia" . "jl"))
-  (add-to-list 'org-babel-tangle-lang-exts '("julia-vterm" . "jl"))
 #+end_src
+
+To run =julia-vterm= blocks (see [[Step 4: try it in a Julia session]]),
+also install the [[https://github.com/shg/julia-vterm.el][julia-vterm]] and [[https://github.com/shg/ob-julia-vterm.el][ob-julia-vterm]] packages.
 
 * Tutorial: your first literate page
 
@@ -146,12 +149,20 @@ that [[Installation]] (including the Julia setup) is done.
 simplest way to get one is a Git repository:
 
 #+begin_src sh
-  mkdir hello-lpe && cd hello-lpe
+  mkdir HelloLpe && cd HelloLpe
   git init
 #+end_src
 
 Open this directory in Emacs. From now on, =M-: (lpe-ng-project-name)=
-should answer ="hello-lpe"=.
+should answer ="HelloLpe"=.
+
+Choose a name that is a valid Julia identifier: the test snippet of
+step 6 loads the code with =using HelloLpe=, after the project name. A
+name like =hello-lpe= would give =using hello-lpe=, which is not valid
+Julia. =HelloLpe= also follows the Julia convention for package names
+(CamelCase). Do not add the =.jl= suffix common on GitHub to the
+directory: the name would become =HelloLpe.jl=, which is not valid
+either.
 
 ** Step 2: create a page
 
@@ -165,27 +176,57 @@ file name, two lines of configuration, and four sections:
 placed in the introduction: describe, in plain English, what you are
 about to write.
 
-The two configuration lines (=#+property: header-args:julia ...=) tell
-Babel where to tangle the code. You do not need to understand them
-right now: the important part is that the tangled file is called
-=hello.jl=, like the Org file, and is placed next to it.
+The two configuration lines (=#+property: ...=) give the default
+header arguments of the two kinds of Julia blocks of the page:
+
+| Block         | Use                      | Tangled?             | Evaluated?                            |
+|---------------+--------------------------+----------------------+---------------------------------------|
+| =julia=       | the code of the page     | yes, into =hello.jl= | never                                 |
+| =julia-vterm= | trying the code, by hand | no                   | yes, in a Julia session named =hello= |
+
+You do not need to understand the details right now: the important
+part is that the =julia= blocks are tangled into a file called
+=hello.jl=, like the Org file, placed next to it, and that the
+=julia-vterm= blocks let you play with this code in a running Julia.
 
 ** Step 3: add some code
 
-In the =Code= section, type =<C=, press =TAB= and choose =julia=.
+In the =Code= section, type =<C=, press =TAB= and choose =julia=: the
+code of the page goes in =julia= blocks, the ones that are tangled.
 Fill the block:
 
 #+begin_example
+  ,#+name: fe3b0ed4-fdb1-48b7-ace1-1b62bc17bf9d
   ,#+begin_src julia
     hello(name::String) = "Hello, $name!"
   ,#+end_src
 #+end_example
 
-The block gets a =#+name:= made of a UUID. This name identifies the
-block and is used in the comments of the generated file; do not worry
-about it, and do not rename it.
+The block gets a =#+name:= made of a UUID (yours will differ). This
+name identifies the block and is used in the comments of the generated
+file; do not worry about it, and do not rename it.
 
-** Step 4: tangle
+** Step 4: try it in a Julia session
+
+This step is optional, and needs =julia-vterm= (see [[Julia setup]]). A
+=julia= block is never evaluated: to try your code, type =<C=, press
+=TAB= and choose =julia-vterm= this time. Fill the block, and press
+=C-c C-c= in it:
+
+#+begin_example
+  ,#+name: d4f15847-33f3-47f5-a3b3-e24895e956e6
+  ,#+begin_src julia-vterm
+    hello(name::String) = "Hello, $name!"
+    hello("world")
+  ,#+end_src
+#+end_example
+
+The code runs in a Julia session named =hello=, after the file, and the
+result appears below the block. This block is not tangled: it is a
+scratch pad, and =hello.jl= only receives the =julia= blocks.
+=M-x lpe-ng-popup-julia-vterm= shows the session.
+
+** Step 5: tangle
 
 Run =M-x lpe-ng-tangle-project-files=. The echo area reports how many
 blocks of how many files were tangled, and =hello.jl= now exists. Open
@@ -193,10 +234,10 @@ it: you will see your code, with a comment above it that points back
 to the Org block. The file is read-only, on purpose, as a reminder
 that the Org file is the place where you edit.
 
-** Step 5: add a test
+** Step 6: add a test
 
-In the =Tests= section, add a test block with =<CT=, then choose
-=julia=. Its code is tangled into the =test= directory of the project.
+In the =Tests= section, add a test block with =<CT= and =TAB=. Its code
+is tangled into the =test= directory of the project.
 The page already contains a block named =test=, which runs the tangled
 test file and shows its output. Put the point in it and press =C-c C-c=,
 or, from anywhere in the buffer, run =M-x lpe-ng-run-test=.
@@ -209,6 +250,8 @@ not specific to =lpe-ng=.)
 
 - A /page/ is an Org file with code blocks and prose.
 - /Tangling/ extracts the code into ordinary files.
+- =julia= blocks hold the code and are tangled; =julia-vterm= blocks
+  run it in a Julia session, and are not tangled.
 - /Snippets/ (=<P=, =<C=, =<CT=) save you from remembering the
   boilerplate.
 - /Tests/ live in the same document as the code they check.
@@ -253,14 +296,18 @@ Sharing keys is intended: type the key, then pick the variant you want
 
 *** Pages (=<P=)
 
-Five page variants share the key =<P=:
+Six page variants share the key =<P=:
 
-- =julia page= has the =Tests= section, for Julia code tangled to =.jl=.
+- =julia page= has the =Tests= section, for Julia code tangled to =.jl=
+  (=julia= blocks); its =julia-vterm= blocks run in a session named
+  after the file, and are not tangled (see the [[Step 2: create a page][tutorial]]).
 - =julia-vterm page= has no =Tests= section. It is meant for notebooks
   and prototypes: its code block runs in a =julia-vterm= session, and
   it activates the sandbox environment of the project (see
   =lpe-ng-sandbox-dir=).
 - =C page= has a C source and a C header, tangled to =.c= and =.h=.
+- =C++ page= has a C++ source and a C++ header, tangled to =.cpp= and
+  =.hpp=.
 - =R page= is an R notebook: the blocks run in an R session named
   after the file (=*R:file*=) and are not tangled. The =<p= (R
   property), =<C= (R, R silent, R with the file directory, R org table
@@ -284,9 +331,15 @@ the current file name. Renaming the file does not require editing them.
 *** Properties and blocks
 
 To add the Julia configuration to an existing file, type =<p= and press
-=TAB=, then choose =julia-vterm property= (or =julia property=). Then,
-in the =Code= section, type =<C=, press =TAB=, and choose =julia= to get
-a Julia code block.
+=TAB=, then choose the property line of the kind of block you want:
+
+- =julia property=, for code tangled to a =.jl= file next to the Org
+  file; then add blocks with =<C= and =julia=;
+- =julia-vterm property=, for code run in a Julia session named after
+  the file, and not tangled; then add blocks with =<C= and
+  =julia-vterm=.
+
+A page can have both lines, as the =julia page= does.
 
 *** Figures
 
@@ -611,20 +664,20 @@ them.
 
 ** Tools
 
-| Tool                                 | Arguments                      | Effect                                                |
-|--------------------------------------+--------------------------------+-------------------------------------------------------|
-| =lpe_ng_tangle_project=              | =file= (optional)              | tangle all the Org files, or only =file=              |
-| =lpe_ng_org_lint=                    | =file= (optional)              | lint one Org file, or all the Org files               |
-| =lpe_ng_execute_named_block=         | =file=, =name=                 | execute one named block, save only its own result     |
-| =lpe_ng_list_snippets=               | =mode= (optional)              | list the bundled snippets                             |
-| =lpe_ng_render_snippet=              | =snippet=, =file=              | return the text a snippet produces for a file         |
-| =lpe_ng_new_uuids=                   | =count= (optional)             | return new UUIDs (=org-id-uuid=), to name blocks      |
-| =lpe_ng_read_buffer=                 | =file=, =lines= (optional)     | return the text of a buffer, unsaved changes included |
-| =lpe_ng_read_julia_vterm_buffer=     | =file=, =lines=, =name= (opt.) | return the end of the Julia terminal of a session     |
-| =lpe_ng_save_project_buffers=        | =file= (optional)              | save the buffer of =file=, or all modified buffers    |
-| =lpe_ng_revert_project_buffer=       | =file=, =discard=              | discard the unsaved changes of one buffer             |
-| =lpe_ng_list_unsaved_buffers=        | none                           | list the files whose buffer has unsaved changes       |
-| =lpe_ng_kill_session_buffer=         | =file= or =buffer=, =confirm=  | kill a buffer (and its process, e.g. a julia-vterm)   |
+| Tool                             | Arguments                           | Effect                                                |
+|----------------------------------+-------------------------------------+-------------------------------------------------------|
+| =lpe_ng_tangle_project=          | =file= (optional)                   | tangle all the Org files, or only =file=              |
+| =lpe_ng_org_lint=                | =file= (optional)                   | lint one Org file, or all the Org files               |
+| =lpe_ng_execute_named_block=     | =file=, =name=                      | execute one named block, save only its own result     |
+| =lpe_ng_list_snippets=           | =mode= (optional)                   | list the bundled snippets                             |
+| =lpe_ng_render_snippet=          | =snippet=, =file=, =choices= (opt.) | return the text a snippet produces for a file         |
+| =lpe_ng_new_uuids=               | =count= (optional)                  | return new UUIDs (=org-id-uuid=), to name blocks      |
+| =lpe_ng_read_buffer=             | =file=, =lines= (optional)          | return the text of a buffer, unsaved changes included |
+| =lpe_ng_read_julia_vterm_buffer= | =file=, =lines=, =name= (opt.)      | return the end of the Julia terminal of a session     |
+| =lpe_ng_save_project_buffers=    | =file= (optional)                   | save the buffer of =file=, or all modified buffers    |
+| =lpe_ng_revert_project_buffer=   | =file=, =discard=                   | discard the unsaved changes of one buffer             |
+| =lpe_ng_list_unsaved_buffers=    | none                                | list the files whose buffer has unsaved changes       |
+| =lpe_ng_kill_session_buffer=     | =file= or =buffer=, =confirm=       | kill a buffer (and its process, e.g. a julia-vterm)   |
 
 *** Executing blocks
 
