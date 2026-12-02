@@ -1814,34 +1814,6 @@ must be committed, otherwise it is not installed with the package.
   (provide 'lpe-ng)
 #+end_src
 
-* TODO Ideas and improvements
-
-** Improvements [4/7]
-
-- [ ] modify tangle : cancel selection before calling the tool
-- [X] Make the =test= target depend on =snippets=, so that the snippet
-  files are never out of date when the tests run.
-- [X] Add a =LICENSE= file: MIT, also declared in the headers of the
-  =.el= files (=SPDX-License-Identifier=).
-- [ ] Replace the remaining =f= functions with native Emacs functions
-  (see =CLAUDE.md=, TODO).
-- [X] Replace the empty =README.org= by the user manual (formerly
-  =manual.org=).
-- [X] Document the =defcustom= variables (=lpe-ng-generated-dir=,
-  =lpe-ng-test-dir=, =lpe-ng-data-dir=, =lpe-ng-publish-dir=,
-  =lpe-ng-excluded-paths=) in the manual (=README.org=), with a Reference section.
-
-** Feature ideas [1/7]
-
-- [ ] =lpe-ng-new-project=: create a project skeleton (=lpe-ng.org=,
-  =test/=, =.gitignore=, =Makefile=, =CLAUDE.md=).
-- [X] Report duplicate =#+name:= values, which break tangling and
-  results: done with =lpe-ng-org-check-duplicate-block-names=.
-- [ ] =lpe-ng-lint-project=: run =org-lint= on all project files and show
-  the issues in a dedicated buffer.
-- [ ] Snippets for other languages (Python, Shell, Rust), each with a
-  test block.
-
 * Tests                                                            :noexport:
 
 #+name: 3a98b760-f02e-4f9e-b883-d29e95b86063
