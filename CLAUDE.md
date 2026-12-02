@@ -11,7 +11,8 @@
   - Optional Claude Code tools: `lpe-ng-claude-code-ide.org` → generated `lpe-ng-claude-code-ide.el`. `lpe-ng` does NOT require `claude-code-ide`: `lpe-ng.el` never loads this module, and the module only requires `claude-code-ide` softly, in `lpe-ng-claude-code-ide-setup`. Keep it that way: never add `claude-code-ide` to `lpe-ng.el` or to `Package-Requires`.
   - Tests: `test/test.org` → generated `test/test.el`
   - Tests of the optional module: `test/test-claude-code-ide.org` → generated `test/test-claude-code-ide.el` (loaded after `test/test.el`, whose fixtures it reuses)
-- **English only**: all content (code, comments, docstrings, tests, commit messages, documentation) is written in English. This repository overrides the global rule of `~/.claude/CLAUDE.md` (§2), which asks for French in Org documents, answers and commit messages. The only exception is the Claude rules repository `~/GitHub/Claude/`, which stays in French.
+  - Tool reference for Claude Code: `lpe-ng-claude-code-ide.org` (section "Rules for Claude Code") → generated `claude-tools.md`
+- **English only**: all content (code, comments, docstrings, tests, commit messages, documentation) is written in English. This repository overrides any user-level rule asking for another language in Org documents, answers or commit messages.
 - **Committing**: commit an Org file together with the generated `.el` files it produces, after tangling and passing the tests (`make test`). Commit only on request.
 - **Temporary files**: work files (diagnostic scripts, outputs, logs) go only in `tmp/` at the project root, which git ignores. They follow neither the literate programming rule nor the code conventions below, and are never committed.
 - **Push only on request**: never run `git push` to `origin` (GitHub) unless explicitly asked. Do not open pull requests unless explicitly asked.
@@ -47,12 +48,10 @@
 
 ## Public interface
 - This package has one or a few users. Changing its public interface (function names, arguments, behavior) without asking is allowed when it simplifies the code or removes a relic: an option no longer useful, a parameter always set to the same value, duplicated code.
-- When the interface changes, update in the same change: the tests, the documentation, this file and, for the MCP tools, section 8 of `~/GitHub/Claude/rules/org-mode.md` (see below).
+- When the interface changes, update in the same change: the tests, the documentation, this file and, for the MCP tools, `claude-tools.md` (see below).
 - Report every API change in the summary of the work.
 
-## Consistency with the Claude rules (`~/GitHub/Claude/`)
-- The user's Claude Code rules describe the MCP tools of this package in ONE place: section "8. Outils lpe-ng" of `~/GitHub/Claude/rules/org-mode.md` (in French). The other rule files do not name the tools; they refer to that section.
-- Keep that section consistent with `lpe-ng-claude-code-ide.org`. Any change to the tools (one added, removed or renamed, an argument changed, or a behavior the rules rely on: what is saved, what is refused, what needs the user's request) updates that section in the same piece of work. The same holds for the snippets named in section 3 (Code) of `lpe-ng-claude-code-ide.org`.
-- This rule is the permission to edit that section, and only that section, in `rules/org-mode.org`, from this repository; the generated `rules/org-mode.md` is then retangled by the user. It is the only basis for this edit: the exception of `~/.claude/rules/perimetre.md` applies only when `~/GitHub/Claude/` is the current project. A change needed elsewhere in `~/GitHub/Claude/` is reported to the user instead.
-- `~/GitHub/Claude/` is a separate repository, written in French: commit there only on request, separately, with a French commit message. Its `.md` files are tangled from `.org` sources: edit `rules/org-mode.org` only, never the `.md` by hand, since the `lpe_ng_*` tools of a session in this repository cannot tangle a file outside it. Ask the user to retangle there.
-- Report the update of the rules in the summary of the work.
+## Tool reference for Claude Code (`claude-tools.md`)
+- `claude-tools.md` describes the MCP tools of this package for Claude Code, in ONE place: the user imports it from a `CLAUDE.md` file, and the other rules refer to it instead of naming the tools. It is tangled from the section "Rules for Claude Code" of `lpe-ng-claude-code-ide.org`: edit that section, never the `.md`.
+- Keep it consistent with the code of the tools. Any change to the tools (one added, removed or renamed, an argument changed, or a behavior the rules rely on: what is saved, what is refused, what needs the user's request) updates it in the same change.
+- Report the update of `claude-tools.md` in the summary of the work.
