@@ -8,8 +8,12 @@
 
 * Introduction
 
-=lpe-ng= (/Literate Programming Emacs, next generation/) is an Emacs
-package that makes /literate programming/ with Org mode pleasant.
+=lpe-ng= (/Literate Programming Emacs/) is an Emacs package that makes
+/literate programming/ with Org mode pleasant.
+
+The =-ng= suffix only tells this package apart from =lpe.el=, an
+earlier package of the same author: it makes no claim to reinvent
+literate programming.
 
 ** What is literate programming?
 

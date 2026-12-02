@@ -58,7 +58,7 @@ This place contains variables that the user can customize.
 #+name: 39827be5-d191-44ed-9001-e27788f9fa63
 #+begin_src emacs-lisp
   (defgroup lpe-ng nil
-    "Next generation literate programming Emacs package."
+    "Literate programming with Org mode."
     :group 'convenience)
 #+end_src
 
