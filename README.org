@@ -83,6 +83,7 @@ Add the following to your Emacs configuration. The =:files= entry
 makes sure that the snippets directory is installed together with the
 Lisp files.
 
+#+name: 3be7935f-c987-4fec-a057-81541b40c79c
 #+begin_src emacs-lisp
   (straight-use-package
    '(lpe-ng
@@ -103,6 +104,7 @@ Lisp files.
 If you have cloned the repository, add its directory to the =load-path=
 and require the package:
 
+#+name: 2e6d0080-5fda-40e9-8879-7556c0c95bc0
 #+begin_src emacs-lisp
   (add-to-list 'load-path "/path/to/lpe-ng.el")
   (require 'lpe-ng)
