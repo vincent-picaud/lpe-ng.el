@@ -855,6 +855,9 @@ BUFFER defaults to the current buffer. Ask for confirmation first. Signal a
  	       :html-head-extra ,head-extra
  	       :html-link-home ,home-url
  	       :html-link-up ,home-url
+ 	       ;; Anchor headlines with ID as "ID-<uuid>", the fragment used
+ 	       ;; by ox-html for `id:' links to another file
+ 	       :html-prefer-user-labels t
  	       :html-use-infojs t
  	       :html-infojs-options ((path . "https://orgmode.org/org-info.js")
  				     (view . "all") (toc . :with-toc)
