@@ -295,6 +295,65 @@
         (should (listp (org-lint '(wrong-header-argument))))))))
 ;; c80cc67a-5525-41aa-bcc5-965f5fbb4a12 ends here
 
+;; [[file:test.org::f772f118-7f7d-4c6d-91f1-6528e56a7744][f772f118-7f7d-4c6d-91f1-6528e56a7744]]
+(defun lpe-ng-test--latex-label-reports (content)
+  "Return the messages of the checker `lpe-ng-latex-labels' on CONTENT."
+  (require 'org-lint)
+  (with-temp-buffer
+    (org-mode)
+    (insert content)
+    (mapcar (lambda (report) (aref (nth 1 report) 2))
+            (org-lint '(lpe-ng-latex-labels)))))
+
+(ert-deftest test-lpe-ng-org-lint-latex-labels-registered ()
+  "The checker is registered by the advice of `org-lint'."
+  (require 'org-lint)
+  (with-temp-buffer
+    (org-mode)
+    (org-lint))
+  (should (seq-find (lambda (checker)
+                      (eq (org-lint-checker-name checker)
+                          'lpe-ng-latex-labels))
+                    org-lint--checkers)))
+
+(ert-deftest test-lpe-ng-org-lint-latex-labels-clean ()
+  "No report when every reference has its label."
+  (should-not
+   (lpe-ng-test--latex-label-reports
+    (concat "\\begin{equation}\\label{eq:a}\n  x = 1\n\\end{equation}\n\n"
+            "\\begin{equation}\\label{eq:b}\n  y = 2\n\\end{equation}\n\n"
+            "See \\ref{eq:a} and \\eqref{eq:b}.\n"))))
+
+(ert-deftest test-lpe-ng-org-lint-latex-labels-missing ()
+  "A \\ref or an \\eqref without \\label is reported."
+  (should (equal (lpe-ng-test--latex-label-reports
+                  (concat "\\begin{equation}\\label{eq:a}\n  x = 1\n\\end{equation}\n\n"
+                          "See \\ref{eq:b} and \\eqref{eq:c}.\n"))
+                 '("No \\label{eq:b} for this reference"
+                   "No \\label{eq:c} for this reference"))))
+
+(ert-deftest test-lpe-ng-org-lint-latex-labels-in-environment ()
+  "A \\ref inside a LaTeX environment is checked too."
+  (should (equal (lpe-ng-test--latex-label-reports
+                  "\\begin{equation}\n  x = 1 \\quad \\text{by } \\eqref{eq:z}\n\\end{equation}\n")
+                 '("No \\label{eq:z} for this reference"))))
+
+(ert-deftest test-lpe-ng-org-lint-latex-labels-duplicate ()
+  "A \\label already used is reported once, at its second occurrence."
+  (should (equal (lpe-ng-test--latex-label-reports
+                  (concat "\\begin{equation}\\label{eq:a}\n  x = 1\n\\end{equation}\n\n"
+                          "\\begin{equation}\\label{eq:a}\n  y = 2\n\\end{equation}\n"))
+                 '("Duplicate \\label{eq:a}"))))
+
+(ert-deftest test-lpe-ng-org-lint-latex-labels-ignored ()
+  "A \\ref in a source block or in verbatim text is ignored."
+  (should-not
+   (lpe-ng-test--latex-label-reports
+    (concat "#+begin_src markdown\n  See \\ref{eq:none}.\n#+end_src\n\n"
+            "#+begin_example\n  \\ref{eq:none}\n#+end_example\n\n"
+            "Written =\\ref{eq:none}= or ~\\eqref{eq:none}~.\n"))))
+;; f772f118-7f7d-4c6d-91f1-6528e56a7744 ends here
+
 ;; [[file:test.org::3d97c8d5-459c-40c9-b7a6-893f8174d5cb][3d97c8d5-459c-40c9-b7a6-893f8174d5cb]]
 (ert-deftest test-lpe-ng-files-ext ()
   "Collect project files by extension, with and without exclusions."

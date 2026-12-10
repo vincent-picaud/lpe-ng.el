@@ -7,7 +7,7 @@ The MCP tools of `lpe-ng.el` (module `lpe-ng-claude-code-ide`) are described her
 | Tool | Use |
 |---|---|
 | `lpe_ng_tangle_project` | Tangle. Without argument, the whole project: always the case. Refuses if a project buffer has unsaved changes. With `file`, one Org file only, and only on explicit request. |
-| `lpe_ng_org_lint` | Run org-lint on an Org file (`file`), or on all the Org files of the project without argument. Returns the reported issues, one per line. Changes nothing. Refuses if the buffer of the file has unsaved changes. |
+| `lpe_ng_org_lint` | Run org-lint on an Org file (`file`), or on all the Org files of the project without argument. Returns the reported issues, one per line, including those of the `lpe-ng-latex-labels` checker: a `\ref` or `\eqref` without `\label` in the same file, and a duplicate `\label`. Changes nothing. Refuses if the buffer of the file has unsaved changes. |
 | `lpe_ng_execute_named_block` | Execute a named block (`file`, `name`). |
 | `lpe_ng_list_snippets` | List the snippets (`mode`, for instance `org-mode`). |
 | `lpe_ng_render_snippet` | Return the text of a snippet for a file (`snippet`, `file`). The file is not modified. Asks no question: `choices` gives the answers to the choices of the snippet, in order (for instance `["svg"]` for a `<CG` snippet); without an answer, the first option is taken. |

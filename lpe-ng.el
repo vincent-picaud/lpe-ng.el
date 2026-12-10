@@ -197,19 +197,89 @@ raising the error.  See `lpe-ng--linting' for the reason."
 ;; [[file:lpe-ng.org::9eaa5e0b-90fb-4985-bed7-634ee0ebf2ac][9eaa5e0b-90fb-4985-bed7-634ee0ebf2ac]]
 (defun lpe-ng--org-lint-advice (orig-fun &rest args)
   "Call `org-lint' (ORIG-FUN) with ARGS and `lpe-ng--linting' bound to t.
-See `lpe-ng--linting' for the reason."
+See `lpe-ng--linting' for the reason.  Register the checkers of
+`lpe-ng' first (see `lpe-ng--org-lint-add-checkers')."
+  (lpe-ng--org-lint-add-checkers)
   (let ((lpe-ng--linting t))
     (apply orig-fun args)))
 
 (advice-add 'org-lint :around #'lpe-ng--org-lint-advice)
 ;; 9eaa5e0b-90fb-4985-bed7-634ee0ebf2ac ends here
 
+;; [[file:lpe-ng.org::01f9dcb6-e589-4566-a667-ea8043c72dd3][01f9dcb6-e589-4566-a667-ea8043c72dd3]]
+(declare-function org-lint-add-checker "org-lint")
+(declare-function org-lint-checker-name "org-lint")
+(defvar org-lint--checkers)
+
+(defconst lpe-ng--latex-label-regexp "\\\\label{\\([^}]+\\)}"
+  "Regexp matching a LaTeX \\label.  Group 1 is the key.")
+
+(defconst lpe-ng--latex-ref-regexp "\\\\\\(?:eq\\)?ref{\\([^}]+\\)}"
+  "Regexp matching a LaTeX \\ref or \\eqref.  Group 1 is the key.")
+
+(defun lpe-ng--latex-keys (ast regexp)
+  "Return the keys matched by REGEXP in the LaTeX of the parse tree AST.
+Only LaTeX environments and LaTeX fragments are searched, so that
+source blocks, example blocks and verbatim text are ignored.  Group 1
+of REGEXP is the key.  Return a list of (KEY . POSITION), in the order
+of the buffer."
+  (let (keys)
+    (org-element-map ast '(latex-environment latex-fragment)
+      (lambda (element)
+        (let ((value (org-element-property :value element))
+              (start (or (org-element-property :post-affiliated element)
+                         (org-element-property :begin element)))
+              (from 0))
+          (while (string-match regexp value from)
+            (push (cons (match-string 1 value)
+                        (+ start (match-beginning 0)))
+                  keys)
+            (setq from (match-end 0))))))
+    (nreverse keys)))
+
+(defun lpe-ng--org-lint-latex-labels (ast)
+  "Check the LaTeX labels and references of the parse tree AST.
+Checker of `org-lint'.  Report a \\ref or \\eqref whose key has no
+\\label in the file, and a \\label whose key is already used by a
+previous \\label.  Return a list of (POSITION MESSAGE)."
+  (let ((labels (make-hash-table :test #'equal))
+        reports)
+    (dolist (label (lpe-ng--latex-keys ast lpe-ng--latex-label-regexp))
+      (if (gethash (car label) labels)
+          (push (list (cdr label)
+                      (format "Duplicate \\label{%s}" (car label)))
+                reports)
+        (puthash (car label) t labels)))
+    (dolist (ref (lpe-ng--latex-keys ast lpe-ng--latex-ref-regexp))
+      (unless (gethash (car ref) labels)
+        (push (list (cdr ref)
+                    (format "No \\label{%s} for this reference" (car ref)))
+              reports)))
+    (sort reports (lambda (a b) (< (car a) (car b))))))
+
+(defun lpe-ng--org-lint-add-checkers ()
+  "Register the `org-lint' checkers of `lpe-ng'.
+Called by `lpe-ng--org-lint-advice' before each run of `org-lint'.
+Registering a checker again replaces it."
+  (require 'org-lint)
+  (org-lint-add-checker 'lpe-ng-latex-labels
+    "Report \\ref or \\eqref without \\label, and duplicate \\label"
+    #'lpe-ng--org-lint-latex-labels
+    :trust 'high))
+;; 01f9dcb6-e589-4566-a667-ea8043c72dd3 ends here
+
 ;; [[file:lpe-ng.org::714ecfbd-6694-4a4a-9e30-2a123927c0d4][714ecfbd-6694-4a4a-9e30-2a123927c0d4]]
 (defun lpe-ng-unload-function ()
-  "Remove the advice of `org-lint' installed by `lpe-ng'.
+  "Remove the advice of `org-lint' and the checkers installed by `lpe-ng'.
 Called by `unload-feature'.  Return nil, so that `unload-feature' also
 performs its standard unloading."
   (advice-remove 'org-lint #'lpe-ng--org-lint-advice)
+  (when (boundp 'org-lint--checkers)
+    (setq org-lint--checkers
+          (seq-remove (lambda (checker)
+                        (eq (org-lint-checker-name checker)
+                            'lpe-ng-latex-labels))
+                      org-lint--checkers)))
   nil)
 ;; 714ecfbd-6694-4a4a-9e30-2a123927c0d4 ends here
 

@@ -428,6 +428,18 @@ never needs to change. Three commands help you:
   several source blocks of the project, in the same file or in
   different files, with the files of these blocks.
 
+** Check the equation references
+
+=lpe-ng= adds a checker to =org-lint= (=M-x org-lint=), named
+=lpe-ng-latex-labels=. It reports, in an Org file:
+- a =\ref{KEY}= or =\eqref{KEY}= with no =\label{KEY}= in the same
+  file: it would show as "??" in the exported document;
+- a =\label{KEY}= whose =KEY= is already used by another =\label=.
+
+Only the LaTeX of the file is checked (equation environments, and
+references in the text). A =\ref= written in a source block, an example
+block or verbatim text is ignored.
+
 ** Navigate between the Org file and the tangled file
 
 - =M-x lpe-ng-org-babel-tangle-jump-to-src=, with point in a source
