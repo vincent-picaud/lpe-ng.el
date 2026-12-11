@@ -284,7 +284,7 @@ on disk."
 
 ;; [[file:lpe-ng-claude-code-ide.org::23e905da-52c0-4f21-89fc-a5900acf1692][23e905da-52c0-4f21-89fc-a5900acf1692]]
 (defun lpe-ng-claude-code-ide--tangle-file (path)
-  "Tangle the Org file PATH, and return the number of tangled blocks.
+  "Tangle the Org file PATH, and return the number of produced files.
 Refuse if PATH is not an Org file, or if its buffer has unsaved changes.
 The buffer is killed afterwards if it was not open before."
   (unless (string-suffix-p ".org" path)
@@ -301,15 +301,15 @@ FILE is checked. Return a summary."
   (let ((root (lpe-ng-claude-code-ide--root)))
     (if file
         (let ((path (lpe-ng-claude-code-ide--expand file)))
-          (format "Tangled %d block(s) from %s"
+          (format "Tangled %d file(s) from %s"
                   (lpe-ng-claude-code-ide--tangle-file path) path))
       (lpe-ng-claude-code-ide--check-no-modified-buffers root)
       (let ((buffers-before (buffer-list))
-            (n-files (length (lpe-ng-files-ext-exclude-path "org")))
-            (n-blocks (lpe-ng-tangle-project-files)))
+            (n-org-files (length (lpe-ng-files-ext-exclude-path "org")))
+            (n-tangled (lpe-ng-tangle-project-files)))
         (lpe-ng-claude-code-ide--kill-new-buffers buffers-before)
-        (format "Tangled %d block(s) from %d Org file(s) in %s"
-                n-blocks n-files root)))))
+        (format "Tangled %d file(s) from %d Org file(s) in %s"
+                n-tangled n-org-files root)))))
 ;; 23e905da-52c0-4f21-89fc-a5900acf1692 ends here
 
 ;; [[file:lpe-ng-claude-code-ide.org::72652d35-3775-4f81-ae67-01148c365165][72652d35-3775-4f81-ae67-01148c365165]]
@@ -633,7 +633,7 @@ give, is accepted); a user error is signaled otherwise."
    (list :name "lpe_ng_tangle_project"
          :function #'lpe-ng-claude-code-ide-tangle-project
          :category "lpe-ng"
-         :description "Tangle the Org files of the current project with lpe-ng, in the user's Emacs session, or only the Org file given as argument. Use it after modifying code blocks, before running the tests. Refuses if a project buffer has unsaved changes (only the buffer of the file when a file is given). Returns the number of tangled blocks, and the Org files they come from."
+         :description "Tangle the Org files of the current project with lpe-ng, in the user's Emacs session, or only the Org file given as argument. Use it after modifying code blocks, before running the tests. Refuses if a project buffer has unsaved changes (only the buffer of the file when a file is given). Returns the number of produced (tangled) files, and the Org files they come from: several blocks tangled to the same file count once."
          :args (list (list :name "file" :type 'string :optional t
                            :description "Org file to tangle, relative to the project root or absolute; all the Org files of the project if omitted")))
    (list :name "lpe_ng_execute_named_block"

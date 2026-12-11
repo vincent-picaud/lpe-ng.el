@@ -1152,6 +1152,28 @@ ID database and timestamp directory."
               (should-not (region-active-p))))
         (kill-buffer buffer)))))
 
+(ert-deftest test-lpe-ng-tangle-rereads-the-property-lines ()
+  "A buffer whose #+property line changed on disk is tangled with the new line.
+Reverting the buffer while preserving its mode, as `auto-revert-mode'
+does, does not reread the property lines: without a refresh, the
+blocks would still be tangled to the old target."
+  (lpe-ng-test-with-project root
+    (let ((page (lambda (target)
+                  (concat "#+property: header-args:emacs-lisp :tangle " target " :comments no\n"
+                          "#+begin_src emacs-lisp\n"
+                          "  (+ 1 1)\n"
+                          "#+end_src\n"))))
+      (lpe-ng-test--write root "a.org" (funcall page "old.el"))
+      (let ((buffer (find-file-noselect (f-join root "a.org"))))
+        (unwind-protect
+            (progn
+              (lpe-ng-test--write root "a.org" (funcall page "new.el"))
+              (with-current-buffer buffer (revert-buffer t t t))
+              (should (= (lpe-ng-tangle-project-files) 1))
+              (should (f-exists-p (f-join root "new.el")))
+              (should-not (f-exists-p (f-join root "old.el"))))
+          (kill-buffer buffer))))))
+
 (ert-deftest test-lpe-ng-babel-execute-project-files ()
   "All blocks are executed, errors are counted but do not stop the run."
   (lpe-ng-test-with-project root

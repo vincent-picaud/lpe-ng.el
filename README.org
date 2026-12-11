@@ -229,7 +229,7 @@ scratch pad, and =hello.jl= only receives the =julia= blocks.
 ** Step 5: tangle
 
 Run =M-x lpe-ng-tangle-project-files=. The echo area reports how many
-blocks of how many files were tangled, and =hello.jl= now exists. Open
+files were produced from how many Org files, and =hello.jl= now exists. Open
 it: you will see your code, with a comment above it that points back
 to the Org block. The file is read-only, on purpose, as a reminder
 that the Org file is the place where you edit.
@@ -289,14 +289,14 @@ completion list. The key tells what the snippet produces:
 | =<C=   | a code block                                    |
 | =<CT=  | a test code block                               |
 | =<CG=  | a figure code block (for example dot, plantuml) |
-| =<CRT= | a block named =test= that runs the Julia tests  |
+| =<CRT= | a block named =test= that runs the tests        |
 
 Sharing keys is intended: type the key, then pick the variant you want
 (for example =julia= or =C= after =<C=).
 
 *** Pages (=<P=)
 
-Six page variants share the key =<P=:
+Seven page variants share the key =<P=:
 
 - =julia page= has the =Tests= section, for Julia code tangled to =.jl=
   (=julia= blocks); its =julia-vterm= blocks run in a session named
@@ -315,6 +315,12 @@ Six page variants share the key =<P=:
 - =python page= is the same notebook for Python, with a session named
   =*Python:file*=, and the same =<p=, =<C= and =<CG= (matplotlib
   figure) snippets.
+- =emacs-lisp page= is an Emacs Lisp package =foo.org=, tangled to
+  =foo.el=, with ERT tests tangled to =test/foo-tests.el=. Its header
+  and footer blocks write the =lexical-binding= cookie and the
+  =provide= form; the test header loads the package with
+  =(require 'foo)=. Add code blocks with =<C= (emacs-lisp) and tests
+  with =<CT= (emacs-lisp test).
 
 The commands =lpe-ng-popup-julia-vterm=, =lpe-ng-popup-R= and
 =lpe-ng-popup-python= display the session buffer of the block at
@@ -387,12 +393,15 @@ name: it makes the output file name stable.
 A test is a Babel source block named =test=. Such a block is run by
 =M-x lpe-ng-run-test= when point is in the buffer that contains it.
 
-The Julia snippets prepare this workflow for you:
+The Julia and Emacs Lisp snippets prepare this workflow for you:
 
-- =<CT= creates a Julia test block (=@testset=). Its code is tangled
-  into the test directory of the project.
-- =<CRT= creates a block named =test=, which runs the tangled Julia test
-  file and shows its output.
+- =<CT= creates a test block: a Julia =@testset=, or an ERT
+  =ert-deftest=. Its code is tangled into the test directory of the
+  project (=test/foo-tests.el= for an Emacs Lisp page =foo.org=).
+- =<CRT= creates a block named =test=, which runs the tangled test file
+  and shows its output. For Emacs Lisp it runs =emacs -Q --batch=, with
+  the directory of the Org file in the =load-path=: a package that
+  needs other packages adds their directories with more =-L= options.
 
 To run the test blocks of every Org file of the project, use
 =M-x lpe-ng-run-test-project-files=.
@@ -401,7 +410,9 @@ To run the test blocks of every Org file of the project, use
 
 To generate the source files of the project from its Org files, use
 =M-x lpe-ng-tangle-project-files=. It tangles every Org file of the
-project and reports the number of processed files and tangled blocks.
+project and reports the number of produced files and of processed Org
+files. A buffer already open on an Org file is tangled with its current
+=#+property= lines, even if they changed on disk since it was opened.
 
 Tangling the whole project, and not only the file you just edited,
 avoids the classic trap: a generated file that is out of date because

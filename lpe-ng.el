@@ -543,10 +543,15 @@ The created DIR is a *relative* filename."
 (defun lpe-ng--tangle-file (file)
   "Tangle the Org FILE, and return the list of the produced files.
 If a buffer visits FILE, deactivate its mark first: an active region
-makes the tangling fail."
+makes the tangling fail. Refresh its in-buffer settings too, so that
+its #+property lines are read again: a revert that keeps the major
+mode does not read them."
   (let ((buffer (find-buffer-visiting file)))
     (when buffer
-      (with-current-buffer buffer (deactivate-mark t))))
+      (with-current-buffer buffer
+        (deactivate-mark t)
+        (when (derived-mode-p 'org-mode)
+          (org-set-regexps-and-options)))))
   (org-babel-tangle-file file))
 ;; aac85928-3fbc-485b-92a4-27f642890c57 ends here
 
@@ -554,14 +559,15 @@ makes the tangling fail."
 (defun lpe-ng-tangle-project-files ()
  "Tangle all files of the current project.
 Deactivate the mark of the buffers visiting them first.
-Prints the number of processed files and total tangled blocks."
+Print the number of produced files and of processed Org files, and
+return the number of produced files."
  (interactive)
  (let* ((my-project-org-files (lpe-ng-files-ext-exclude-path "org"))
         (tangled-lists (mapcar #'lpe-ng--tangle-file my-project-org-files))
-        (total-blocks (apply '+ (mapcar (lambda (l) (length (delq nil l))) tangled-lists))))
-   (message "lpe-ng: tangled %d block(s) from %d file(s)"
-            total-blocks (length my-project-org-files))
-    total-blocks))
+        (total-files (apply '+ (mapcar (lambda (l) (length (delq nil l))) tangled-lists))))
+   (message "lpe-ng: tangled %d file(s) from %d Org file(s)"
+            total-files (length my-project-org-files))
+    total-files))
 ;; 86b56b85-4a36-4040-8a49-4ba55b572b60 ends here
 
 ;; [[file:lpe-ng.org::c42dbdbb-a570-4554-ab0e-2f75b5a28028][c42dbdbb-a570-4554-ab0e-2f75b5a28028]]

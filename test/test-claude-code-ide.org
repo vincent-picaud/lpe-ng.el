@@ -739,7 +739,7 @@ for the terminal.
                           (concat "#+begin_src emacs-lisp :tangle out.el :comments no\n"
                                   "  (+ 1 1)\n"
                                   "#+end_src\n"))
-      (should (string-match-p "Tangled 1 block(s) from 1 Org file(s)"
+      (should (string-match-p "Tangled 1 file(s) from 1 Org file(s)"
                               (lpe-ng-claude-code-ide-tangle-project)))
       (should (f-exists-p (f-join root "out.el")))
       (should-not (find-buffer-visiting (f-join root "a.org")))))
@@ -755,7 +755,7 @@ for the terminal.
                           (concat "#+begin_src emacs-lisp :tangle out_b.el :comments no\n"
                                   "  (+ 2 2)\n"
                                   "#+end_src\n"))
-      (should (string-match-p "Tangled 1 block(s) from .*b\\.org\\'"
+      (should (string-match-p "Tangled 1 file(s) from .*b\\.org\\'"
                               (lpe-ng-claude-code-ide-tangle-project "b.org")))
       (should (f-exists-p (f-join root "out_b.el")))
       (should-not (f-exists-p (f-join root "out_a.el")))
@@ -877,6 +877,47 @@ for the terminal.
                                 (lpe-ng-claude-code-ide-render-snippet "lpeblock" "a.el")))
         (should-error (lpe-ng-claude-code-ide-render-snippet "no-such-snippet" "a.org")
                       :type 'user-error))))
+
+  (ert-deftest test-lpe-ng-claude-code-ide-emacs-lisp-page ()
+    "An emacs-lisp page with one test tangles a package and its ERT tests.
+  The package file and the test file start with their lexical-binding
+  cookie, and the test file loads the package and defines the test."
+    (lpe-ng-test-with-project root
+      (let* ((target (lpe-ng-test--abs root '("test/sub/foo-tests.el")))
+             (page (lpe-ng-claude-code-ide-render-snippet "<P_el" "sub/foo.org"))
+             (test (lpe-ng-claude-code-ide-render-snippet "<CT_el" "sub/foo.org"))
+             (run (lpe-ng-claude-code-ide-render-snippet "<CRT_el" "sub/foo.org"))
+             (test-file-expr "(lpe-ng-tangle-to-test (concat (f-no-ext (buffer-file-name)) \"-tests\") \"el\")"))
+        ;; the test file name is computed by the same expression everywhere
+        ;; two occurrences in the page: the test header and the run block
+        (should (= (length (split-string page (regexp-quote test-file-expr))) 3))
+        (should (string-match-p (regexp-quote test-file-expr) test))
+        (should (string-match-p (regexp-quote test-file-expr) run))
+        (should (string-match-p "^#\\+title: foo\\.el$" page))
+        (should (string-match-p "(ert-deftest test-foo- ()" test))
+        ;; the test goes after the test header, before the run block
+        (lpe-ng-test--write
+         root "sub/foo.org"
+         (replace-regexp-in-string "^\\*\\* Run tests$"
+                                   (concat (string-trim-right test) "\n\n** Run tests")
+                                   page t t))
+        (should (= (lpe-ng-tangle-project-files) 2))
+        (let ((package (f-join root "sub/foo.el"))
+              (tests (car target)))
+          (should (f-exists-p package))
+          (should (f-exists-p tests))
+          (dolist (file (list package tests))
+            (should (string-match-p "\\`;;; [^\n]*-\\*- lexical-binding: t -\\*-\n"
+                                    (f-read-text file))))
+          (unwind-protect
+              (let ((load-path (cons (f-join root "sub") load-path)))
+                (load tests nil t)
+                (should (featurep 'foo))
+                (should (ert-test-boundp 'test-foo-)))
+            (when (ert-test-boundp 'test-foo-)
+              (ert-delete-test 'test-foo-))
+            (when (featurep 'foo)
+              (unload-feature 'foo t)))))))
 
   (ert-deftest test-lpe-ng-claude-code-ide-render-snippet-choices ()
     "The choices of a snippet are answered without prompting the user."

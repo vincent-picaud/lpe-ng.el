@@ -9,5 +9,5 @@ using `(f-no-ext (f-base (lpe-ng-project-root)))`
 const P = `(f-no-ext (f-base (lpe-ng-project-root)))`
 @testset "$block_name" begin
 $0
-end 
+end
 #+end_src

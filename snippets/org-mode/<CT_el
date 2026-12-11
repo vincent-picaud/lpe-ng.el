@@ -1,0 +1,9 @@
+# -*- mode: snippet -*-
+# key: <CT
+# name: emacs-lisp test
+# --
+#+name: ${1:`(org-id-uuid)`}
+#+begin_src emacs-lisp :tangle (lpe-ng-tangle-to-test (concat (f-no-ext (buffer-file-name)) "-tests") "el")
+  (ert-deftest ${2:`(concat "test-" (f-base (buffer-file-name)) "-")`} ()
+    $0)
+#+end_src

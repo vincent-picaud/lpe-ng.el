@@ -172,6 +172,102 @@ the =<p= section.
   ,#+print_bibliography:
 #+end_src
 
+*** Emacs-lisp
+
+An Emacs Lisp package page, with ERT tests. The page =foo.org= tangles
+=foo.el=, and its tests =test/foo-tests.el= (the =-tests= suffix is the
+Emacs convention, and keeps the two files apart). Its blocks are the
+noweb references below, shared with the =<CT= and =<CRT= snippets:
+
+- the header and footer blocks of =foo.el=, and the header block of
+  the test file, are tangled with =:comments no=: the
+  =lexical-binding= cookie must stay on the first line of the file;
+- the test file loads the package with =(require 'foo)=, and the =test=
+  block runs it in =emacs -Q --batch=, with the directory of =foo.org=
+  in the =load-path=. A package that needs other packages adds their
+  directories with more =-L= options.
+
+The test file name is computed in three places (the test header, the
+=<CT= blocks and the =test= block) by the same expression,
+=el-test-file=.
+
+#+name: ae7296b5-d41c-4f9e-ae72-c7ae06a60ff5
+#+begin_src snippet :noweb-ref el-test-file
+  (lpe-ng-tangle-to-test (concat (f-no-ext (buffer-file-name)) "-tests") "el")
+#+end_src
+
+#+name: cdaf48c3-fe7f-4ded-8487-c01d4beb5717
+#+begin_src snippet :noweb-ref el-header-block
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src emacs-lisp :comments no
+    ;;; `(f-base (buffer-file-name))`.el --- ${1:Description}  -*- lexical-binding: t -*-
+
+    ;;; Commentary:
+    ;; Read-only, tangled from `(f-filename (buffer-file-name))`.
+
+    ;;; Code:
+  ,#+end_src
+#+end_src
+
+#+name: 2a6323d3-cb03-4329-87de-e8fbc99a529b
+#+begin_src snippet :noweb-ref el-footer-block
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src emacs-lisp :comments no
+    (provide '`(f-base (buffer-file-name))`)
+    ;;; `(f-base (buffer-file-name))`.el ends here
+  ,#+end_src
+#+end_src
+
+#+name: d7e94d74-70c4-40a6-a333-9c6208c96947
+#+begin_src snippet :noweb-ref el-test-header-block :noweb yes
+  ,#+name: `(org-id-uuid)`
+  ,#+begin_src emacs-lisp :tangle <<el-test-file>> :comments no
+    ;;; `(f-base (buffer-file-name))`-tests.el --- Tests of `(f-base (buffer-file-name))`  -*- lexical-binding: t -*-
+
+    ;;; Commentary:
+    ;; Read-only, tangled from `(f-filename (buffer-file-name))`.
+
+    ;;; Code:
+
+    (require 'ert)
+    (require '`(f-base (buffer-file-name))`)
+  ,#+end_src
+#+end_src
+
+#+name: 43fdf130-5443-40e7-8501-bea1623d275d
+#+begin_src snippet :tangle snippets/org-mode/<P_el :mkdirp yes :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <P
+  # name: emacs-lisp page
+  # --
+  ,#+title: `(concat (f-base (buffer-file-name)) ".el")`
+  <<el-property-line>>
+
+  ,* Introduction
+  $0
+
+  ,* Code
+
+  ,** Header                                                          :noexport:
+  <<el-header-block>>
+
+  ,** Footer                                                          :noexport:
+  <<el-footer-block>>
+
+  ,* Tests
+
+  ,** Test header                                                     :noexport:
+  <<el-test-header-block>>
+
+  ,** Run tests
+  <<el-run-tests-block>>
+
+  ,* References
+
+  ,#+cite_export: csl
+  ,#+print_bibliography:
+#+end_src
+
 ** Define page =#+property=, =<p=
 
 *** Python
@@ -308,13 +404,21 @@ The C++ property lines follow the same model, with the =.cpp= and
 
 *** Emacs-lisp
 
+The property line is a noweb reference, included both by the =<p=
+snippet below and by the =<P= page snippet.
+
+#+name: ce9d81b5-ced4-4c3e-ba66-4b5d00cb028c
+#+begin_src snippet :noweb-ref el-property-line
+  ,#+property: header-args:emacs-lisp :tangle (lpe-ng-tangle-here nil "el") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+#+end_src
+
 #+name: f1ab654a-824a-4cd3-95fa-14ac9eb4db99
-#+begin_src snippet :tangle snippets/org-mode/<p_el :mkdirp yes :comments no
+#+begin_src snippet :tangle snippets/org-mode/<p_el :mkdirp yes :comments no :noweb yes
   # -*- mode: snippet -*-
   # key: <p
   # name: emacs-lisp property
   # --
-  ,#+property: header-args:emacs-lisp :tangle (lpe-ng-tangle-here nil "el") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
+  <<el-property-line>>
 #+end_src
 
 ** Babel =<C=
@@ -761,7 +865,26 @@ noweb reference, since =yas-choose-value= cannot be nested (see the
   const P = `(f-no-ext (f-base (lpe-ng-project-root)))`
   @testset "$block_name" begin
   $0
-  end 
+  end
+  ,#+end_src
+#+end_src
+
+*** Emacs-lisp
+
+An ERT test, tangled into =test/foo-tests.el= for the page =foo.org=
+(see the =emacs-lisp page= snippet, whose test header block must come
+first in that file).
+
+#+name: 148e49e9-50f0-4a31-a6d6-286356fd16db
+#+begin_src snippet :tangle snippets/org-mode/<CT_el :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <CT
+  # name: emacs-lisp test
+  # --
+  ,#+name: ${1:`(org-id-uuid)`}
+  ,#+begin_src emacs-lisp :tangle <<el-test-file>>
+    (ert-deftest ${2:`(concat "test-" (f-base (buffer-file-name)) "-")`} ()
+      $0)
   ,#+end_src
 #+end_src
 
@@ -791,6 +914,31 @@ noweb reference.
   # --
   $0
   <<julia-run-tests-block>>
+#+end_src
+
+*** Emacs-lisp
+
+Run the ERT tests of the file, tangled into =test/foo-tests.el= (see
+the =emacs-lisp page= snippet). The block is shared with that page
+snippet, through a noweb reference.
+
+#+name: 6557c921-cf35-4f61-a313-33f33580cd28
+#+begin_src snippet :noweb-ref el-run-tests-block :noweb yes
+  ,#+name: test
+  ,#+begin_src sh :tangle no :var file=<<el-test-file>> :var dir=(f-dirname (buffer-file-name)) :exports results :results output :eval no-export
+      emacs -Q --batch -L "$dir" -l ert -l "$file" -f ert-run-tests-batch-and-exit 2>&1
+      echo "\n-> last run $(date),\n-> git $(git rev-parse HEAD)"
+  ,#+end_src
+#+end_src
+
+#+name: b335da82-f5a7-4396-8359-a3aedb783677
+#+begin_src snippet :tangle snippets/org-mode/<CRT_el :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <CRT
+  # name: emacs-lisp run tests
+  # --
+  $0
+  <<el-run-tests-block>>
 #+end_src
 
 # Local Variables:

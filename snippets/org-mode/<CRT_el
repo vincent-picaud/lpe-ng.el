@@ -1,0 +1,10 @@
+# -*- mode: snippet -*-
+# key: <CRT
+# name: emacs-lisp run tests
+# --
+$0
+#+name: test
+#+begin_src sh :tangle no :var file=(lpe-ng-tangle-to-test (concat (f-no-ext (buffer-file-name)) "-tests") "el") :var dir=(f-dirname (buffer-file-name)) :exports results :results output :eval no-export
+    emacs -Q --batch -L "$dir" -l ert -l "$file" -f ert-run-tests-batch-and-exit 2>&1
+    echo "\n-> last run $(date),\n-> git $(git rev-parse HEAD)"
+#+end_src
