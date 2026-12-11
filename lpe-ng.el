@@ -960,6 +960,22 @@ BUFFER defaults to the current buffer. Ask for confirmation first. Signal a
       project-name)))
 ;; 8ad4bf8a-8c86-47a7-8542-2334c42f5714 ends here
 
+;; [[file:lpe-ng.org::e005795e-9372-4be4-a9a5-2a0444b8a316][e005795e-9372-4be4-a9a5-2a0444b8a316]]
+(defun lpe-ng--publish-release-sitemap-buffer (sitemap-file)
+  "Kill the buffer visiting SITEMAP-FILE, if any.
+Org Publish writes the sitemap to disk, then exports it from the buffer
+visiting it when there is one: that buffer still holds the previous
+sitemap, and the published page would be out of date.  Signal a
+`user-error' if the buffer has unsaved changes, since publishing
+overwrites its file."
+  (let ((buffer (find-buffer-visiting sitemap-file)))
+    (when buffer
+      (when (buffer-modified-p buffer)
+        (user-error "Save or revert %s before publishing: it is regenerated"
+                    sitemap-file))
+      (kill-buffer buffer))))
+;; e005795e-9372-4be4-a9a5-2a0444b8a316 ends here
+
 ;; [[file:lpe-ng.org::e2d7f584-e0b7-405c-b2ed-f08b300f9080][e2d7f584-e0b7-405c-b2ed-f08b300f9080]]
 (defun lpe-ng-publish-project (&optional force)
   "Publish the current lpe-ng project.
@@ -968,7 +984,10 @@ publish cache and timestamps.
 The Org files of the project are added to `org-id-extra-files' while
 publishing, so that the id: links between them are resolved. Org's
 variables are restored afterwards; only its ID database, saved when
-Org rescans the files, keeps the IDs of the project."
+Org rescans the files, keeps the IDs of the project.
+The buffer visiting the sitemap index.org, if any, is killed first,
+so that the regenerated sitemap is exported (see
+`lpe-ng--publish-release-sitemap-buffer')."
   (interactive "P")
   (let ((org-publish-project-alist org-publish-project-alist)
         (org-publish-use-timestamps-flag org-publish-use-timestamps-flag)
@@ -988,7 +1007,13 @@ Org rescans the files, keeps the IDs of the project."
                      (and (boundp org-id-extra-files)
                           (symbol-value org-id-extra-files))
                    org-id-extra-files))))
-    (let ((project-name (lpe-ng--publish-initialize)))
+    (let* ((project-name (lpe-ng--publish-initialize))
+           (org-project (cdr (assoc (concat project-name "-org")
+                                    org-publish-project-alist))))
+      ;; Export the regenerated sitemap, not a stale buffer of it
+      (lpe-ng--publish-release-sitemap-buffer
+       (expand-file-name (plist-get org-project :sitemap-filename)
+                         (plist-get org-project :base-directory)))
       (message "Publishing %s%s..." project-name (if force " (forced)" ""))
       (org-publish project-name force)
       (message "Published %s" project-name))))

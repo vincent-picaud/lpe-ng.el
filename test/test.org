@@ -1102,6 +1102,34 @@ not Org Publish itself.
                              (list (lpe-ng-project-name) t))))
         (should (equal org-publish-project-alist '(("existing" . nil)))))))
 
+  (ert-deftest test-lpe-ng-publish-project-sitemap-buffer ()
+    "The buffer visiting the sitemap is killed before publishing."
+    (lpe-ng-test-with-project root
+      (let* ((org-publish-project-alist nil)
+             (sitemap (lpe-ng-test--write root "index.org" "#+TITLE: old\n"))
+             (buffer (find-file-noselect sitemap))
+             visiting)
+        (cl-letf (((symbol-function 'org-publish)
+                   (lambda (_name _force)
+                     (setq visiting (find-buffer-visiting sitemap)))))
+          (lpe-ng-publish-project))
+        (should-not (buffer-live-p buffer))
+        (should-not visiting))))
+
+  (ert-deftest test-lpe-ng-publish-project-sitemap-buffer-modified ()
+    "A sitemap buffer with unsaved changes stops the publication."
+    (lpe-ng-test-with-project root
+      (let* ((org-publish-project-alist nil)
+             (sitemap (lpe-ng-test--write root "index.org" "#+TITLE: old\n"))
+             (buffer (find-file-noselect sitemap))
+             (called nil))
+        (with-current-buffer buffer (insert "edit\n"))
+        (cl-letf (((symbol-function 'org-publish)
+                   (lambda (_name _force) (setq called t))))
+          (should-error (lpe-ng-publish-project) :type 'user-error))
+        (should (buffer-live-p buffer))
+        (should-not called))))
+
   (ert-deftest test-lpe-ng-publish-project-bibliography ()
     "The bibliography file is the global bibliography while publishing, then restored."
     (lpe-ng-test-with-project root

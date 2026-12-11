@@ -1477,6 +1477,42 @@ cache. The Org files of the project are therefore added to
   (=org-id-locations-file=): after publishing, the database also holds
   the IDs of the project. This is the only change to Org's global state.
 
+*The sitemap =index.org= open in Emacs.* Org Publish regenerates the
+sitemap at each publication, then exports it like the other files. The
+two steps do not read the same copy of the file:
+- =org-publish-sitemap= writes the new sitemap to disk, with
+  =with-temp-file=, without touching a buffer that visits the file;
+- =org-publish-org-to= exports a file with =org-with-file-buffer=, which
+  takes the buffer visiting the file when there is one, and not the
+  file on disk.
+
+When =index.org= is open in Emacs, its buffer still holds the previous
+sitemap: the published =index.html= then lists the files of the
+previous publication (files renamed, moved or added since are missing),
+while =index.org= on disk is up to date. Auto-revert does not help: the
+whole publication runs in one command, and the buffer is reverted only
+afterwards. The buffer visiting the sitemap is therefore killed before
+publishing, so that the export reads the file on disk. A buffer with
+unsaved changes is not killed: publishing would overwrite its file, so
+the user is asked to save or revert it first.
+
+#+name: e005795e-9372-4be4-a9a5-2a0444b8a316
+#+begin_src emacs-lisp
+  (defun lpe-ng--publish-release-sitemap-buffer (sitemap-file)
+    "Kill the buffer visiting SITEMAP-FILE, if any.
+  Org Publish writes the sitemap to disk, then exports it from the buffer
+  visiting it when there is one: that buffer still holds the previous
+  sitemap, and the published page would be out of date.  Signal a
+  `user-error' if the buffer has unsaved changes, since publishing
+  overwrites its file."
+    (let ((buffer (find-buffer-visiting sitemap-file)))
+      (when buffer
+        (when (buffer-modified-p buffer)
+          (user-error "Save or revert %s before publishing: it is regenerated"
+                      sitemap-file))
+        (kill-buffer buffer))))
+#+end_src
+
 #+name: e2d7f584-e0b7-405c-b2ed-f08b300f9080
 #+begin_src emacs-lisp
   (defun lpe-ng-publish-project (&optional force)
@@ -1486,7 +1522,10 @@ cache. The Org files of the project are therefore added to
   The Org files of the project are added to `org-id-extra-files' while
   publishing, so that the id: links between them are resolved. Org's
   variables are restored afterwards; only its ID database, saved when
-  Org rescans the files, keeps the IDs of the project."
+  Org rescans the files, keeps the IDs of the project.
+  The buffer visiting the sitemap index.org, if any, is killed first,
+  so that the regenerated sitemap is exported (see
+  `lpe-ng--publish-release-sitemap-buffer')."
     (interactive "P")
     (let ((org-publish-project-alist org-publish-project-alist)
           (org-publish-use-timestamps-flag org-publish-use-timestamps-flag)
@@ -1506,7 +1545,13 @@ cache. The Org files of the project are therefore added to
                        (and (boundp org-id-extra-files)
                             (symbol-value org-id-extra-files))
                      org-id-extra-files))))
-      (let ((project-name (lpe-ng--publish-initialize)))
+      (let* ((project-name (lpe-ng--publish-initialize))
+             (org-project (cdr (assoc (concat project-name "-org")
+                                      org-publish-project-alist))))
+        ;; Export the regenerated sitemap, not a stale buffer of it
+        (lpe-ng--publish-release-sitemap-buffer
+         (expand-file-name (plist-get org-project :sitemap-filename)
+                           (plist-get org-project :base-directory)))
         (message "Publishing %s%s..." project-name (if force " (forced)" ""))
         (org-publish project-name force)
         (message "Published %s" project-name))))
