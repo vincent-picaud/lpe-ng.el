@@ -1461,7 +1461,8 @@ with =let=, so their previous values are restored when publishing ends,
 even on error or interruption.
 
 - Note :: with a prefix argument, everything is republished, ignoring
-  the publish cache and timestamps.
+  the publish cache and timestamps, and the publish cache files of the
+  project are removed first (see below).
 
 *Links =id:= between files of the project.* The export resolves an
 =id:= link with =org-id-find=, which looks the ID up in Org's ID
@@ -1513,12 +1514,47 @@ the user is asked to save or revert it first.
         (kill-buffer buffer))))
 #+end_src
 
+*Stale titles in the publish cache.* Org Publish keeps, for each
+project, a cache file =<project>.cache= in
+=org-publish-timestamp-directory=. The sitemap takes the title of each
+file from =org-publish-find-title=, which reads the =:title= stored in
+this cache before the =#+title= of the file, and never refreshes it. A
+=:title= stored there (older versions of Org did so) therefore survives
+any later change of the =#+title=: the sitemap keeps the old title. A
+forced publication does not help, since it only ignores the timestamps,
+nor does =org-publish-reset-cache=, which empties the cache in memory
+but not its file, read back at the next publication.
+=org-publish-remove-all-timestamps= removes the cache files of all the
+projects of the user. With a prefix argument, =lpe-ng-publish-project=
+removes only the cache files of the current project, those of its
+=-org= and =-data= components, and empties the cache in memory so that
+Org does not write it back at the end of the publication.
+
+#+name: 7626dfd2-381e-4ab5-a2c7-66bba6f33ab2
+#+begin_src emacs-lisp
+  (defun lpe-ng--publish-remove-project-cache (project-name)
+    "Remove the Org Publish cache files of the project PROJECT-NAME.
+  Delete the files of its components PROJECT-NAME-org and
+  PROJECT-NAME-data in `org-publish-timestamp-directory', and empty the
+  cache in memory, which would otherwise be written back.  The cache
+  files of the other projects are kept."
+    (dolist (component (list (concat project-name "-org")
+                             (concat project-name "-data")))
+      (let ((cache-file (expand-file-name (concat component ".cache")
+                                          org-publish-timestamp-directory)))
+        (when (file-exists-p cache-file)
+          (delete-file cache-file))))
+    (org-publish-reset-cache))
+#+end_src
+
 #+name: e2d7f584-e0b7-405c-b2ed-f08b300f9080
 #+begin_src emacs-lisp
   (defun lpe-ng-publish-project (&optional force)
     "Publish the current lpe-ng project.
   With prefix argument FORCE, republish everything, ignoring the
-  publish cache and timestamps.
+  publish cache and timestamps, after removing the cache files of the
+  project (see `lpe-ng--publish-remove-project-cache'): titles stored
+  in the cache are then read again from the files.
   The Org files of the project are added to `org-id-extra-files' while
   publishing, so that the id: links between them are resolved. Org's
   variables are restored afterwards; only its ID database, saved when
@@ -1552,6 +1588,8 @@ the user is asked to save or revert it first.
         (lpe-ng--publish-release-sitemap-buffer
          (expand-file-name (plist-get org-project :sitemap-filename)
                            (plist-get org-project :base-directory)))
+        (when force
+          (lpe-ng--publish-remove-project-cache project-name))
         (message "Publishing %s%s..." project-name (if force " (forced)" ""))
         (org-publish project-name force)
         (message "Published %s" project-name))))

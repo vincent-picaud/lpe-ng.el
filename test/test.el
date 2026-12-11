@@ -947,13 +947,51 @@ A buffer exists for each of NAMES meanwhile."
     (let ((org-publish-project-alist '(("existing" . nil)))
           (calls nil))
       (cl-letf (((symbol-function 'org-publish)
-                 (lambda (name force) (push (list name force) calls))))
+                 (lambda (name force) (push (list name force) calls)))
+                ((symbol-function 'lpe-ng--publish-remove-project-cache)
+                 #'ignore))
         (lpe-ng-publish-project)
         (lpe-ng-publish-project t))
       (should (equal (reverse calls)
                      (list (list (lpe-ng-project-name) nil)
                            (list (lpe-ng-project-name) t))))
       (should (equal org-publish-project-alist '(("existing" . nil)))))))
+
+(ert-deftest test-lpe-ng--publish-remove-project-cache ()
+  "Only the cache files of the project are removed, and the cache in memory is emptied."
+  (lpe-ng-test-with-project root
+    (let* ((org-publish-timestamp-directory (file-name-as-directory
+                                             (expand-file-name "timestamps" root)))
+           (org-publish-cache (make-hash-table :test 'equal))
+           (name (lpe-ng-project-name))
+           (own (list (concat name "-org.cache") (concat name "-data.cache")))
+           (other "other-project-org.cache"))
+      (make-directory org-publish-timestamp-directory t)
+      (dolist (file (cons other own))
+        (lpe-ng-test--write org-publish-timestamp-directory file "(setq x 1)\n"))
+      (lpe-ng--publish-remove-project-cache name)
+      (dolist (file own)
+        (should-not (file-exists-p (expand-file-name file org-publish-timestamp-directory))))
+      (should (file-exists-p (expand-file-name other org-publish-timestamp-directory)))
+      (should-not org-publish-cache)
+      ;; no cache file: nothing to remove, no error
+      (lpe-ng--publish-remove-project-cache name))))
+
+(ert-deftest test-lpe-ng-publish-project-force-cache ()
+  "Only a forced publication removes the cache of the project, before `org-publish'."
+  (lpe-ng-test-with-project root
+    (let ((org-publish-project-alist nil)
+          (events nil))
+      (cl-letf (((symbol-function 'org-publish)
+                 (lambda (_name _force) (push 'publish events)))
+                ((symbol-function 'lpe-ng--publish-remove-project-cache)
+                 (lambda (name) (push (list 'remove name) events))))
+        (lpe-ng-publish-project)
+        (should (equal events '(publish)))
+        (setq events nil)
+        (lpe-ng-publish-project t)
+        (should (equal (reverse events)
+                       (list (list 'remove (lpe-ng-project-name)) 'publish)))))))
 
 (ert-deftest test-lpe-ng-publish-project-sitemap-buffer ()
   "The buffer visiting the sitemap is killed before publishing."

@@ -976,11 +976,29 @@ overwrites its file."
       (kill-buffer buffer))))
 ;; e005795e-9372-4be4-a9a5-2a0444b8a316 ends here
 
+;; [[file:lpe-ng.org::7626dfd2-381e-4ab5-a2c7-66bba6f33ab2][7626dfd2-381e-4ab5-a2c7-66bba6f33ab2]]
+(defun lpe-ng--publish-remove-project-cache (project-name)
+  "Remove the Org Publish cache files of the project PROJECT-NAME.
+Delete the files of its components PROJECT-NAME-org and
+PROJECT-NAME-data in `org-publish-timestamp-directory', and empty the
+cache in memory, which would otherwise be written back.  The cache
+files of the other projects are kept."
+  (dolist (component (list (concat project-name "-org")
+                           (concat project-name "-data")))
+    (let ((cache-file (expand-file-name (concat component ".cache")
+                                        org-publish-timestamp-directory)))
+      (when (file-exists-p cache-file)
+        (delete-file cache-file))))
+  (org-publish-reset-cache))
+;; 7626dfd2-381e-4ab5-a2c7-66bba6f33ab2 ends here
+
 ;; [[file:lpe-ng.org::e2d7f584-e0b7-405c-b2ed-f08b300f9080][e2d7f584-e0b7-405c-b2ed-f08b300f9080]]
 (defun lpe-ng-publish-project (&optional force)
   "Publish the current lpe-ng project.
 With prefix argument FORCE, republish everything, ignoring the
-publish cache and timestamps.
+publish cache and timestamps, after removing the cache files of the
+project (see `lpe-ng--publish-remove-project-cache'): titles stored
+in the cache are then read again from the files.
 The Org files of the project are added to `org-id-extra-files' while
 publishing, so that the id: links between them are resolved. Org's
 variables are restored afterwards; only its ID database, saved when
@@ -1014,6 +1032,8 @@ so that the regenerated sitemap is exported (see
       (lpe-ng--publish-release-sitemap-buffer
        (expand-file-name (plist-get org-project :sitemap-filename)
                          (plist-get org-project :base-directory)))
+      (when force
+        (lpe-ng--publish-remove-project-cache project-name))
       (message "Publishing %s%s..." project-name (if force " (forced)" ""))
       (org-publish project-name force)
       (message "Published %s" project-name))))
