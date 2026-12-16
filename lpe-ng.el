@@ -592,7 +592,7 @@ Such a block carries the affiliated keyword #+RESULTS:, as produced by
 ;; f051691c-6de0-472a-85d0-13818a8ff8f5 ends here
 
 ;; [[file:lpe-ng.org::4def9cfe-de01-4e41-beb4-91d941e3b58a][4def9cfe-de01-4e41-beb4-91d941e3b58a]]
-(defun lpe-ng--babel-execute-files (files)
+(defun lpe-ng--run-files (files)
   "Execute all Org Babel code blocks of the Org FILES.
 Skip the results wrapped as source blocks (see
 `lpe-ng--result-src-block-p').
@@ -631,7 +631,7 @@ LIST holds one message per failed block, in execution order."
 ;; 4def9cfe-de01-4e41-beb4-91d941e3b58a ends here
 
 ;; [[file:lpe-ng.org::7a809af0-d716-428d-b2b5-6dc2e06e34d9][7a809af0-d716-428d-b2b5-6dc2e06e34d9]]
-(defun lpe-ng-babel-execute-project-files (&optional dir)
+(defun lpe-ng-run-project-files (&optional dir)
   "Execute all Org Babel code blocks in the Org files of the current project.
 Only the Org files below the directory DIR are executed. DIR is
 absolute, or relative to the project root; nil means the project
@@ -660,7 +660,7 @@ Return t if all blocks were executed without errors, nil otherwise."
                                     dir))
         (user-error "Not a directory of the project: %s" dir))
       (save-some-buffers t (lambda () (lpe-ng--buffer-in-project-p my-project-root)))
-      (let ((report (lpe-ng--babel-execute-files
+      (let ((report (lpe-ng--run-files
                      (seq-filter (lambda (file)
                                    (string-prefix-p dir (expand-file-name file)))
                                  (lpe-ng-files-ext-exclude-path "org")))))
@@ -691,7 +691,7 @@ Return t if all blocks were executed without errors, nil otherwise."
   (let ((my-project-root (lpe-ng-project-root)))
     (unless my-project-root
       (user-error "Not in a project..."))
-    (save-some-buffers t)
+    (save-some-buffers t (lambda () (lpe-ng--buffer-in-project-p my-project-root)))
     (let ((my-project-org-files (lpe-ng-files-ext-exclude-path "org")))
       (dolist (file my-project-org-files)
         (message ">> Processing %s" file)

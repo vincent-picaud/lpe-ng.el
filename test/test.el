@@ -1174,7 +1174,7 @@ blocks would still be tangled to the old target."
               (should-not (f-exists-p (f-join root "old.el"))))
           (kill-buffer buffer))))))
 
-(ert-deftest test-lpe-ng-babel-execute-project-files ()
+(ert-deftest test-lpe-ng-run-project-files ()
   "All blocks are executed, errors are counted but do not stop the run."
   (lpe-ng-test-with-project root
     (let ((src (concat "#+begin_src emacs-lisp\n" "  1\n" "#+end_src\n"))
@@ -1186,15 +1186,15 @@ blocks would still be tangled to the old target."
                    (cl-incf lpe-ng-test--counter)
                    (when (equal (f-filename (buffer-file-name)) "bad.org")
                      (error "Boom")))))
-        (should-not (lpe-ng-babel-execute-project-files))
+        (should-not (lpe-ng-run-project-files))
         (should (= lpe-ng-test--counter 2))
         ;; without the failing file, everything succeeds
         (delete-file (f-join root "bad.org"))
         (setq lpe-ng-test--counter 0)
-        (should (lpe-ng-babel-execute-project-files))
+        (should (lpe-ng-run-project-files))
         (should (= lpe-ng-test--counter 1))))))
 
-(ert-deftest test-lpe-ng-babel-execute-project-files-dir ()
+(ert-deftest test-lpe-ng-run-project-files-dir ()
   "Only the Org files below the given directory are executed."
   (lpe-ng-test-with-project root
     (let ((src (concat "#+begin_src emacs-lisp\n" "  1\n" "#+end_src\n"))
@@ -1207,21 +1207,21 @@ blocks would still be tangled to the old target."
                  (lambda (&rest _)
                    (push (f-filename (buffer-file-name)) executed))))
         ;; relative to the project root
-        (should (lpe-ng-babel-execute-project-files "sandbox"))
+        (should (lpe-ng-run-project-files "sandbox"))
         (should (equal (sort executed #'string<) '("b.org" "c.org")))
         ;; absolute
         (setq executed nil)
-        (should (lpe-ng-babel-execute-project-files (f-join root "sandbox/sub")))
+        (should (lpe-ng-run-project-files (f-join root "sandbox/sub")))
         (should (equal executed '("c.org")))
         ;; nil: the whole project
         (setq executed nil)
-        (should (lpe-ng-babel-execute-project-files))
+        (should (lpe-ng-run-project-files))
         (should (= (length executed) 4))
         ;; outside the project, or not a directory
-        (should-error (lpe-ng-babel-execute-project-files
+        (should-error (lpe-ng-run-project-files
                        (f-parent (directory-file-name root)))
                       :type 'user-error)
-        (should-error (lpe-ng-babel-execute-project-files "no-such-dir")
+        (should-error (lpe-ng-run-project-files "no-such-dir")
                       :type 'user-error)))))
 
 (ert-deftest test-lpe-ng-run-test ()
@@ -1253,10 +1253,34 @@ blocks would still be tangled to the old target."
         (lpe-ng-run-test-project-files))
       (should (= lpe-ng-test--counter 2)))))
 
+(ert-deftest test-lpe-ng-run-test-project-files-saves-project-only ()
+  "Modified buffers of the project are saved, the ones outside it are not."
+  (let* ((outside (make-temp-file "lpe-ng-outside-" nil ".txt" "on disk\n"))
+         (outside-buffer (find-file-noselect outside)))
+    (unwind-protect
+        (progn
+          (with-current-buffer outside-buffer
+            (goto-char (point-max))
+            (insert "unsaved\n"))
+          (lpe-ng-test-with-project root
+            (let* ((inside (lpe-ng-test--write root "a.org" "* Title\n"))
+                   (inside-buffer (find-file-noselect inside)))
+              (with-current-buffer inside-buffer
+                (goto-char (point-max))
+                (insert "unsaved\n"))
+              (lpe-ng-run-test-project-files)
+              (should (equal (f-read-text inside) "* Title\nunsaved\n"))))
+          (should (buffer-modified-p outside-buffer))
+          (should (equal (f-read-text outside) "on disk\n")))
+      (with-current-buffer outside-buffer
+        (set-buffer-modified-p nil))
+      (kill-buffer outside-buffer)
+      (delete-file outside))))
+
 (ert-deftest test-lpe-ng-project-commands-need-a-project ()
   "Project-wide commands signal an error outside a project."
   (lpe-ng-test-without-project
-    (dolist (fn '(lpe-ng-babel-execute-project-files
+    (dolist (fn '(lpe-ng-run-project-files
                   lpe-ng-run-test-project-files))
       (should-error (funcall fn)))))
 ;; 133b7e2c-1e07-4057-b1c2-2fd639d7a783 ends here
@@ -1284,27 +1308,27 @@ blocks would still be tangled to the old target."
     ;; executable language, but a result
     (should (lpe-ng--result-src-block-p))))
 
-(ert-deftest test-lpe-ng-babel-execute-project-files-unknown-language ()
+(ert-deftest test-lpe-ng-run-project-files-unknown-language ()
   "A code block in a language Babel cannot execute is an error, not skipped."
   (lpe-ng-test-with-project root
     (let ((org-confirm-babel-evaluate nil))
       (lpe-ng-test--write root "a.org"
                           "#+begin_src no-such-language\n  1\n#+end_src\n")
-      (should-not (lpe-ng-babel-execute-project-files)))))
+      (should-not (lpe-ng-run-project-files)))))
 
-(ert-deftest test-lpe-ng-babel-execute-project-files-wrapped-results ()
+(ert-deftest test-lpe-ng-run-project-files-wrapped-results ()
   "A result wrapped as a source block is skipped, and the run succeeds.
 The results are saved to disk, and a second run is still successful."
   (lpe-ng-test-with-project root
     (let ((org-confirm-babel-evaluate nil))
       (lpe-ng-test--write root "a.org" lpe-ng-test--wrapped-block)
-      (should (lpe-ng-babel-execute-project-files))
+      (should (lpe-ng-run-project-files))
       (let ((on-disk (f-read-text (f-join root "a.org"))))
         (should (string-match-p "#\\+RESULTS:\n#\\+begin_src md\n2\n#\\+end_src" on-disk)))
       ;; the result block is now present: it must still be skipped
-      (should (lpe-ng-babel-execute-project-files)))))
+      (should (lpe-ng-run-project-files)))))
 
-(ert-deftest test-lpe-ng-babel-execute-project-files-saves-project-only ()
+(ert-deftest test-lpe-ng-run-project-files-saves-project-only ()
   "Modified buffers outside the project are neither saved nor touched."
   (let* ((outside (make-temp-file "lpe-ng-outside-" nil ".txt" "on disk\n"))
          (outside-buffer (find-file-noselect outside)))
@@ -1316,7 +1340,7 @@ The results are saved to disk, and a second run is still successful."
           (lpe-ng-test-with-project root
             (let ((org-confirm-babel-evaluate nil))
               (lpe-ng-test--write root "a.org" lpe-ng-test--wrapped-block)
-              (should (lpe-ng-babel-execute-project-files))))
+              (should (lpe-ng-run-project-files))))
           (should (buffer-modified-p outside-buffer))
           (should (equal (f-read-text outside) "on disk\n")))
       (with-current-buffer outside-buffer

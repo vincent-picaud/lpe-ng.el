@@ -331,7 +331,7 @@ This tool is the only one that saves buffers the user has modified. It
 saves the buffer of one file when =file= is given, and nothing else;
 without =file=, it saves all the modified buffers visiting files below
 the project root, with =save-some-buffers=, the same mechanism as
-=lpe-ng-babel-execute-project-files=. A buffer whose file does not exist
+=lpe-ng-run-project-files=. A buffer whose file does not exist
 yet (a new page) is saved too.
 
 It refuses to save a buffer whose file changed on disk since it was

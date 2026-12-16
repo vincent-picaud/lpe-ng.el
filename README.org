@@ -419,7 +419,7 @@ avoids the classic trap: a generated file that is out of date because
 you forgot to tangle one of the Org files it depends on.
 
 To run every Babel block of the project, use
-=M-x lpe-ng-babel-execute-project-files=. It asks for a directory (the
+=M-x lpe-ng-run-project-files=. It asks for a directory (the
 project root by default) and only runs the Org files below it. Errors
 are reported at the end and do not stop the run.
 
@@ -721,7 +721,7 @@ buffer only, so nothing is saved. Claude Code follows the run with
 =lpe_ng_read_buffer=.
 
 Publishing the project, and executing all its blocks, are not tools:
-use =lpe-ng-publish-project= and =lpe-ng-babel-execute-project-files=
+use =lpe-ng-publish-project= and =lpe-ng-run-project-files=
 yourself. Claude Code runs blocks one by one, with
 =lpe_ng_execute_named_block=.
 
