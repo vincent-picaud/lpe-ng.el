@@ -92,6 +92,31 @@ binding of `features' is not seen by `require'."
                   (funcall wrapped nil)
                   (should (equal seen (list temporary-file-directory nil))))))))
       (delete-directory session-dir t))))
+
+(ert-deftest test-lpe-ng-claude-code-ide-tools-keep-the-directory-of-the-current-buffer ()
+  "A tool called while its target file is the current buffer keeps the directory of that file.
+Otherwise the relative file link of a result would be read from the project
+root, then rewritten with one \"../\" too many."
+  (lpe-ng-test-with-project root
+    (make-directory (f-join root "sub"))
+    (lpe-ng-test--write root "sub/a.org"
+                        (concat "#+name: plot\n"
+                                "#+begin_src emacs-lisp :results file\n"
+                                "\"../generated/plot.png\"\n"
+                                "#+end_src\n"))
+    (let ((buffer (find-file-noselect (f-join root "sub/a.org")))
+          (wrapped (lpe-ng-claude-code-ide--in-session
+                    #'lpe-ng-claude-code-ide-execute-named-block)))
+      (unwind-protect
+          (cl-letf (((symbol-function 'claude-code-ide-mcp-server-get-session-context)
+                     (lambda (&optional _id) (list :project-dir root))))
+            (with-current-buffer buffer
+              (funcall wrapped "sub/a.org" "plot")
+              (should (string-match-p (regexp-quote "[[file:../generated/plot.png]]")
+                                      (buffer-string)))
+              (should (equal default-directory
+                             (file-name-directory (buffer-file-name))))))
+        (lpe-ng-test--discard-buffer buffer)))))
 ;; 2e375de2-5608-4965-b26c-ebb6303bf1ba ends here
 
 ;; [[file:test-claude-code-ide.org::b3092d12-cccd-4531-ae76-9ffc02b34b4c][b3092d12-cccd-4531-ae76-9ffc02b34b4c]]

@@ -729,16 +729,23 @@ error if it is not an existing directory, or not the root of its project."
 Without N-ARGS, the returned function takes the same arguments as
 FUNCTION. With N-ARGS, it takes the N-ARGS arguments of FUNCTION, then
 PROJECT: when PROJECT is a non-empty string, FUNCTION runs in that
-project instead (see `lpe-ng-claude-code-ide--project-directory')."
+project instead (see `lpe-ng-claude-code-ide--project-directory').
+
+FUNCTION is called in a temporary buffer: `default-directory' is
+local to each buffer, so binding it in the current buffer would also
+change it for the file visited by that buffer, when it is the one the
+tool works on."
   (lambda (&rest args)
     (let* ((project (and n-args (nth n-args args)))
            (project (and (stringp project) (not (string-empty-p project)) project))
-           (default-directory
+           (directory
             (if project
                 (lpe-ng-claude-code-ide--project-directory project)
               (or (lpe-ng-claude-code-ide--session-directory)
                   default-directory))))
-      (apply function (if n-args (seq-take args n-args) args)))))
+      (with-temp-buffer
+        (let ((default-directory directory))
+          (apply function (if n-args (seq-take args n-args) args)))))))
 
 (defun lpe-ng-claude-code-ide--declared-specs ()
   "Return the specifications declared to claude-code-ide.
