@@ -14,6 +14,40 @@ you to choose the one you want. This feature is largely used here.
 
 ** Whole page, =<P=
 
+Every page starts with a file-level =:ID:=, made when the page is
+created, so that other pages can link to it with an =id:= link. The
+drawer is the =page-id-drawer= noweb reference.
+
+#+name: 8afb88e5-a976-42b0-8468-4cb1199c6586
+#+begin_src snippet :noweb-ref page-id-drawer
+  :PROPERTIES:
+  :ID:       `(org-id-uuid)`
+  :END:
+#+end_src
+
+*** Plain page
+
+A page without any property line, for text only, such as a
+=README.org=. Its title is the file name without extension, selected so
+that it can be replaced.
+
+#+name: fb94fa4e-800e-48c1-995a-51a5c2b5357b
+#+begin_src snippet :tangle snippets/org-mode/<P :mkdirp yes :comments no :noweb yes
+  # -*- mode: snippet -*-
+  # key: <P
+  # name: page
+  # --
+  <<page-id-drawer>>
+  ,#+title: ${1:`(f-base (buffer-file-name))`}
+
+  $0
+
+  ,* References
+
+  ,#+cite_export: csl
+  ,#+print_bibliography:
+#+end_src
+
 *** Julia
 
 The page snippets reuse the property lines and blocks of the other
@@ -28,6 +62,7 @@ warning "modified buffer in a backquote expression".
   # key: <P
   # name: julia page
   # --
+  <<page-id-drawer>>
   ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")`
   <<julia-property-line>>
   <<julia-vterm-property-line>>
@@ -57,6 +92,7 @@ This variant has no =Tests= section, and its code is expected to run in a =julia
   # key: <P
   # name: julia-vterm page
   # --
+  <<page-id-drawer>>
   ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")`
   <<julia-vterm-property-line>>
 
@@ -81,6 +117,7 @@ This variant has no =Tests= section, and its code is expected to run in a =julia
   # key: <P
   # name: C page
   # --
+  <<page-id-drawer>>
   ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".c")`
   <<C-src-property-line>>
   <<C-header-property-line>>
@@ -104,6 +141,7 @@ This variant has no =Tests= section, and its code is expected to run in a =julia
   # key: <P
   # name: C++ page
   # --
+  <<page-id-drawer>>
   ,#+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".cpp")`
   <<C++-src-property-line>>
   <<C++-header-property-line>>
@@ -131,6 +169,7 @@ the =R-property-line= noweb reference defined in the =<p= section.
   # key: <P
   # name: R page
   # --
+  <<page-id-drawer>>
   ,#+title: `(f-base (buffer-file-name))`
   <<R-property-line>>
 
@@ -158,6 +197,7 @@ the =<p= section.
   # key: <P
   # name: python page
   # --
+  <<page-id-drawer>>
   ,#+title: `(f-base (buffer-file-name))`
   <<Python-property-line>>
 
@@ -240,6 +280,7 @@ The test file name is computed in three places (the test header, the
   # key: <P
   # name: emacs-lisp page
   # --
+  <<page-id-drawer>>
   ,#+title: `(concat (f-base (buffer-file-name)) ".el")`
   <<el-property-line>>
 

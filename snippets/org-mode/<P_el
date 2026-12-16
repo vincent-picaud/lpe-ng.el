@@ -2,6 +2,9 @@
 # key: <P
 # name: emacs-lisp page
 # --
+:PROPERTIES:
+:ID:       `(org-id-uuid)`
+:END:
 #+title: `(concat (f-base (buffer-file-name)) ".el")`
 #+property: header-args:emacs-lisp :tangle (lpe-ng-tangle-here nil "el") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 

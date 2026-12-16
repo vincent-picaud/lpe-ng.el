@@ -170,8 +170,8 @@ either.
 2. Type =<P= and press =TAB=.
 3. Choose =julia page= in the completion list.
 
-You get a ready-to-fill page, with a =#+title:= line derived from the
-file name, two lines of configuration, and four sections:
+You get a ready-to-fill page, with a new =:ID:=, a =#+title:= line
+derived from the file name, two lines of configuration, and four sections:
 =Introduction=, =Code=, =Tests= and =References=. The cursor is
 placed in the introduction: describe, in plain English, what you are
 about to write.
@@ -296,8 +296,12 @@ Sharing keys is intended: type the key, then pick the variant you want
 
 *** Pages (=<P=)
 
-Seven page variants share the key =<P=:
+Eight page variants share the key =<P=. Each one starts with a new
+file-level =:ID:=, so that other pages can link to it with an =id:=
+link:
 
+- =page= has a title, an empty body and the =References= section, and no
+  property line: it is meant for text pages, such as a =README.org=.
 - =julia page= has the =Tests= section, for Julia code tangled to =.jl=
   (=julia= blocks); its =julia-vterm= blocks run in a session named
   after the file, and are not tangled (see the [[Step 2: create a page][tutorial]]).

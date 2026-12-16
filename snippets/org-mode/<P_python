@@ -2,6 +2,9 @@
 # key: <P
 # name: python page
 # --
+:PROPERTIES:
+:ID:       `(org-id-uuid)`
+:END:
 #+title: `(f-base (buffer-file-name))`
 #+property: header-args:python :tangle no :mkdirp yes :session (concat "*Python:" (f-base (buffer-file-name)) "*") :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 

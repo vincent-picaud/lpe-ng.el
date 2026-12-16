@@ -2,6 +2,9 @@
 # key: <P
 # name: C++ page
 # --
+:PROPERTIES:
+:ID:       `(org-id-uuid)`
+:END:
 #+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".cpp")`
 #+property: header-args:C++_src :tangle (lpe-ng-tangle-here nil "cpp") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+property: header-args:C++_header :tangle (lpe-ng-tangle-here nil "hpp") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)

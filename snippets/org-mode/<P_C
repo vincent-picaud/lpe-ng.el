@@ -2,6 +2,9 @@
 # key: <P
 # name: C page
 # --
+:PROPERTIES:
+:ID:       `(org-id-uuid)`
+:END:
 #+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".c")`
 #+property: header-args:C_src :tangle (lpe-ng-tangle-here nil "c") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 #+property: header-args:C_header :tangle (lpe-ng-tangle-here nil "h") :mkdirp yes  :exports both :eval no-export :comments link :tangle-mode (identity #o444)

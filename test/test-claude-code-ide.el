@@ -907,6 +907,28 @@ cookie, and the test file loads the package and defines the test."
 ;; c896d9e1-2b70-4a8f-92a1-0771e89f4e4a ends here
 
 ;; [[file:test-claude-code-ide.org::95c38a87-80ff-4e43-b672-275a7f54e7a8][95c38a87-80ff-4e43-b672-275a7f54e7a8]]
+(ert-deftest test-lpe-ng-claude-code-ide-render-page-snippets ()
+  "Every page snippet starts with a new ID; <P has no property line."
+  (lpe-ng-test-with-project root
+    (let ((drawer (concat "\\`:PROPERTIES:\n:ID:       "
+                          "[0-9a-f]\\{8\\}-[0-9a-f]\\{4\\}-[0-9a-f]\\{4\\}-[0-9a-f]\\{4\\}-[0-9a-f]\\{12\\}"
+                          "\n:END:\n#\\+title: ")))
+      (dolist (name '("<P" "<P_C" "<P_C++" "<P_el" "<P_julia" "<P_julia-vterm"
+                      "<P_python" "<P_R"))
+        (let ((page (lpe-ng-claude-code-ide-render-snippet
+                     (concat "org-mode/" name) "README.org")))
+          (should (string-match-p drawer page))
+          (should (string-match-p "^\\* References$" page))
+          ;; Org reads the ID of the file
+          (with-temp-buffer
+            (insert page)
+            (let ((org-mode-hook nil))
+              (org-mode))
+            (should (org-entry-get (point-min) "ID"))))))
+    (let ((page (lpe-ng-claude-code-ide-render-snippet "org-mode/<P" "README.org")))
+      (should (string-match-p "^#\\+title: README$" page))
+      (should-not (string-match-p "^#\\+property:" page)))))
+
 (ert-deftest test-lpe-ng-claude-code-ide-render-cpp-snippets ()
   "The C++ page, property and block snippets use the cpp and hpp extensions."
   (lpe-ng-test-with-project root

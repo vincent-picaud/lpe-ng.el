@@ -2,6 +2,9 @@
 # key: <P
 # name: R page
 # --
+:PROPERTIES:
+:ID:       `(org-id-uuid)`
+:END:
 #+title: `(f-base (buffer-file-name))`
 #+property: header-args:R :tangle no :mkdirp yes :session (concat "*R:" (f-base (buffer-file-name)) "*") :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 

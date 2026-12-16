@@ -1,0 +1,15 @@
+# -*- mode: snippet -*-
+# key: <P
+# name: page
+# --
+:PROPERTIES:
+:ID:       `(org-id-uuid)`
+:END:
+#+title: ${1:`(f-base (buffer-file-name))`}
+
+$0
+
+* References
+
+#+cite_export: csl
+#+print_bibliography:

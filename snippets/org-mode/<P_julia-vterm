@@ -2,6 +2,9 @@
 # key: <P
 # name: julia-vterm page
 # --
+:PROPERTIES:
+:ID:       `(org-id-uuid)`
+:END:
 #+title: `(concat (f-base (f-no-ext (buffer-file-name))) ".jl")`
 #+property: header-args:julia-vterm :tangle no :mkdirp yes :session (f-base (buffer-file-name)) :exports both :eval no-export :comments link :tangle-mode (identity #o444)
 
